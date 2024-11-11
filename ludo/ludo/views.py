@@ -19,6 +19,13 @@ from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
+from django.core.cache import cache
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+import redis
+import uuid
+
+
 
 
 # fonctiannilite de connexion facebook
@@ -630,3 +637,42 @@ def annuler(request):
             return redirect(reverse('index'))
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
+
+
+
+redis_client = redis.StrictRedis(host='127.0.0.1', port=6379, db=0)
+
+
+def list_active_bots(request):
+    active_bots = redis_client.smembers("active_bots")
+    bots = [bot.decode('utf-8') for bot in active_bots]
+    return JsonResponse({"active_bots": bots})
+
+
+def start_bot(request):
+    bot_id = str(uuid.uuid4())  # Génère un ID unique pour le bot
+    redis_client.sadd("active_bots", bot_id)  # Ajoute à la liste des bots actifs
+    # Code pour démarrer le bot en arrière-plan peut être ajouté ici
+    return JsonResponse({"status": "success", "bot_id": bot_id})
+
+
+def stop_bot(request, bot_id):
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        f"bot_{bot_id}",
+        {"type": "disconnect.bot"}
+    )
+    redis_client.srem("active_bots", bot_id)  # Supprime de la liste des bots actifs
+    return JsonResponse({"status": "success", "message": f"Bot {bot_id} stopped"})
+
+
+import subprocess
+from django.http import JsonResponse
+
+def start_bot_host(request):
+    try:
+        # Lancer le script Python avec Selenium
+        subprocess.Popen(["python3", "path/to/bot.py"])
+        return JsonResponse({"status": "success", "message": "Bot démarré comme hôte du jeu"})
+    except Exception as e:
+        return JsonResponse({"status": "error", "message": str(e)})

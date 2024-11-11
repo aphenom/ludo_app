@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "phonenumber_field",
     'django_countries',
     'django.contrib.humanize',
+    'channels',
     # 'cities_light',
     # 'cinetpay_sdk',
     # Votre app custom pour gérer les utilisateurs
@@ -241,3 +242,14 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 PHONENUMBER_DEFAULT_REGION = 'CI'
 
 X_FRAME_OPTIONS = 'ALLOWALL'
+
+ASGI_APPLICATION = 'ludo.asgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            "hosts": [('127.0.0.1', 6379)],  # Adresse de Redis
+        },
+    },
+}
