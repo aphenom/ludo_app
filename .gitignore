@@ -27,3 +27,8 @@ ludo/ludo/__pycache__/urls.cpython-312.pyc
 ludo/ludo/__pycache__/views.cpython-312.pyc
 ludo/ludo/__pycache__/views.cpython-311.pyc
 node_modules/
+ludo/ludo/__pycache__/settings.cpython-312.pyc
+.gitignore
+ludo/ludo/__pycache__/settings.cpython-312.pyc
+ludo/ludo/__pycache__/urls.cpython-312.pyc
+ludo/ludo/__pycache__/views.cpython-312.pyc
