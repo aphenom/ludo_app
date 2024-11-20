@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, list_active_bots, participer_partie, privacy, register_device, start_bot, start_bot_host, stop_bot
+from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, index_partie_bot, list_active_bots, participer_partie, privacy, register_device, start_bot_host, stop_bot
 
 
 urlpatterns = [
@@ -41,10 +41,14 @@ urlpatterns = [
     
     path('annuler_participation/<str:code_partie>/', annuler_participation, name='annuler_participation'),
 
-    path('bots/list/', list_active_bots, name='list_active_bots'),
-    path('bots/start/', start_bot, name='start_bot'),
-    path('bots/start_bot_host/', start_bot_host, name='start_bot_host'),
-    path('bots/stop/<str:bot_id>/', stop_bot, name='stop_bot'),
+    #path('bots/list/', list_active_bots, name='list_active_bots'),
+    #path('bots/start/', start_bot, name='start_bot'),
+    #path('bots/start_bot_host/', start_bot_host, name='start_bot_host'),
+    #path('bots/stop/<str:bot_id>/', stop_bot, name='stop_bot'),
+    path('bots/start/<str:room_id>/', start_bot_host, name='start_bot_host_id'),
+    path('bots/stop/<str:room_id>/<int:pid>/', stop_bot, name='stop_bot_host_id'),
+    path('index_partie_bot/<str:code>/', index_partie_bot, name='index_partie_bot'),
+    path('bots/list_active_bots/', list_active_bots, name='list_active_bots_host'),
 
     # path('facebook-login/', facebook_login_with_state, name='facebook_login_with_state'),
     

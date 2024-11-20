@@ -1,7 +1,7 @@
 import datetime
 from django import template
 
-from ludo.enum import Genre
+from ludo.my_enum import Genre
 from ludo.utils import ContextConfig
 from player.models import Participation
 

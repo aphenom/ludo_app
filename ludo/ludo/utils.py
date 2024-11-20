@@ -8,7 +8,7 @@ from django.db.models import Q, Sum
 
 from core.models import Config, TauxCommission, TauxTransaction
 from player.models import HistoriqueNotification, Participation, Profil, Transaction
-from .enum import Genre, TypeTransaction
+from .my_enum import Genre, TypeTransaction
 
 import requests
 import json

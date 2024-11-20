@@ -2,7 +2,7 @@ from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
 from tinymce.models import HTMLField
-from ludo.enum import TypeTransaction
+from ludo.my_enum import TypeTransaction
 
 # Create your models here.
 class TauxTransaction(models.Model):

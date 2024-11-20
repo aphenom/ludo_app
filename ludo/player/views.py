@@ -7,7 +7,7 @@ from django.urls import reverse
 import requests
 
 from core.models import Mise
-from ludo.enum import TypeReferenceNotification, TypeTransaction, Visibilite
+from ludo.my_enum import TypeReferenceNotification, TypeTransaction, Visibilite
 from player.forms import ProfilForm
 from ludo.utils import ContextConfig, CurrentConfig, CurrentTauxCommission, CurrentTauxTransaction, DetermineCagnotte, DetermineCommission, DetermineFraisGenere
 from player.models import HistoriqueNotification, Participation, Partie, Profil, Transaction

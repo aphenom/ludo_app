@@ -1,15 +1,19 @@
 import json
+import os
+import signal
+import psutil
+import subprocess
 from django.utils import timezone
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.conf import settings
 from allauth.socialaccount.models import SocialAccount
 from django.urls import reverse
 
 from core.models import Mise
-from .enum import TypeTransaction, Visibilite
+from .my_enum import TypeTransaction, Visibilite
 from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device
-from player.models import Participation, Partie, Profil, Transaction, Visiteur
+from player.models import HostBot, Participation, Partie, Profil, Transaction, Visiteur
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -19,12 +23,6 @@ from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
-from django.core.cache import cache
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
-import redis
-import uuid
-
 
 
 
@@ -346,6 +344,30 @@ def index_partie(request, leurre, code):
     return redirect(reverse('index'))
 
 
+def index_partie_bot(request, code):
+    config = CurrentConfig()
+    try:
+        # Récupérer la partei
+        partie = Partie.objects.get(
+            code = code, etat_fin = False, 
+            etat_validation=True, etat_suppression=False
+            )
+        
+        bot = request.GET.get('bot', '0003')
+
+        return render(request, 'index_partie_bot.html', locals())
+
+    except Partie.DoesNotExist:
+       messages.error(request, "La partie n'exsite pas.")
+    
+    except ValueError as e:
+        # Gérer les exceptions liées aux vérifications
+        messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+        #return redirect('error_page')  # Rediriger vers une page d'erreur
+    
+    return redirect(reverse('index'))
+
+
 # checking servant lorsque le joueur attend le demarrage du jeu
 @login_required
 def check_participation_et_partie(request, code_partie):
@@ -640,39 +662,87 @@ def annuler(request):
 
 
 
-redis_client = redis.StrictRedis(host='127.0.0.1', port=6379, db=0)
+# redis_client = redis.StrictRedis(host='127.0.0.1', port=6379, db=0)
 
 
-def list_active_bots(request):
-    active_bots = redis_client.smembers("active_bots")
-    bots = [bot.decode('utf-8') for bot in active_bots]
-    return JsonResponse({"active_bots": bots})
-
-
-def start_bot(request):
-    bot_id = str(uuid.uuid4())  # Génère un ID unique pour le bot
-    redis_client.sadd("active_bots", bot_id)  # Ajoute à la liste des bots actifs
-    # Code pour démarrer le bot en arrière-plan peut être ajouté ici
-    return JsonResponse({"status": "success", "bot_id": bot_id})
-
-
-def stop_bot(request, bot_id):
-    channel_layer = get_channel_layer()
-    async_to_sync(channel_layer.group_send)(
-        f"bot_{bot_id}",
-        {"type": "disconnect.bot"}
-    )
-    redis_client.srem("active_bots", bot_id)  # Supprime de la liste des bots actifs
-    return JsonResponse({"status": "success", "message": f"Bot {bot_id} stopped"})
-
-
+# Vue pour démarrer un bot avec un identifiant unique
 import subprocess
-from django.http import JsonResponse
+import os
+from django.http import JsonResponse, Http404
+from django.urls import reverse
+#from .models import Partie, HostBot
 
-def start_bot_host(request):
+def start_bot_host(request, room_id):
+    # Récupérer la partie concernée
     try:
-        # Lancer le script Python avec Selenium
-        subprocess.Popen(["python3", "path/to/bot.py"])
-        return JsonResponse({"status": "success", "message": "Bot démarré comme hôte du jeu"})
-    except Exception as e:
-        return JsonResponse({"status": "error", "message": str(e)})
+        partie = Partie.objects.get(code=room_id, etat_validation=True, etat_suppression=False)
+    except Partie.DoesNotExist:
+        raise Http404
+    
+    # Construire l'URL pour le bot
+    url = request.build_absolute_uri(reverse('index_partie_bot', args=[room_id]))+"?bot=bot_"
+    
+    # Chemin absolu vers le script Python
+    script_path = os.path.join(os.path.dirname(__file__), 'bot.js')
+    
+    # Démarrer le bot en arrière-plan
+    bot_process = subprocess.Popen(['node', script_path, url])
+    bot_pid = bot_process.pid
+
+    # Enregistrer le bot dans la base de données
+    bot = HostBot(
+        pid=bot_pid,
+        partie=partie
+    )
+    bot.save()
+    
+    return JsonResponse({"status": "Bot started", "bot_pid": bot_pid})
+
+# Vue pour arrêter un bot en utilisant son identifiant unique
+def stop_bot(request, room_id, pid):
+    # Récupérer le PID depuis le stockage
+    bot_instance = HostBot.objects.filter(pid=pid, partie__code=room_id, etat_validation=True, etat_suppression=False).first()
+
+    if bot_instance:
+        bot_pid = pid #bot_instance.pid
+        room_id = room_id
+
+        try:
+            os.kill(bot_pid, signal.SIGTERM)  # Arrêter le bot avec SIGTERM
+            # bot_instance.delete()  # Nettoyer l'entrée de la base de données
+
+            bot_instance.etat_validation = False
+            bot_instance.etat_suppression = True
+            bot_instance.save()
+
+            print(f"Bot {bot_instance.pid} pour la room {room_id} arrêté avec succès.")
+            return JsonResponse({"status": f"Bot pour la room {room_id} arrêté avec succès.", "bot_id": bot_pid})
+        except ProcessLookupError:
+            print(f"Le processus pour la room {room_id} n'existe pas ou est déjà terminé.")
+            return JsonResponse({"status": f"Le processus pour la room {room_id} n'existe pas ou est déjà terminé.", "bot_id": bot_pid})
+    else:
+        return JsonResponse({"status": f"Le processus pour la room {room_id} n'existe pas ou est déjà terminé.", "bot_id": bot_pid})
+
+# vue pour lister les bots en cours
+def list_active_bots(request):
+    active_bots = []
+    all_bots = HostBot.objects.filter(etat_validation=True, etat_suppression=False)
+
+    for bot in all_bots:
+        try:
+            # Vérifier si le processus est toujours actif
+            if psutil.pid_exists(int(bot.pid)):
+                active_bots.append({
+                    "room_id": bot.partie.code,
+                    "pid": bot.pid,
+                    "status": "Active"
+                })
+            else:
+                # Mettre à jour l'état du bot dans la base de données si le processus n'existe pas
+                bot.etat_validation = False
+                bot.etat_suppression = True
+                bot.save()
+        except Exception as e:
+            print(f"Erreur lors de la vérification du bot avec PID {bot.pid}: {e}")
+
+    return JsonResponse({"active_bots": active_bots})
