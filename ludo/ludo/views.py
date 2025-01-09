@@ -9,11 +9,12 @@ from django.shortcuts import redirect, render
 from django.conf import settings
 from allauth.socialaccount.models import SocialAccount
 from django.urls import reverse
+import requests
 
 from core.models import Mise
 from .my_enum import TypeTransaction, Visibilite
 from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device
-from player.models import HostBot, Participation, Partie, Profil, Transaction, Visiteur
+from player.models import Participation, Partie, Profil, Transaction, Visiteur
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -66,8 +67,8 @@ def index(request):
     user = request.user
 
     # a supprimer en prod
-    user = User.objects.all().first()
-    login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    # user = User.objects.all().first()
+    # login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
 
     # Exemple d'utilisation : récupérer l'utilisateur connecté via Facebook
     if user.is_authenticated:
@@ -126,6 +127,15 @@ def index(request):
     # messages.error(request, "La partie n'existe pas.")
     
     return render(request, 'index.html', locals())
+
+
+'''a supprimer en prod'''
+def login_demo(request):
+    email = request.GET.get('email') 
+    user = User.objects.filter(email=email).first()
+    login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    return redirect(reverse('index'))
+
 
 
 '''Avoir une partie privee via code'''
@@ -344,30 +354,6 @@ def index_partie(request, leurre, code):
     return redirect(reverse('index'))
 
 
-def index_partie_bot(request, code):
-    config = CurrentConfig()
-    try:
-        # Récupérer la partei
-        partie = Partie.objects.get(
-            code = code, etat_fin = False, 
-            etat_validation=True, etat_suppression=False
-            )
-        
-        bot = request.GET.get('bot', '0003')
-
-        return render(request, 'index_partie_bot.html', locals())
-
-    except Partie.DoesNotExist:
-       messages.error(request, "La partie n'exsite pas.")
-    
-    except ValueError as e:
-        # Gérer les exceptions liées aux vérifications
-        messages.error(request, str(e))  # Afficher le message d'erreur correspondant
-        #return redirect('error_page')  # Rediriger vers une page d'erreur
-    
-    return redirect(reverse('index'))
-
-
 # checking servant lorsque le joueur attend le demarrage du jeu
 @login_required
 def check_participation_et_partie(request, code_partie):
@@ -485,24 +471,157 @@ def annuler_participation(request, code_partie):
 
     # tous les feux sont au vert on supprime la partie
     if peut_supprimer_participation == True:
-        participation_en_cours.etat_validation = False
-        participation_en_cours.etat_suppression = True
-        participation_en_cours.save()
-        # remboursons la mise
-        transaction_mise = Transaction(
-            config=config,
-            depot=partie_en_cours.montant_mise,
-            montant=partie_en_cours.montant_mise,
-            etat_validation=True,
-            description="Remboursement de mise pour une participation annulée.",
-            type=TypeTransaction.Depot,  # Assurez-vous que TypeTransaction.Mise est bien défini
-            type_api="Système",
-            partie=partie_en_cours,
-            profil=profil
-        )
-        transaction_mise.save()
+
+        try:
+            api_url = f"{config.gameplay_backend_url}/api/rooms/remove-player" if config and config.gameplay_backend_url else "http://localhost:8080/api/rooms/remove-player"
+
+            # dd(data)
+
+            headers = {
+                #"Authorization": f"Bearer {BEARER_TOKEN}",
+                "Content-Type": "application/json"
+            }
+
+            data = {
+                "roomName": str(partie_en_cours.code), #24092024220722011294"", #partie_en_cours.code,
+                "sessionID": str(participation_en_cours.uuid) #"36122024113608592351" # 
+            }
+            
+            # Appel de l'API en utilisant la méthode POST avec les données JSON et les en-têtes
+            response = requests.post(api_url, json=data, headers=headers)
+            
+            #return JsonResponse(response, safe=False)
+
+            # return json.loads(response.content)
+
+            # Vérification du statut de la réponse
+            if response.status_code == 200:
+
+                participation_en_cours.etat_validation = False
+                participation_en_cours.etat_suppression = True
+                participation_en_cours.save()
+                # remboursons la mise
+                transaction_mise = Transaction(
+                    config=config,
+                    depot=partie_en_cours.montant_mise,
+                    montant=partie_en_cours.montant_mise,
+                    etat_validation=True,
+                    description="Remboursement de mise pour une participation annulée.",
+                    type=TypeTransaction.Depot,  # Assurez-vous que TypeTransaction.Mise est bien défini
+                    type_api="Système",
+                    partie=partie_en_cours,
+                    profil=profil
+                )
+                transaction_mise.save()
+
+            else:
+                response = {
+                'statut': 1,
+                'message': 'TRAITEMENT ERREUR',
+                'data': {
+                    'description': str(response)
+                    }
+                }
+                messages.error(request, str(response))           
+                # La réponse ne correspond pas à ce qui est attendu
+                # return JsonResponse({"error": "Erreur lors de l'envoie du sinistre sur VEOS"}, status=500, safe=False)
+                # raise ValueError("Erreur lors de l'envoie du sinistre sur VEOS")
+                # Si la requête n'a pas réussi, retournez None ou une valeur par défaut selon votre cas
+                # return JsonResponse({"error": ""}, status=500)
+
+        except Exception as e:
+            # Une erreur s'est produite lors du chargement 
+            response = {
+            'statut': 1,
+            'message': 'TRAITEMENT ERREUR',
+            'data': {
+                'description': str(e)
+                }
+            }
+            messages.error(request, str(response))           
+            # return response
+            # return JsonResponse(f"Erreur lors du chargement JSON : {e}", safe=False)
+            # raise ValueError(f"Erreur lors du chargement JSON : {e}")
 
     return redirect(reverse('index'))
+
+
+#mise a jour partie API
+@csrf_exempt
+def api_update_room_info(request):
+    if request.method == 'POST':
+        try:
+            
+            config = CurrentConfig()
+     
+            # Parse les données JSON envoyées
+            data = json.loads(request.body)
+            room_name = data.get('eventRoomName') #code
+            event_type = data.get('eventType') #etat_demarrage #etat_fin 
+            player_name = data.get('eventPlayerName') #"" ou code (etat fin) 
+
+            # Ajoutez votre logique de traitement ici
+            print(f"Received event '{event_type}' for room '{room_name}' and with player '{player_name}'")
+
+            partie = Partie.objects.filter(code=room_name, etat_validation=True, etat_suppression=False).first()
+            
+            player = Profil.objects.filter(code=player_name).first()
+
+            participations = Participation.objects.filter(partie=partie, etat_fin=False, 
+                                                               etat_exclusion=False, etat_validation=True, 
+                                                               etat_suppression=False)
+
+            if partie and partie.etat_demarrage is False and event_type == "etat_demarrage":
+                partie.date_demarrage = timezone.now()
+                partie.etat_demarrage = True
+                partie.save()
+                for participation in participations:
+                    visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 
+                                                        etat_suppression=False).order_by("-pk").first()
+                
+                    participation.date_demarrage = timezone.now()
+                    participation.etat_demarrage = True
+                    participation.save()
+                    
+                    if visiteur and participation.profil != player:
+                        send_notification_to_device(visiteur.visiteur_id, "Démarrage de la partie", f"Votre partie {partie} vient de démarrer ; assurer de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !")
+
+            if partie and partie.etat_demarrage is True and partie.etat_fin is False and event_type == "etat_fin":
+                partie.date_fin = timezone.now()
+                partie.etat_fin = True
+                partie.vainqueur = player
+                partie.save()
+                for participation in participations:
+                    participation.date_fin = timezone.now()
+                    participation.etat_fin = True
+                    if participation.profil == player:
+                        participation.etat_victoire = True
+                        # deposons le gain du gagnant
+                        transaction_mise = Transaction(
+                            config=config,
+                            gain=partie.montant_cagnotte,
+                            montant=partie.montant_cagnotte,
+                            etat_validation=True,
+                            description=f"Victoire à la partie : {partie}.",
+                            type=TypeTransaction.Gain,  # Assurez-vous que TypeTransaction.Mise est bien défini
+                            type_api="Système",
+                            partie=partie,
+                            profil=player
+                        )
+                        transaction_mise.save()
+                    participation.save()
+
+                    visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 
+                                                        etat_suppression=False).order_by("-pk").first()
+                    if visiteur:
+                        send_notification_to_device(visiteur.visiteur_id, "Fin de la partie", f"Votre partie {partie} vient de finir. Le vainqueur est : {partie.vainqueur.code} !")
+
+            # Réponse de succès
+            return JsonResponse({"message": "Room info received and processed."}, status=200)
+        except Exception as e:
+            print(f"Error processing room info: {str(e)}")
+            return JsonResponse({"error": "Failed to process room info."}, status=500)
+    return JsonResponse({"error": "Invalid request method."}, status=400)
 
 
 # permet de generer des parties pour l'utilisateur et accessible pour tout le reseau
@@ -660,89 +779,3 @@ def annuler(request):
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
 
-
-
-# redis_client = redis.StrictRedis(host='127.0.0.1', port=6379, db=0)
-
-
-# Vue pour démarrer un bot avec un identifiant unique
-import subprocess
-import os
-from django.http import JsonResponse, Http404
-from django.urls import reverse
-#from .models import Partie, HostBot
-
-def start_bot_host(request, room_id):
-    # Récupérer la partie concernée
-    try:
-        partie = Partie.objects.get(code=room_id, etat_validation=True, etat_suppression=False)
-    except Partie.DoesNotExist:
-        raise Http404
-    
-    # Construire l'URL pour le bot
-    url = request.build_absolute_uri(reverse('index_partie_bot', args=[room_id]))+"?bot=bot_"
-    
-    # Chemin absolu vers le script Python
-    script_path = os.path.join(os.path.dirname(__file__), 'bot.js')
-    
-    # Démarrer le bot en arrière-plan
-    bot_process = subprocess.Popen(['node', script_path, url])
-    bot_pid = bot_process.pid
-
-    # Enregistrer le bot dans la base de données
-    bot = HostBot(
-        pid=bot_pid,
-        partie=partie
-    )
-    bot.save()
-    
-    return JsonResponse({"status": "Bot started", "bot_pid": bot_pid})
-
-# Vue pour arrêter un bot en utilisant son identifiant unique
-def stop_bot(request, room_id, pid):
-    # Récupérer le PID depuis le stockage
-    bot_instance = HostBot.objects.filter(pid=pid, partie__code=room_id, etat_validation=True, etat_suppression=False).first()
-
-    if bot_instance:
-        bot_pid = pid #bot_instance.pid
-        room_id = room_id
-
-        try:
-            os.kill(bot_pid, signal.SIGTERM)  # Arrêter le bot avec SIGTERM
-            # bot_instance.delete()  # Nettoyer l'entrée de la base de données
-
-            bot_instance.etat_validation = False
-            bot_instance.etat_suppression = True
-            bot_instance.save()
-
-            print(f"Bot {bot_instance.pid} pour la room {room_id} arrêté avec succès.")
-            return JsonResponse({"status": f"Bot pour la room {room_id} arrêté avec succès.", "bot_id": bot_pid})
-        except ProcessLookupError:
-            print(f"Le processus pour la room {room_id} n'existe pas ou est déjà terminé.")
-            return JsonResponse({"status": f"Le processus pour la room {room_id} n'existe pas ou est déjà terminé.", "bot_id": bot_pid})
-    else:
-        return JsonResponse({"status": f"Le processus pour la room {room_id} n'existe pas ou est déjà terminé.", "bot_id": bot_pid})
-
-# vue pour lister les bots en cours
-def list_active_bots(request):
-    active_bots = []
-    all_bots = HostBot.objects.filter(etat_validation=True, etat_suppression=False)
-
-    for bot in all_bots:
-        try:
-            # Vérifier si le processus est toujours actif
-            if psutil.pid_exists(int(bot.pid)):
-                active_bots.append({
-                    "room_id": bot.partie.code,
-                    "pid": bot.pid,
-                    "status": "Active"
-                })
-            else:
-                # Mettre à jour l'état du bot dans la base de données si le processus n'existe pas
-                bot.etat_validation = False
-                bot.etat_suppression = True
-                bot.save()
-        except Exception as e:
-            print(f"Erreur lors de la vérification du bot avec PID {bot.pid}: {e}")
-
-    return JsonResponse({"active_bots": active_bots})

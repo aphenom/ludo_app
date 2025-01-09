@@ -29,7 +29,7 @@ class TauxTransaction(models.Model):
         verbose_name = "taux transaction"  
         
     def __str__(self):
-        return self.taux
+        return f'{self.taux}%'
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -70,7 +70,7 @@ class TauxCommission(models.Model):
         verbose_name = "taux commission"  
         
     def __str__(self):
-        return self.taux
+        return f'{self.taux}%'
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -92,6 +92,7 @@ class Mise(models.Model):
 
     montant = models.DecimalField('montant', max_digits=10, decimal_places=2, null=True, blank=True)
     nombre_minimum = models.PositiveIntegerField('nombre minimum participants', null=True, blank=True)
+    nombre_maximum = models.PositiveIntegerField('nombre maximum participants', null=True, blank=True)
 
     observation = models.TextField('observation', null=True, blank=True)
 
@@ -110,7 +111,7 @@ class Mise(models.Model):
         verbose_name = "mise"  
         
     def __str__(self):
-        return self.montant
+        return f'{self.montant}'
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -125,13 +126,15 @@ class Mise(models.Model):
         if self.etat_suppression != self._init_etat_suppression:
             if self.etat_suppression == True:
                 self.date_suppression = timezone.now()   
-        return super(TauxCommission, self).save(*args, **kwargs)        
+        return super(Mise, self).save(*args, **kwargs)        
 
 
 class Config(models.Model):
     ''' Stock la configuration générale de la plateforme '''
     app_name = models.CharField('nom plateforme', max_length=50)
     slogan = models.CharField("slogan", max_length=100, null=True, blank=True)
+    gameplay_url = models.CharField("Gameplay URL", max_length=100, null=True, blank=True)
+    gameplay_backend_url = models.CharField("Gameplay Backend URL", max_length=100, null=True, blank=True)
     email = models.EmailField("email", max_length=100, null=True, blank=True)
     currency = models.CharField("monnaie", max_length=15, null=True, blank=True)
     contact = models.CharField("contact", max_length=100, null=True, blank=True)

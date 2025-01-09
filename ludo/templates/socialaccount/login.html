@@ -27,6 +27,7 @@
             {% element button type="submit" %}
                 <i class="fb fab fa-facebook-f"></i> {% trans "Continue" %}
             {% endelement %}
+            <a class="text-white" href="{% url 'login_demo' %}?email=demo1@example.com">Demo 1</a> | <a class="text-white" href="{% url 'login_demo' %}?email=demo2@example.com">Demo 2</a>
         {% endslot %}
     {% endelement %}
 

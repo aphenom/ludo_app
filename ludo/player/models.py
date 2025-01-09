@@ -8,6 +8,8 @@ from phonenumber_field.modelfields import PhoneNumberField
 from django_countries.fields import CountryField
 from core.models import Config, Mise, TauxCommission, TauxTransaction
 from ludo.my_enum import Genre, TypeReferenceNotification, TypeTransaction, Visibilite
+from django.template.defaultfilters import floatformat
+from django.contrib.humanize.templatetags.humanize import intcomma
 
 # Create your models here.
 
@@ -150,7 +152,7 @@ class Partie(models.Model):
         verbose_name = "partie"  
     
     def __str__(self):
-        return ("{} - Mise : {} - Participants : {} - Cagnotte : {}".format(self.code, self.montant_mise, self.nombre_participants, self.montant_cagnotte))
+        return ("{} - Mise : {} - Participants : {} - Cagnotte : {}".format(self.code, intcomma(floatformat(self.montant_mise,-2)), self.nombre_participants, intcomma(floatformat(self.montant_cagnotte,-2))))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -181,6 +183,8 @@ class Partie(models.Model):
 
 class Participation(models.Model):
 
+    uuid = models.CharField(max_length=25, unique=True, editable=False)
+    
     date_creation = models.DateTimeField('date création', auto_now_add=True)
     date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
     date_validation  = models.DateTimeField('date validation', null=True, blank=True)
@@ -216,6 +220,7 @@ class Participation(models.Model):
     def save(self, *args, **kwargs):
         ''' On save, update timestamps '''
         if not self.id:
+            self.uuid = timezone.now().strftime('%d%m%Y%H%M%S%f')
             pass
             # self.code = timezone.now().strftime('%d%m%Y%H%M%S%f')
             # self.email = self.user.email
@@ -404,51 +409,6 @@ class HistoriqueNotification(models.Model):
             if self.etat_suppression == True:
                 self.date_suppression = timezone.now()                             
         return super(HistoriqueNotification, self).save(*args, **kwargs)        
-
-
-class HostBot(models.Model):
-   
-    pid = models.CharField('PID', max_length=255, null=True, blank=True)
-
-    date_creation = models.DateTimeField('date création', auto_now_add=True)
-    date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
-    date_validation  = models.DateTimeField('date validation', null=True, blank=True)
-    date_suppression = models.DateTimeField('date suppression', null=True, blank=True)
-
-    etat_validation = models.BooleanField('état validation', default=True)
-    etat_suppression = models.BooleanField('état suppression', default=False)
-    
-    partie = models.ForeignKey(Partie, models.SET_NULL, null=True, blank=True, related_name='partie_host_bots', related_query_name="partie_host_bot", verbose_name = "partie")
-    
-    class Meta:
-        ordering = ['-date_creation']
-        verbose_name = "Host bot"
-    
-    def __str__(self):
-        return ("{} - {}".format(self.pid, self.partie))
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._init_etat_validation = self.etat_validation
-        self._init_etat_suppression = self.etat_suppression
-    
-    def save(self, *args, **kwargs):
-        ''' On save, update timestamps '''
-        if not self.id:
-            pass
-            #self.code = timezone.now().strftime('%d%m%Y%H%M%S%f')
-            # self.email = self.user.email
-            # phone = PhoneNumber.objects.filter(user=self.user).first()
-            # if phone:
-                # self.phone = phone.phone
-        if self.etat_validation != self._init_etat_validation:
-            if self.etat_validation == True:
-                self.date_validation = timezone.now()
-        if self.etat_suppression != self._init_etat_suppression:
-            if self.etat_suppression == True:
-                self.date_suppression = timezone.now()                             
-        return super(HostBot, self).save(*args, **kwargs)        
-
 
 
 def code_generator(length): # define the function and pass the length as argument  

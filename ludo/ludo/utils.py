@@ -31,11 +31,6 @@ def ContextConfig(request):
 
     next = request.session.get('next', '')
 
-    solde = Transaction.objects.filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
-                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(total=Sum('montant'))["total"]
-
-    solde = solde if solde else 0
-
     minimum_depot = config.minimum_depot if config and config.minimum_depot else 100
 
     minimum_retrait = config.minimum_retrait if config and config.minimum_retrait else 1000
@@ -51,6 +46,11 @@ def ContextConfig(request):
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
 
+    solde = Transaction.objects.filter(profil=profil).filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
+                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(total=Sum('montant'))["total"]
+
+    solde = solde if solde else 0
+    
     notifications_attentes = None
     if profil:
         notifications_attentes = HistoriqueNotification.objects.filter(profil=profil, etat_lecture=False, etat_validation=True, etat_suppression=False)

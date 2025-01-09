@@ -21,9 +21,7 @@
     {% block tournaments %}
     <section class="tournaments">
         <div class="overlay pt-120 pb-120">
-            <div class="container cus-mar">
-
-            {% comment %} <iframe src="{% static 'test_construct/index.html' %}?user_id={{ profil.code }}" width="800" height="600"></iframe> {% endcomment %}
+            <div class="container">
 
                 {% if partie.etat_demarrage is False %}
 
@@ -155,9 +153,15 @@
 
                 {% endif %}
 
+                <div class="single-box"></div>
+                <div class="container cus-mar {% if partie.etat_demarrage is False %} d-none {% endif %}">
+                    <iframe id="gameFrame" src="{{ config.gameplay_url|default:'http://localhost:3000' }}/?roomName={{ partie.code }}&roomMainUrlAPI={{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}&roomPlaces={{ partie.nombre_participants }}&playerName={{ profil.code }}&sessionID={{ participation_en_cours_match.uuid }}"></iframe>
+                </div>
+
                 <button onclick="requestNotificationPermission()" class="d-none">Activer les notifications</button>
                 <button onclick="sendNotification()" class="d-none">Envoyer une notification</button>
 
+            </div>
             </div>
         </div>
     </section>
@@ -217,6 +221,27 @@
 
             .share-icons button i {
             color: #FFFFFF;
+            }
+
+            /* Styles par défaut */
+            #gameFrame {
+                width: 100%;
+                height: 800px; /* Hauteur par défaut pour les grands écrans */
+                border: none;
+            }
+
+            /* Pour les tablettes */
+            @media (max-width: 768px) {
+                #gameFrame {
+                    height: 510px; /* Réduction de la hauteur pour les tablettes */
+                }
+            }
+
+            /* Pour les mobiles */
+            @media (max-width: 480px) {
+                #gameFrame {
+                    height: 500px; /* Réduction encore plus importante pour les mobiles */
+                }
             }
         </style>
 
