@@ -22,7 +22,7 @@ from .views import annuler, annuler_participation, api_get_partie_privee_via_by_
 urlpatterns = [
 
     path('', index, name='index'),
-    path('annuler/', annuler, name='annuler'),
+    #path('annuler/', annuler, name='annuler'),
     path('faq/', faq, name='faq'),
     path('privacy/', privacy, name='privacy'),
     path('cgu/', cgu, name='cgu'),
