@@ -157,16 +157,6 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "pays_residence",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.PROTECT,
-                        related_name="pays_profils",
-                        related_query_name="pays_profil",
-                        to="cities_light.country",
-                        verbose_name="pays",
-                    ),
-                ),
-                (
                     "user",
                     models.OneToOneField(
                         on_delete=django.db.models.deletion.CASCADE,

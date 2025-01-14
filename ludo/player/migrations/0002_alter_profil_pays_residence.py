@@ -12,9 +12,9 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterField(
-            model_name='profil',
-            name='pays_residence',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='pays_profils', related_query_name='pays_profil', to='cities_light.country', verbose_name='pays'),
-        ),
+        # migrations.AlterField(
+        #     model_name='profil',
+        #     name='pays_residence',
+        #     field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='pays_profils', related_query_name='pays_profil', to='cities_light.country', verbose_name='pays'),
+        # ),
     ]
