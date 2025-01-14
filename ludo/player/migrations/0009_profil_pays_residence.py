@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AlterField(
+        migrations.AddField(
             model_name='profil',
             name='pays_residence',
             field=django_countries.fields.CountryField(blank=True, max_length=2, null=True, verbose_name='pays'),

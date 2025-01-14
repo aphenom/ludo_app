@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('player', '0009_alter_profil_pays_residence'),
+        ('player', '0009_profil_pays_residence'),
     ]
 
     operations = [
