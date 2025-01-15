@@ -634,7 +634,7 @@ def generation_parties(request):
     # parcourons les mises pour creer des parties ou recuperons celles en attentes en fonction
     for mise in liste_mises:
         for nombre_participants in range(mise.nombre_minimum,5):
-            if nombre_participants >= 2 and nombre_participants <= 4:
+            if nombre_participants >= 2 and nombre_participants <= 4 and (mise.nombre_maximum is None or nombre_participants <= mise.nombre_maximum) :
 
                 #montant
                 montant_cagnotte = DetermineCagnotte(mise.montant, nombre_participants, CurrentTauxCommission().taux if CurrentTauxCommission() and CurrentTauxCommission().taux else None)
