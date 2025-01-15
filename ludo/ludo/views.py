@@ -633,8 +633,8 @@ def generation_parties(request):
 
     # parcourons les mises pour creer des parties ou recuperons celles en attentes en fonction
     for mise in liste_mises:
-        nombre_max = mise.nombre_minimum if mise.nombre_minimum else 4
-        for nombre_participants in range(mise.nombre_minimum,nombre_max):
+        nombre_max = mise.nombre_maximum if mise.nombre_maximum else 4
+        for nombre_participants in range(mise.nombre_minimum,5):
             if nombre_participants >= 2 and nombre_participants <= nombre_max:
 
                 #montant
