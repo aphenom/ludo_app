@@ -29,8 +29,13 @@ SECRET_KEY = config('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = ['ludo-round.com', 'www.ludo-round.com', 'ludo.benepub.com', 'benepub.com', '127.0.0.1', '192.168.2.28']
-
+ALLOWED_HOSTS = [
+    'ludo-round.com',  # Domaine principal
+    'www.ludo-round.com',  # Optionnel pour www
+    'gameplay.ludo-round.com',  # Sous-domaine pour le jeu
+    'localhost',  # Pour les tests locaux
+    '127.0.0.1',  # Pour les tests locaux
+]
 
 # Application definition
 
