@@ -222,7 +222,7 @@ def participer_partie(request, leurre, type, code):
 
     except Partie.DoesNotExist:
         # Gérer l'erreur si la partie n'existe pas
-        messages.error(request, "La partie n'existe pas.")
+        messages.error(request, "La partie est terminée ou n'existe pas.")
         #return redirect('error_page')  # Redirigez vers une page d'erreur ou l'index si nécessaire
 
     except ValueError as e:
