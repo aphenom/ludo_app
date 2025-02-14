@@ -711,7 +711,8 @@ def checking_user(user, social_account, code_invitation):
         profil.id_facebook=id_facebook
         profil.nom=nom
         profil.prenom=prenom
-        profil.email=email
+        if email and email != "":
+            profil.email=email
         profil.date_validation=timezone.now()
 
         if code_invitation and code_invitation != "":
