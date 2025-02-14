@@ -20,20 +20,44 @@ class Command(BaseCommand):
         users = [
             {"username": "demo1", "email": "demo1@example.com", "password": "demo123"},
             {"username": "demo2", "email": "demo2@example.com", "password": "demo123"},
+            {"username": "demo3", "email": "demo3@example.com", "password": "demo123"},
+            {"username": "demo4", "email": "demo4@example.com", "password": "demo123"},
+            {"username": "demo5", "email": "demo5@example.com", "password": "demo123"},
+            {"username": "demo6", "email": "demo6@example.com", "password": "demo123"},
+            {"username": "demo7", "email": "demo7@example.com", "password": "demo123"},
+            {"username": "demo8", "email": "demo8@example.com", "password": "demo123"},
             {"username": "admin", "email": "admin@example.com", "password": "12345", "is_staff": True, "is_superuser": True},
         ]
 
         email_adresses = [
             {"email": "demo1@example.com", "verified": 0, "primary":1},
             {"email": "demo2@example.com", "verified": 0, "primary":1},
+            {"email": "demo3@example.com", "verified": 0, "primary":1},
+            {"email": "demo4@example.com", "verified": 0, "primary":1},
+            {"email": "demo5@example.com", "verified": 0, "primary":1},
+            {"email": "demo6@example.com", "verified": 0, "primary":1},
+            {"email": "demo7@example.com", "verified": 0, "primary":1},
+            {"email": "demo8@example.com", "verified": 0, "primary":1},
             {"email": "admin@example.com", "verified": 1, "primary":1},
         ]
 
         social_accounts = [
             {"provider": "facebook", "uid": "7982187541826015", "last_login": "2024-09-28 20:36:12",
               "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "7982187541826015", "email": "demo1@example.com", "name": "Player 1 Demo", "first_name": "Player 1", "last_name": "Demo"}'},
-              {"provider": "facebook", "uid": "6982187541826015", "last_login": "2024-09-28 20:36:12",
+            {"provider": "facebook", "uid": "6982187541826015", "last_login": "2024-09-28 20:36:12",
               "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826015", "email": "demo2@example.com", "name": "Player 2 Demo", "first_name": "Player 2", "last_name": "Demo"}'},
+            {"provider": "facebook", "uid": "6982187541826014", "last_login": "2024-09-28 20:36:12",
+              "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826014", "email": "demo3@example.com", "name": "Player 3 Demo", "first_name": "Player 3", "last_name": "Demo"}'},
+            {"provider": "facebook", "uid": "6982187541826013", "last_login": "2024-09-28 20:36:12",
+              "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826013", "email": "demo4@example.com", "name": "Player 4 Demo", "first_name": "Player 4", "last_name": "Demo"}'},
+            {"provider": "facebook", "uid": "6982187541826012", "last_login": "2024-09-28 20:36:12",
+              "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826012", "email": "demo5@example.com", "name": "Player 5 Demo", "first_name": "Player 5", "last_name": "Demo"}'},
+            {"provider": "facebook", "uid": "6982187541826011", "last_login": "2024-09-28 20:36:12",
+              "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826011", "email": "demo6@example.com", "name": "Player 6 Demo", "first_name": "Player 6", "last_name": "Demo"}'},
+            {"provider": "facebook", "uid": "6982187541826010", "last_login": "2024-09-28 20:36:12",
+              "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826010", "email": "demo7@example.com", "name": "Player 7 Demo", "first_name": "Player 7", "last_name": "Demo"}'},
+            {"provider": "facebook", "uid": "6982187541826016", "last_login": "2024-09-28 20:36:12",
+              "date_joined": "2024-09-26 23:09:44", "extra_data": '{"id": "6982187541826016", "email": "demo8@example.com", "name": "Player 8 Demo", "first_name": "Player 8", "last_name": "Demo"}'},
         ]
 
         for user_data in users:
