@@ -152,7 +152,7 @@
                     let solde = Number(String($(this).data('solde')).replace(/\s/g, ''));
                     let currency = $(this).data('currency');
                     let difference_solde_mise = solde - mise;
-                    let minimum_depot = Number(String($(this).data('minimum_depot')).replace(/\s/g, ''));
+                    let minimum_depot = parseInt(String($(this).data('minimum_depot')).replace(/\s/g, ''));
                     let base_url_participer_partie = $('#participer-partie-input-url').val();
 
                     // remplissons le modal
@@ -197,7 +197,7 @@
                         let solde = Number(String(choix_partie_privee_data[3]).replace(/\s/g, ''));
                         // let currency = $(this).data('currency');
                         let difference_solde_mise = solde - mise;
-                        let minimum_depot = Number(String(choix_partie_privee_data[4]).replace(/\s/g, ''));
+                        let minimum_depot = parseInt(String(choix_partie_privee_data[4]).replace(/\s/g, ''));
                         let base_url_participer_partie = $('#creer-partie_privee-input-url').val();
                         
                         // remplissons le modal
@@ -303,7 +303,7 @@
                                 let solde = Number(String(response.solde).replace(/\s/g, ''));
                                 // let currency = $(this).data('currency');
                                 let difference_solde_mise = solde - mise;
-                                let minimum_depot = Number(String(response.minimum_depot).replace(/\s/g, ''));
+                                let minimum_depot = parseInt(String(response.minimum_depot).replace(/\s/g, ''));
                                 let base_url_participer_partie = $('#rejoindre-partie_privee-input-url').val();
                                 
                                 // remplissons le modal
@@ -407,7 +407,7 @@
                     // console.log($(this)); // Utilisation correcte de $(this) pour faire référence à l'élément cliqué
                     valeur_input_recharge = Number(String($("#recharge-input").val()).replace(/\s/g, ''));
                     let difference_solde_mise = Number(String($("#recharge-input").data('difference_solde_mise')).replace(/\s/g, ''));
-                    let minimum_depot = Number(String($("#recharge-input").data('minimum_depot')).replace(/\s/g, ''));
+                    let minimum_depot = parseInt(String($("#recharge-input").data('minimum_depot')).replace(/\s/g, ''));
                     let base_url_recharge = $("#recharge-input-url").val();
 
                     $("#recharge-button").attr("href", base_url_recharge.replace("complement_url_recharge", String($("#recharge-input").val()).replace(/\s/g, '')));
