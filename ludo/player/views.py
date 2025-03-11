@@ -37,8 +37,8 @@ def dashboard(request):
     participations = Participation.objects.filter(profil=profil, partie__etat_validation=True, partie__etat_suppression=False, etat_validation=True, etat_suppression=False)
 
     transactions = Transaction.objects.filter(profil=profil).filter(
-        Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
-        | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True))
+        Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_validation=True) 
+        | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_suppression=False))
 
     return render(request, 'player/dashboard.html', locals())
 
