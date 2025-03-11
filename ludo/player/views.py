@@ -30,6 +30,10 @@ def dashboard(request):
 
     profil = ContextConfig(request)['profil']
 
+    config = ContextConfig(request)['config']
+
+    solde = ContextConfig(request)['solde']
+
     participations = Participation.objects.filter(profil=profil, partie__etat_validation=True, partie__etat_suppression=False, etat_validation=True, etat_suppression=False)
 
     transactions = Transaction.objects.filter(profil=profil).filter(

@@ -193,7 +193,7 @@
                                                 <div class="single-input">
                                                     <label for="dAmount">Montant</label>
                                                     <input type="hidden" id="recharge-input-url" class="d-none" value="{% url 'player:player_rechargement' 'complement_url_recharge' %}">
-                                                    <input type="text" class="money_field" id="recharge-input" placeholder="Entre le montant ici" data-minimum_depot="{{ minimum_depot }}" autocomplete="off" value="">
+                                                    <input type="text" class="money_field" id="recharge-input" placeholder="Entre le montant ici" data-minimum_depot="{{ config.minimum_depot|default:100 }}" autocomplete="off" value="">
                                                 </div>
                                                 <div class="single-input d-none">
                                                     <label for="dEmail">Email</label>
@@ -226,7 +226,7 @@
                                                 <div class="single-area">
                                                     <p>Solde</p>
                                                     <h6 class="m-0">{{ solde|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
-                                                    <p class="text-warning">Le montant minimum de retrait est de {{ minimum_retrait|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
+                                                    <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                 </div>
                                             </div>
                                             <div class="first-deposit-bonus mt-30 mb-30 d-none">
@@ -278,7 +278,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    {% if solde >= minimum_retrait %}
+                                    {% if solde >= config.minimum_retrait %}
                                     <div class="col-xl-6">
                                         <div class="deposit-amount mb-10">
                                            {% if messages %}
@@ -333,10 +333,10 @@
                                                     <label for="dAmount">Montant</label>
                                                     <input type="hidden" id="retrait-input-url" class="d-none" value="{% url 'player:player_retrait' 'complement_pays' 'complement_canal' 'complement_contact' 'complement_montant' 'complement_email' %}">
                                                     <input type="text" class="money_field retrait_input_class" id="retrait-input" placeholder="Entre le montant ici" autocomplete="off" value="" 
-                                                    data-minimum_depot="{{ minimum_depot }}" data-minimum_retrait="{{ minimum_retrait|floatformat:-2|intcomma }}" data-solde="{{ solde|floatformat:-2|intcomma }}" required>
+                                                    data-minimum_depot="{{ config.minimum_depot|default:100 }}" data-minimum_retrait="{{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}" data-solde="{{ solde|floatformat:-2|intcomma }}" required>
                                                     {% comment %} <input type="text" class="money_field" id="dAmount" placeholder="Entrer Montant" value="500" autocomplete="off"> {% endcomment %}
                                                 </div>
-                                                <p class="text-warning">Le montant minimum de retrait est de {{ minimum_retrait|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
+                                                <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                 <div class="btn-area text-center mt-3">
                                                     <a class="cmn-btn w-100 d-none" id="retrait-button">Retirer</a>
                                                 </div>
@@ -439,17 +439,21 @@
     <script>
         // box rechargement 
         $(document).on("change keyup", "#recharge-input", function(e) {
-            console.log(e.handleObj.type);
+            // console.log(e.handleObj.type);
             // console.log($(this)); // Utilisation correcte de $(this) pour faire référence à l'élément cliqué
             let valeur_input_recharge = Number(String($("#recharge-input").val()).replace(/\s/g, ''));
-            let minimum_depot = Number(String($("#recharge-input").data('minimum_depot')).replace(/\s/g, ''));
+            let minimum_depot = parseInt(String($("#recharge-input").data('minimum_depot')).replace(/\s/g, ''));
             let base_url_recharge = $("#recharge-input-url").val();
+           
+            // console.log(valeur_input_recharge);
+            // console.log(minimum_depot);
 
             $("#recharge-button").removeClass("d-none");
             $("#recharge-button").attr("href", base_url_recharge.replace("complement_url_recharge", String($("#recharge-input").val()).replace(/\s/g, '')));
             $("#recharge-button").show();
 
             let check = multipleSuperieur(valeur_input_recharge, minimum_depot);
+            // console.log(check);
             if(valeur_input_recharge != check){
                 if(e.handleObj.type == "change"){
                     $("#recharge-input").val(check);
@@ -484,9 +488,9 @@
                 let email = $("#email-retrait").val();
                 // a checker
                 let valeur_input_retrait = Number(String($("#retrait-input").val()).replace(/\s/g, ''));
-                let minimum_retrait = Number(String($("#retrait-input").data('minimum_retrait')).replace(/\s/g, ''));
-                let minimum_depot = Number(String($("#retrait-input").data('minimum_depot')).replace(/\s/g, ''));
-                let solde = Number(String($("#retrait-input").data('solde')).replace(/\s/g, ''));
+                let minimum_retrait = parseInt(String($("#retrait-input").data('minimum_retrait')).replace(/\s/g, ''));
+                let minimum_depot = parseInt(String($("#retrait-input").data('minimum_depot')).replace(/\s/g, ''));
+                let solde = parseInt(String($("#retrait-input").data('solde')).replace(/\s/g, ''));
                 let base_url_retrait = $("#retrait-input-url").val();
 
 
