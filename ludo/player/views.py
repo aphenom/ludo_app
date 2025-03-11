@@ -133,12 +133,12 @@ def rechargement(request, montant):
             'currency' : "XOF",            
             'transaction_id' : transaction.code,  
             'description' : transaction.description,  
-            'return_url' : reverse('player:player_rechargement_callback',args=[transaction.code]),
-            'notify_url' : reverse('player:player_rechargement_callback',args=[transaction.code]), 
+            'return_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])),
+            'notify_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])), 
             'customer_name' : profil.nom,                              
             'customer_surname' : profil.prenom,       
         }  
-        
+
         retour = client.PaymentInitialization(data)
         # dd(retour) # type: ignore
         if retour and (retour["code"] == '201' or retour["code"] == '00'):
