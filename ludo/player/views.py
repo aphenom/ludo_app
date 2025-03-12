@@ -196,7 +196,7 @@ def rechargement_callback(request, code):
         notification.save()
     
     #echec
-    if retour and retour in ["600", "602", "604", "608", "627"]:
+    if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
         transaction.etat_validation = False
         transaction.etat_suppression = True
     
