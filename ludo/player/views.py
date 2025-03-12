@@ -170,7 +170,7 @@ def rechargement_callback(request, code):
         #transaction.etat_validation = True
         transaction.contact_transaction = str(request.POST.get('cpm_phone_prefixe',"")) + str(request.POST.get('cel_phone_num')) 
         transaction.operateur = str(request.POST.get('payment_method',"")) 
-        transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
+        #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
         transaction.etat_suppression = False
 
     apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
