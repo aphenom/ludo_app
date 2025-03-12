@@ -118,6 +118,7 @@ def rechargement(request, montant):
         transaction.taux_frais_genere = CurrentTauxTransaction()
         # a transformer en False en production
         transaction.etat_validation = False # a transformer en False en production
+        transaction.etat_suppression = True # (sera changé au bout du process) a transformer en True en production
         transaction.description = "Rechargement du compte"
         transaction.type = TypeTransaction.Depot
         transaction.type_api = "Cinetpay"
@@ -168,6 +169,7 @@ def rechargement_callback(request, code):
         transaction.contact_transaction = str(request.POST.get('cpm_phone_prefixe',"")) + str(request.POST.get('cel_phone_num')) 
         transaction.operateur = str(request.POST.get('payment_method',"")) 
         transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
+        transaction.etat_suppression = False
 
     apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
     site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
@@ -192,7 +194,7 @@ def rechargement_callback(request, code):
         notification.save()
     
     #echec
-    if retour and retour == "600":
+    if retour and retour in ["600", "602", "604", "608", "627"]:
         transaction.etat_validation = False
         transaction.etat_suppression = True
     
