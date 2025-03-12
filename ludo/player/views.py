@@ -20,6 +20,7 @@ from django.db.models import Q, Sum
 from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
+from django.views.decorators.csrf import csrf_exempt
 
 
 # page tableau de bord de l'utilisateur
@@ -150,6 +151,7 @@ def rechargement(request, montant):
 
 
 # callback rechargement de compte
+@csrf_exempt
 def rechargement_callback(request, code):
     
     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
@@ -334,7 +336,8 @@ def retrait(request, pays, canal, contact, montant, email):
     return HttpResponseRedirect(response)
 
 
-# callback retrait du compte        
+# callback retrait du compte
+@csrf_exempt        
 def retrait_callback(request, code):
     
     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
