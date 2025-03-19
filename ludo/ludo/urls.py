@@ -17,6 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo, participer_partie, privacy, register_device, api_update_room_info
+from .cron import cron_transfert_cinetpay
 
 
 urlpatterns = [
@@ -65,4 +66,7 @@ urlpatterns = [
     path('tinymce/', include('tinymce.urls')),
 
     path('player/', include('player.urls')),
+
+    path('cron/cron_transfert_cinetpay/', cron_transfert_cinetpay, name='cron_transfert_cinetpay'),
+
 ]

@@ -12,6 +12,7 @@ from .my_enum import Genre, TypeTransaction
 
 import requests
 import json
+from django.core.mail import send_mail
 
 def ContextConfig(request):
     
@@ -136,3 +137,32 @@ def send_notification_to_device(installation_id, title, message):
     
     return response.json()
 
+
+def send_state_mail(email, subject, state, message):
+    
+    subject = str(subject) + " | Notification"
+    message = f'''<!DOCTYPE html>
+                    <html lang="fr">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>{subject}</title>
+                    </head>
+                    <body>
+                       <p style="color:red">Ceci est une alerte système, ne repondez pas à ce message.</p>
+                        
+                        <p>État: <strong>{state}</strong><br>                        
+                        {message}</p>                        
+                        <p>Merci
+                        <br>L'équipe Ludo Round</p>
+                    </body>
+                    </html>
+                '''
+    send_mail(
+        subject=subject,
+        message='',
+        html_message=message,
+        from_email=None,
+        recipient_list=[email],
+        fail_silently=True,
+    )

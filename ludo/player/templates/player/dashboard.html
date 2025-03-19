@@ -398,7 +398,7 @@
                                                     <p>{{ transaction.type }}</p>
                                                 </td>
                                                 <td>
-                                                    <p>{{ transaction.description }}</p>
+                                                    <p>{{ transaction.description }} <small>({{ transaction.code }} / {{ transaction.contact_transaction|default:"Système" }})</small></p>
                                                 </td>
                                                 <td data-order="{{ transaction.montant }}">
                                                     <p {% if transaction.montant > 0 %} class="text-success fw-bold" {% else %} class="text-danger fw-bold" {% endif %}>{{ transaction.montant|floatformat:-2|intcomma }}</p>
@@ -494,7 +494,7 @@
                 let base_url_retrait = $("#retrait-input-url").val();
 
 
-                if (contact.length != lg_contact || minimum_retrait >= solde || valeur_input_retrait >= solde || valeur_input_retrait < minimum_retrait || valeur_input_retrait == 0) {
+                if (contact.length != lg_contact || minimum_retrait > solde || valeur_input_retrait > solde || valeur_input_retrait < minimum_retrait || valeur_input_retrait == 0) {
                     $("#retrait-button").attr("href", "javascript:void(0)");
                     $("#retrait-button").hide();
                 } else {

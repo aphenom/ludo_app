@@ -254,6 +254,7 @@ class Transaction(models.Model):
     
     contact_transaction = models.CharField('contact transaction', max_length=225, null=True, blank=True)
     operateur = models.CharField('opérateur', max_length=225, null=True, blank=True)
+    data_api = models.CharField('data API', max_length=225, null=True, blank=True)
     type_api = models.CharField('type API', max_length=225, null=True, blank=True)
 
     date_creation = models.DateTimeField('date création', auto_now_add=True)
