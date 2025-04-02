@@ -179,15 +179,22 @@
                                         </div>
                                         <div class="profile-head">
                                             <a href="javascript:void(0)">
-                                                 <h5>{{ profil.nom }} {{ profil.prenom }}</h5>
+                                                 <h5>{{ profil.nom|default:"" }} {{ profil.prenom|default:"" }}</h5>
                                             </a>
                                             <p class="wallet-id">ID: {{ profil.code }}</p>
                                         </div>
                                     </div>
                                     <ul>
-                                        <li class="border-area d-none">
-                                            <a href="account.html"><i class="fas fa-cog"></i>Settings</a>
+                                        {% if profil.code == profil.id_facebook %}
+                                        {% comment %}
+                                        <li class="border-area">
+                                            <a href="{% url 'account_email' %}"><i class="fas fa-at"></i>Changer email</a>
                                         </li>
+                                        {% endcomment %}
+                                        <li class="border-area">
+                                            <a href="{% url 'account_change_password' %}"><i class="fas fa-key"></i>Changer mot de passe</a>
+                                        </li>
+                                        {% endif %}
                                         <li>
                                             <a href="{% url 'account_logout' %}"><i class="fas fa-sign-out"></i>Déconnexion</a>
                                         </li>
@@ -211,7 +218,7 @@
                                 {% else %}
                                     <img src="{% static 'dashboard/images/user-m.png' %}" width="96px" alt="{{ profil.nom }} {{ profil.prenom }}">
                                 {% endif %}
-                                    <h5>{{ profil.nom }} {{ profil.prenom }}</h5>
+                                    <h5>{{ profil.nom|default:"" }} {{ profil.prenom|default:"" }}</h5>
                                     <p class="mdr">ID: {{ profil.code }}</p>
                                     <!--<p class="mdr">Inscrite le 20/01/2024</p>-->
                                 </div>

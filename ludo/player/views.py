@@ -72,7 +72,7 @@ def profil(request):
 
     else: # Si ce n'est pas du POST, c'est probablement une requête     GET
         form = ProfilForm(instance=profil) # Nous créons un formulaire prérempli 
-
+        
     return render(request, 'player/profil.html', locals())
 
 

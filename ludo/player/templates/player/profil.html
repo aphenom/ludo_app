@@ -63,6 +63,7 @@
                                             </div>
                                         </div>
                                         <div class="col-md-4">
+                                        {% if profil.code != profil.id_facebook %}
                                             <div class="single-input">
                                                 <label for="email">{{form.email.label}} </label>
                                                 {{ form.email }}
@@ -70,6 +71,14 @@
                                                     {{ form.email.errors }}
                                                 </div>
                                             </div>
+                                        {% else %}
+                                            <div class="single-input">
+                                                <label for="email">{{form.email.label}} {% comment %}(<a href="{% url 'account_email' %}"><i class="fas fa-edit"></i> Cliquez ici pour le modifier</a>){% endcomment %}</label>
+                                                <div class="text-danger">
+                                                   <input type="email" value='{{ profil.email }}' readonly/>
+                                                </div>
+                                            </div>
+                                        {% endif %}
                                         </div>
                                         
                                         <div class="col-md-4">

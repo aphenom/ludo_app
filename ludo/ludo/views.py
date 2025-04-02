@@ -24,6 +24,15 @@ from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth import login
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from django.core.mail import send_mail
+from django.utils.http import urlsafe_base64_decode
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from allauth.account.views import SignupView
 
 
 
@@ -43,6 +52,28 @@ def facebook_login_with_state(request):
     # Exemple d'utilisation : récupérer l'utilisateur connecté via Facebook
     facebook_login_url = f'/accounts/facebook/login/?{state}'
     return redirect(facebook_login_url)
+
+
+# fonctiannilite de connexion facebook
+def connect_with_state(request):
+    # Ajouter des paramètres que tu souhaites passer dans l'URL de redirection
+    type = request.GET.get('type', 'login')
+    process = request.GET.get('process', 'login')
+    next_url = request.GET.get('next', ContextConfig(request)['next'])
+    code_invitation = request.GET.get('code_invitation', ContextConfig(request)['code_invitation'])
+
+    request.session['next'] = next_url
+    request.session['code_invitation'] = code_invitation
+
+    # custom_variable = 'custom_value'  # Variable que tu veux passer
+    # custom_variable = request.GET.get('custom_variable', custom_variable)
+    state = urlencode({'next': next_url, 'code_invitation': code_invitation})
+    
+    if type == "login":
+        url = reverse('account_login')
+    else: 
+        url = reverse('account_signup')
+    return redirect(f'{url}?next={next_url}&code_invitation={code_invitation}&process={process}')
 
 
 #@login_required
@@ -78,7 +109,9 @@ def index(request):
 
             # Ajoute ici tes traitements en fonction de `custom_variable` ou des données utilisateur
         except SocialAccount.DoesNotExist:
-            return HttpResponse("Erreur: aucun compte Facebook trouvé.", status=404)
+            checking_user(user, None, code_invitation)
+            # dd(user)
+            # return HttpResponse("Erreur: aucun compte Facebook trouvé.", status=404)
 
         if 'next' in request.session:
                 del request.session['next']
@@ -131,7 +164,7 @@ def index(request):
 
 '''a supprimer en prod'''
 def login_demo(request):
-    email = request.GET.get('email') 
+    email = "amorosomai@yahoo.fr" #request.GET.get('email') 
     user = User.objects.filter(email=email).first()
     login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
     return redirect(reverse('index'))
@@ -681,36 +714,41 @@ def generation_parties(request):
 # gestion de la connexion du bon profil en fonction de facebook
 def checking_user(user, social_account, code_invitation):
     # Tu peux accéder aux données du profil Facebook de l'utilisateur ici
-    facebook_data = social_account.extra_data
-    name = facebook_data.get('name')
-    email = facebook_data.get('email')
-    id_facebook = facebook_data.get('id')
-    nom = facebook_data.get('last_name')
-    prenom = facebook_data.get('first_name')
+    if social_account:
+        facebook_data = social_account.extra_data
+        name = facebook_data.get('name')
+        email = facebook_data.get('email')
+        id_facebook = facebook_data.get('id')
+        nom = facebook_data.get('last_name')
+        prenom = facebook_data.get('first_name')
+    else:
+        email = user.email
 
     # Vérifier si un profil avec cet email existe
     try:
         profil = Profil.objects.get(user=user)
-        # Mettre à jour le profil existant si besoin
-        if email and email != "" and email != profil.email:
-            profil.email = email
-            profil.save()
+        if social_account:
+            # Mettre à jour le profil existant si besoin
+            if email and email != "" and email != profil.email:
+                profil.email = email
+                profil.save()
 
-        if nom and nom != "" and nom != profil.nom:   
-            profil.nom = nom
-            profil.save()
+            if nom and nom != "" and nom != profil.nom:   
+                profil.nom = nom
+                profil.save()
 
-        if prenom and prenom != "" and prenom != profil.prenom:
-            profil.prenom = prenom
-            profil.save()
+            if prenom and prenom != "" and prenom != profil.prenom:
+                profil.prenom = prenom
+                profil.save()
     except Profil.DoesNotExist:
         
         # Créer un nouveau profil si l'utilisateur est nouveau
         profil = Profil()
         profil.user=user
-        profil.id_facebook=id_facebook
-        profil.nom=nom
-        profil.prenom=prenom
+        if social_account:
+            profil.id_facebook=id_facebook 
+            profil.nom=nom
+            profil.prenom=prenom
         if email and email != "":
             profil.email=email
         profil.date_validation=timezone.now()
@@ -781,3 +819,41 @@ def annuler(request):
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
 
+
+
+class mysignup(SignupView):
+    """Display the register form and handle user registration."""
+
+    """ form_class = MemberRegisterForm
+    #template_name = "phone_auth/signup.html"
+    #success_url = reverse_lazy("phone_auth:phone_login")""" 
+
+    def form_valid(self, form):
+        dd(form)
+        form.save(self.request)
+        user = User.objects.get(email=form.cleaned_data['email'])
+        if not user.username:
+            user.username = user.email
+            user.save()
+        if form.errors:
+            return render(self.request, self.template_name, context={"form": form})
+        return super().form_valid(form)      
+        
+    """ def get_context_data(self, **kwargs):
+        context=super(mysignup, self).get_context_data(**kwargs)
+        context["next"]=self.request.GET.get('next', '/')
+        return context""" 
+
+    """ def get_success_url(self):
+        redirect_to=reverse('checking_email', args=[str(self.request.POST['email'])])+'?next='+self.request.POST['next']
+        " response = reverse('checking_email')
+        response['Location'] += '?your=querystring'
+        return response "
+        "
+        if are_all_cookies_accepted(self.request) == False:
+            response = HttpResponseRedirect(redirect_to)
+            accept_cookies(self.request, response, None)
+            return response 
+        "         
+        return redirect_to""" 
+     

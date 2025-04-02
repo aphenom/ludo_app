@@ -106,10 +106,10 @@
                                     </div> 
                                     </a>
                                 {% else %}
-                                <a href="{% provider_login_url 'facebook' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=login" class="login">
+                                <a href="{% url 'connect_with_state' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=login&type=login" class="login">
                                     Connexion
                                 </a>
-                                <a href="{% provider_login_url 'facebook' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=connect" class="cmn-btn">
+                                <a href="{% url 'connect_with_state' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=connect&type=signup" class="cmn-btn">
                                     Inscription
                                 </a>
                                 <!-- 

@@ -10,6 +10,8 @@ from core.models import Config, Mise, TauxCommission, TauxTransaction
 from ludo.my_enum import Genre, TypeReferenceNotification, TypeTransaction, Visibilite
 from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
+from django.db.models.signals import post_save, m2m_changed
+from django.dispatch import receiver
 
 # Create your models here.
 
@@ -22,7 +24,7 @@ class Profil(models.Model):
     genre = models.CharField(max_length=20, choices=Genre.choices, null=True, blank=True, verbose_name = "genre")
     contact = PhoneNumberField("numéro principal", null=True, blank=True)
     contact_retrait = PhoneNumberField("numéro retrait", null=True, blank=True)
-    email = models.EmailField("email", max_length=100, null=True, blank=True, unique=True)
+    email = models.EmailField("email", max_length=100, null=True, blank=True)
     pays_residence = CountryField(null=True, blank=True, verbose_name = "pays")
     photo = models.FileField(upload_to='uploaded_media/photo_player', verbose_name="photo", null=True, blank=True)
     
@@ -56,6 +58,11 @@ class Profil(models.Model):
         ''' On save, update timestamps '''
         if not self.id:
             self.code = CodeGenerator(Profil, "U{:%y}".format(timezone.now()), "{:%m%d}".format(timezone.now()))
+            if not self.id_facebook:
+                self.id_facebook = self.code
+                self.user.username = self.user.email
+            else:
+                self.user.username = self.id_facebook
             # self.email = self.user.email
             # phone = PhoneNumber.objects.filter(user=self.user).first()
             # if phone:
@@ -67,15 +74,21 @@ class Profil(models.Model):
             if self.etat_suppression == True:
                 self.user.is_active = False
                 self.date_suppression = timezone.now()                             
-        if self.user.last_name != self.nom:
+        if self.nom and self.user.last_name != self.nom:
             self.user.last_name = self.nom
-        if self.user.first_name != self.prenom:
+        if self.prenom and self.user.first_name != self.prenom:
             self.user.first_name = self.prenom
         if self.user.email != self.email:
             self.user.email = self.email
         self.user.save()
         return super(Profil, self).save(*args, **kwargs)        
 
+
+@receiver(post_save, sender=User)
+def save_user_username(sender, instance, **kwargs):
+    if not instance.username:
+        instance.username = instance.email
+        instance.save()
 
 class Visiteur(models.Model):
     visiteur_id = models.CharField(max_length=255)
