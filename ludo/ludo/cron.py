@@ -58,19 +58,20 @@ def cron_transfert_cinetpay(request):
         row = 0
 
         for transaction in transactions_en_cours:
-            data_api = json.loads(transaction.data_api) 
-            if not "treatment_status" in data_api:
-                row = row + 1
-                transaction.code = modifier_chaine_code_retry(transaction.code)
-                transaction.save()
-                payload_send.append({
-                                "prefix": data_api["prefix"],
-                                "phone": data_api["phone"],
-                                "amount": int(transaction.retrait),
-                                "client_transaction_id": transaction.code,
-                                "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
-                                "payment_method": data_api["canal"] if data_api["canal"]  != "telecom" else "",
-                            })
+            if transaction.data_api and transaction.data_api != "":
+                data_api = json.loads(transaction.data_api) 
+                if not "treatment_status" in data_api:
+                    row = row + 1
+                    transaction.code = modifier_chaine_code_retry(transaction.code)
+                    transaction.save()
+                    payload_send.append({
+                                    "prefix": data_api["prefix"],
+                                    "phone": data_api["phone"],
+                                    "amount": int(transaction.retrait),
+                                    "client_transaction_id": transaction.code,
+                                    "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
+                                    "payment_method": data_api["canal"] if data_api["canal"]  != "telecom" else "",
+                                })
     
         # dd(payload_send)
         
