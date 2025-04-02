@@ -27,10 +27,12 @@
             {% element button type="submit" %}
                 <i class="fb fab fa-facebook-f"></i> {% trans "Continue" %}
             {% endelement %}
+            {% comment %}
             <br/><a class="text-white" href="{% url 'login_demo' %}?email=demo1@example.com">Demo 1</a> | <a class="text-white" href="{% url 'login_demo' %}?email=demo2@example.com">Demo 2</a>
             <br/><a class="text-white" href="{% url 'login_demo' %}?email=demo3@example.com">Demo 3</a> | <a class="text-white" href="{% url 'login_demo' %}?email=demo4@example.com">Demo 4</a>
             <br/><a class="text-white" href="{% url 'login_demo' %}?email=demo5@example.com">Demo 5</a> | <a class="text-white" href="{% url 'login_demo' %}?email=demo6@example.com">Demo 6</a>
             <br/><a class="text-white" href="{% url 'login_demo' %}?email=demo7@example.com">Demo 7</a> | <a class="text-white" href="{% url 'login_demo' %}?email=demo8@example.com">Demo 8</a>
+            {% endcomment %}
         {% endslot %}
     {% endelement %}
 
