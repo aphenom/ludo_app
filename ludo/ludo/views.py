@@ -726,42 +726,62 @@ def checking_user(user, social_account, code_invitation):
 
     # Vérifier si un profil avec cet email existe
     try:
-        profil = Profil.objects.get(user=user)
+        profil = Profil.objects.filter(user=user).first()
         if social_account:
-            # Mettre à jour le profil existant si besoin
-            if email and email != "" and email != profil.email:
-                profil.email = email
-                profil.save()
+            if profil:
+                # Mettre à jour le profil existant si besoin
+                if email and email != "" and email != profil.email:
+                    profil.email = email
+                    profil.save()
 
-            if nom and nom != "" and nom != profil.nom:   
-                profil.nom = nom
-                profil.save()
+                if nom and nom != "" and nom != profil.nom:   
+                    profil.nom = nom
+                    profil.save()
 
-            if prenom and prenom != "" and prenom != profil.prenom:
-                profil.prenom = prenom
-                profil.save()
+                if prenom and prenom != "" and prenom != profil.prenom:
+                    profil.prenom = prenom
+                    profil.save()
+            else:
+                # Créer un nouveau profil si l'utilisateur est nouveau
+                profil = Profil()
+                profil.user=user
+                profil.id_facebook=id_facebook 
+                profil.nom=nom
+                profil.prenom=prenom
+                if email and email != "":
+                    profil.email=email
+                profil.date_validation=timezone.now()
+
+                if code_invitation and code_invitation != "":
+                    profil.code_invite_par = code_invitation
+                    invite_par = profil.objects.filter(code=code_invitation, etat_suppression=False).first()
+                    if invite_par:
+                        profil.invite_par = invite_par
+                    else:
+                        profil.code_invite_par = ""
+                
+                profil.save() 
+        else:
+            if profil is None:
+                # Créer un nouveau profil si l'utilisateur est nouveau
+                profil = Profil()
+                profil.user=user
+                if email and email != "":
+                    profil.email=email
+                profil.date_validation=timezone.now()
+
+                if code_invitation and code_invitation != "":
+                    profil.code_invite_par = code_invitation
+                    invite_par = profil.objects.filter(code=code_invitation, etat_suppression=False).first()
+                    if invite_par:
+                        profil.invite_par = invite_par
+                    else:
+                        profil.code_invite_par = ""
+                
+                profil.save()         
     except Profil.DoesNotExist:
         
-        # Créer un nouveau profil si l'utilisateur est nouveau
-        profil = Profil()
-        profil.user=user
-        if social_account:
-            profil.id_facebook=id_facebook 
-            profil.nom=nom
-            profil.prenom=prenom
-        if email and email != "":
-            profil.email=email
-        profil.date_validation=timezone.now()
-
-        if code_invitation and code_invitation != "":
-            profil.code_invite_par = code_invitation
-            invite_par = profil.objects.filter(code=code_invitation, etat_suppression=False).first()
-            if invite_par:
-                profil.invite_par = invite_par
-            else:
-                profil.code_invite_par = ""
-        
-        profil.save()    
+   
 
 
 # enregistrement de l'appareil du visiteur """"
