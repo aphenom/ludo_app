@@ -78,7 +78,7 @@ class Profil(models.Model):
             self.user.last_name = self.nom
         if self.prenom and self.user.first_name != self.prenom:
             self.user.first_name = self.prenom
-        if self.user.email != self.email:
+        if self.user.email != self.email and self.email != None:
             self.user.email = self.email
         self.user.save()
         return super(Profil, self).save(*args, **kwargs)        
