@@ -62,7 +62,7 @@ class Profil(models.Model):
                 self.id_facebook = self.code
                 self.user.username = self.user.email
             else:
-                self.user.username = self.id_facebook
+                self.user.username = self.code
             # self.email = self.user.email
             # phone = PhoneNumber.objects.filter(user=self.user).first()
             # if phone:
