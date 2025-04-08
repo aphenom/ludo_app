@@ -105,11 +105,11 @@ def index(request):
     if user.is_authenticated:
         try:
             social_account = SocialAccount.objects.get(user=user, provider='facebook')
-            checking_user(user, social_account, code_invitation)
+            checking_user(request, user, social_account, code_invitation)
 
             # Ajoute ici tes traitements en fonction de `custom_variable` ou des données utilisateur
         except SocialAccount.DoesNotExist:
-            checking_user(user, None, code_invitation)
+            checking_user(request, user, None, code_invitation)
             # dd(user)
             # return HttpResponse("Erreur: aucun compte Facebook trouvé.", status=404)
 
@@ -712,75 +712,65 @@ def generation_parties(request):
 
 
 # gestion de la connexion du bon profil en fonction de facebook
-def checking_user(user, social_account, code_invitation):
-    # Tu peux accéder aux données du profil Facebook de l'utilisateur ici
-    if social_account:
-        facebook_data = social_account.extra_data
-        name = facebook_data.get('name')
-        email = facebook_data.get('email')
-        id_facebook = facebook_data.get('id')
-        nom = facebook_data.get('last_name')
-        prenom = facebook_data.get('first_name')
-    else:
-        email = user.email
-
-    # Vérifier si un profil avec cet email existe
+def checking_user(request, user, social_account, code_invitation):
     try:
-        profil = Profil.objects.filter(user=user).first()
+        # Récupération des données Facebook si présentes
+        email = user.email
+        nom = prenom = id_facebook = None
+
         if social_account:
-            if profil:
-                # Mettre à jour le profil existant si besoin
-                if email and email != "" and email != profil.email:
-                    profil.email = email
-                    profil.save()
+            facebook_data = social_account.extra_data
+            nom = facebook_data.get('last_name')
+            prenom = facebook_data.get('first_name')
+            email = facebook_data.get('email') or email
+            id_facebook = facebook_data.get('id')
 
-                if nom and nom != "" and nom != profil.nom:   
-                    profil.nom = nom
-                    profil.save()
+        # Recherche du profil lié à l'utilisateur
+        profil = Profil.objects.filter(user=user).first()
 
-                if prenom and prenom != "" and prenom != profil.prenom:
-                    profil.prenom = prenom
-                    profil.save()
-            else:
-                # Créer un nouveau profil si l'utilisateur est nouveau
-                profil = Profil()
-                profil.user=user
-                profil.id_facebook=id_facebook 
-                profil.nom=nom
-                profil.prenom=prenom
-                if email and email != "":
-                    profil.email=email
-                profil.date_validation=timezone.now()
+        if profil:
+            # Mise à jour des informations du profil existant
+            updated = False
+            if email and profil.email != email:
+                profil.email = email
+                updated = True
+            if nom and profil.nom != nom:
+                profil.nom = nom
+                updated = True
+            if prenom and profil.prenom != prenom:
+                profil.prenom = prenom
+                updated = True
+            if id_facebook and profil.id_facebook != id_facebook:
+                profil.id_facebook = id_facebook
+                updated = True
+            if updated:
+                profil.save()
 
-                if code_invitation and code_invitation != "":
-                    profil.code_invite_par = code_invitation
-                    invite_par = profil.objects.filter(code=code_invitation, etat_suppression=False).first()
-                    if invite_par:
-                        profil.invite_par = invite_par
-                    else:
-                        profil.code_invite_par = ""
-                
-                profil.save() 
         else:
-            if profil is None:
-                # Créer un nouveau profil si l'utilisateur est nouveau
-                profil = Profil()
-                profil.user=user
-                if email and email != "":
-                    profil.email=email
-                profil.date_validation=timezone.now()
+            # Création d’un nouveau profil
+            profil = Profil(
+                user=user,
+                email=email or '',
+                nom=nom or '',
+                prenom=prenom or '',
+                id_facebook=id_facebook or '',
+                date_validation=timezone.now()
+            )
 
-                if code_invitation and code_invitation != "":
-                    profil.code_invite_par = code_invitation
-                    invite_par = profil.objects.filter(code=code_invitation, etat_suppression=False).first()
-                    if invite_par:
-                        profil.invite_par = invite_par
-                    else:
-                        profil.code_invite_par = ""
-                
-                profil.save()         
-    except  Exception as e:
-        print(f"Error profil checking user : {str(e)}")
+            # Traitement du code d’invitation
+            if code_invitation:
+                profil.code_invite_par = code_invitation
+                invite_par = Profil.objects.filter(code=code_invitation, etat_suppression=False).first()
+                if invite_par:
+                    profil.invite_par = invite_par
+                else:
+                    profil.code_invite_par = ""
+
+            profil.save()
+
+    except Exception as e:
+        # Log du message d’erreur
+        messages.error(request, f"Une erreur est survenue lors de la configuration du profil : {str(e)}")
    
 
 
