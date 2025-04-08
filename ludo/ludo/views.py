@@ -780,7 +780,7 @@ def checking_user(user, social_account, code_invitation):
                 
                 profil.save()         
     except  Exception as e:
-        messages.error(e, str(e)) 
+        print(f"Error profil checking user : {str(e)}")
    
 
 
