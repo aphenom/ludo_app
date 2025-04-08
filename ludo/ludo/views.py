@@ -779,8 +779,8 @@ def checking_user(user, social_account, code_invitation):
                         profil.code_invite_par = ""
                 
                 profil.save()         
-    except Profil.DoesNotExist:
-        
+    except  Exception as e:
+        messages.error(e, str(e)) 
    
 
 
