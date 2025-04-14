@@ -9,7 +9,7 @@ import requests
 from core.models import Mise
 from ludo.my_enum import TypeReferenceNotification, TypeTransaction, Visibilite
 from player.forms import ProfilForm
-from ludo.utils import ContextConfig, CurrentConfig, CurrentTauxCommission, CurrentTauxTransaction, DetermineCagnotte, DetermineCommission, DetermineFraisGenere
+from ludo.utils import ContextConfig, CurrentConfig, CurrentTauxCommission, CurrentTauxTransaction, DetermineCagnotte, DetermineCommission, DetermineFraisGenere, send_state_mail
 from player.models import HistoriqueNotification, Participation, Partie, Profil, Transaction
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -20,7 +20,7 @@ from django.db.models import Q, Sum
 from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
-
+from django.views.decorators.csrf import csrf_exempt
 
 # page tableau de bord de l'utilisateur
 @login_required
@@ -34,11 +34,13 @@ def dashboard(request):
 
     solde = ContextConfig(request)['solde']
 
+    solde_retirable = ContextConfig(request)['solde_retirable']
+
     participations = Participation.objects.filter(profil=profil, partie__etat_validation=True, partie__etat_suppression=False, etat_validation=True, etat_suppression=False)
 
     transactions = Transaction.objects.filter(profil=profil).filter(
         Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
-        | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True))
+        | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_suppression=False))
 
     return render(request, 'player/dashboard.html', locals())
 
@@ -72,7 +74,7 @@ def profil(request):
 
     else: # Si ce n'est pas du POST, c'est probablement une requête     GET
         form = ProfilForm(instance=profil) # Nous créons un formulaire prérempli 
-
+        
     return render(request, 'player/profil.html', locals())
 
 
@@ -117,7 +119,8 @@ def rechargement(request, montant):
         transaction.frais_genere = DetermineFraisGenere(montant, CurrentTauxTransaction().taux if CurrentTauxTransaction() and CurrentTauxTransaction().taux else None)
         transaction.taux_frais_genere = CurrentTauxTransaction()
         # a transformer en False en production
-        transaction.etat_validation = True # a transformer en False en production
+        transaction.etat_validation = False # a transformer en False en production
+        transaction.etat_suppression = True # (sera changé au bout du process) a transformer en True en production
         transaction.description = "Rechargement du compte"
         transaction.type = TypeTransaction.Depot
         transaction.type_api = "Cinetpay"
@@ -133,12 +136,12 @@ def rechargement(request, montant):
             'currency' : "XOF",            
             'transaction_id' : transaction.code,  
             'description' : transaction.description,  
-            'return_url' : reverse('player:player_rechargement_callback',args=[transaction.code]),
-            'notify_url' : reverse('player:player_rechargement_callback',args=[transaction.code]), 
+            'return_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])),
+            'notify_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])), 
             'customer_name' : profil.nom,                              
             'customer_surname' : profil.prenom,       
         }  
-        
+
         retour = client.PaymentInitialization(data)
         # dd(retour) # type: ignore
         if retour and (retour["code"] == '201' or retour["code"] == '00'):
@@ -149,6 +152,7 @@ def rechargement(request, montant):
 
 
 # callback rechargement de compte
+@csrf_exempt
 def rechargement_callback(request, code):
     
     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
@@ -167,7 +171,8 @@ def rechargement_callback(request, code):
         #transaction.etat_validation = True
         transaction.contact_transaction = str(request.POST.get('cpm_phone_prefixe',"")) + str(request.POST.get('cel_phone_num')) 
         transaction.operateur = str(request.POST.get('payment_method',"")) 
-        transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
+        #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
+        transaction.etat_suppression = False
 
     apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
     site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
@@ -192,7 +197,7 @@ def rechargement_callback(request, code):
         notification.save()
     
     #echec
-    if retour and retour == "600":
+    if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
         transaction.etat_validation = False
         transaction.etat_suppression = True
     
@@ -219,6 +224,8 @@ def retrait(request, pays, canal, contact, montant, email):
 
     solde = ContextConfig(request)['solde']  # Stocker le solde dans une variable pour éviter d'appeler plusieurs fois
     
+    solde_retirable = ContextConfig(request)['solde_retirable']  # Stocker le solde retirable dans une variable pour éviter d'appeler plusieurs fois
+    
     montant_retrait = int(montant)
 
     minimum_retrait = int(config.minimum_retrait) if config and config.minimum_retrait else 100
@@ -226,7 +233,7 @@ def retrait(request, pays, canal, contact, montant, email):
     conformite = math.ceil(montant_retrait / minimum_retrait) * minimum_retrait if montant_retrait > 0 else minimum_retrait
 
     # Vérifier si le profil a assez de solde pour le retrait
-    if solde < montant_retrait:
+    if solde_retirable < montant_retrait:
         raise ValueError("Solde utilisateur insuffisant")
 
     if montant_retrait == int(conformite):
@@ -249,6 +256,14 @@ def retrait(request, pays, canal, contact, montant, email):
         transaction.description = "Retrait d'argent du compte"
         transaction.type = TypeTransaction.Retrait
         transaction.type_api = "Cinetpay"
+        transaction.data_api = json.dumps({
+                                    "prefix": pays,
+                                    "phone": contact,
+                                    "name": profil.nom,
+                                    "surname": profil.prenom,
+                                    "email": email,
+                                    "canal": canal
+                                })
         transaction.profil = profil
         transaction.save()
 
@@ -306,17 +321,17 @@ def retrait(request, pays, canal, contact, montant, email):
                             "phone": str(contact),
                             "amount": montant_retrait,
                             "client_transaction_id": transaction.code,
-                            "notify_url": reverse('player:player_retrait_callback',args=[transaction.code]),
+                            "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
                             "payment_method": canal if canal != "telecom" else "",
                         }
                     ])} 
 
                     response_send = requests.post(url_send, data=payload_send, headers=headers_send)
                     data_send = response_send.json()
-                    #dd(data_send)
-                    print(data_send)
+                    # dd(data_send)
+                    # (data_send)
 
-                    if data_send["code"] == 0:
+                    if data_send["code"] == 0 or data_send["code"] == 602:
                         response = reverse('player:player_dashboard')+"?tab=transaction-tab"
                     else:
                         messages.error(request, str(data_send))
@@ -325,6 +340,7 @@ def retrait(request, pays, canal, contact, montant, email):
 
         except Exception as e:
             # Gérer les exceptions liées aux vérifications
+            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
             messages.error(request, str(e))  # Afficher le message d'erreur correspondant
             #return redirect('error_page')  # Rediriger vers une page d'erreur
             # dd(payload)
@@ -332,7 +348,8 @@ def retrait(request, pays, canal, contact, montant, email):
     return HttpResponseRedirect(response)
 
 
-# callback retrait du compte        
+# callback retrait du compte
+@csrf_exempt        
 def retrait_callback(request, code):
     
     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
@@ -373,13 +390,17 @@ def retrait_callback(request, code):
                 "accept": "text/plain",
                 'Content-Type': 'application/x-www-form-urlencoded',
             }
-            response_check = requests.post(url_check, headers=headers_check)
+            response_check = requests.get(url_check, headers=headers_check)
             data_check = response_check.json()
-            print(data_check)
+            # print(data_check)
+            # dd(data_check)
 
             #transferons l'argent au contact créé
             if data_check["code"] == 0:
                 transaction.operateur = data_check["data"][0]["operator"]
+                data_api = json.loads(transaction.data_api)
+                data_api["treatment_status"] = data_check["data"][0]["treatment_status"]
+                transaction.data_api = json.dumps(data_api)
                 if data_check["data"][0]["treatment_status"] == "VAL":
                     transaction.etat_validation = True
                     transaction.etat_suppression = False
@@ -408,6 +429,7 @@ def retrait_callback(request, code):
     except Exception as e:
         # Gérer les exceptions liées aux vérifications
         messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+        send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
         #return redirect('error_page')  # Rediriger vers une page d'erreur
         # dd(payload)
 

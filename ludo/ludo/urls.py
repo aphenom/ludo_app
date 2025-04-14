@@ -16,7 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo, participer_partie, privacy, register_device, api_update_room_info
+from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo, mysignup, participer_partie, privacy, register_device, api_update_room_info
+from .cron import cron_transfert_cinetpay
 
 
 urlpatterns = [
@@ -27,12 +28,15 @@ urlpatterns = [
     path('privacy/', privacy, name='privacy'),
     path('cgu/', cgu, name='cgu'),
 
+    path('connect_with_state/', connect_with_state, name='connect_with_state'),
+
     #a supprimer en prod
-    path('login_demo/', login_demo, name='login_demo'),
+    # path('login_demo/', login_demo, name='login_demo'),
 
     # Django admin
     path('admin/', admin.site.urls),
 
+    # path('accounts/signup/', mysignup.as_view(), name='signup'),
     
     path('participer_partie/<str:leurre>/<str:type>/<str:code>/', participer_partie, name='participer_partie'),
     
@@ -48,7 +52,7 @@ urlpatterns = [
 
     # path('facebook-login/', facebook_login_with_state, name='facebook_login_with_state'),
     
-    path('accounts/login/', facebook_login_with_state, name='facebook_login_with_state'),
+    # path('accounts/login/', facebook_login_with_state, name='facebook_login_with_state'),
     
     path('api/api_get_partie_privee_via_by_code/', api_get_partie_privee_via_by_code, name='api_get_partie_privee_via_by_code'),
     
@@ -65,4 +69,7 @@ urlpatterns = [
     path('tinymce/', include('tinymce.urls')),
 
     path('player/', include('player.urls')),
+
+    path('cron/cron_transfert_cinetpay/', cron_transfert_cinetpay, name='cron_transfert_cinetpay'),
+
 ]

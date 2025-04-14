@@ -1,0 +1,27 @@
+{% load i18n %}
+{% load static %}
+{% load allauth %}
+{% load socialaccount %}
+{% get_providers as socialaccount_providers %}
+{% if socialaccount_providers %}
+<a href="{% provider_login_url 'facebook' %}?next={{request.GET.next}}&code_invitation={{request.GET.code_invitation}}&process=login" class="login">
+    {% if not SOCIALACCOUNT_ONLY %}
+        {% element hr %}
+        {% endelement %}
+        <h5>
+            Ou connectez-vous via Facebook
+        </h5>
+    {% endif %}
+    <hr>
+    <div class="img-box mb-30">
+        <img src="{% static 'front/images/icon/facebook.png' %}" alt="Image">
+    </div>
+    Cliquez ici pour vous connecter via Facebook
+</a>
+
+{% comment %}
+    {% include "socialaccount/snippets/provider_list.html" with process="login" %}
+    {% include "socialaccount/snippets/login_extra.html" %}
+{% endcomment %}
+
+{% endif %}

@@ -206,3 +206,16 @@ class Config(models.Model):
                 self.date_suppression = timezone.now()   
         return super(Config, self).save(*args, **kwargs)        
 
+
+'''Stock les traces d'exécution de tache cron'''
+class CronLog(models.Model):
+    action = models.CharField(max_length=255, blank=True, null=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+    table = models.CharField(max_length=255, blank=True, null=True)
+    row = models.IntegerField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.action} data into {self.table} on {self.created_at}"
+

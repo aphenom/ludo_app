@@ -12,6 +12,7 @@ from .my_enum import Genre, TypeTransaction
 
 import requests
 import json
+from django.core.mail import send_mail
 
 def ContextConfig(request):
     
@@ -46,10 +47,19 @@ def ContextConfig(request):
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
 
-    solde = Transaction.objects.filter(profil=profil).filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
-                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(total=Sum('montant'))["total"]
+    total_transactions = Transaction.objects.filter(profil=profil).filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
+                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(
+                                           solde=Sum('montant'), depot=Sum('depot'), mise=Sum('mise'), gain=Sum('gain'), retrait=Sum('retrait')
+                                           )
 
-    solde = solde if solde else 0
+    solde = total_transactions["solde"] if total_transactions and total_transactions["solde"] else 0
+    total_depot = total_transactions["depot"] if total_transactions and total_transactions["depot"] else 0
+    total_mise = total_transactions["mise"] if total_transactions and total_transactions["mise"] else 0
+    total_gain = total_transactions["gain"] if total_transactions and total_transactions["gain"] else 0
+    total_retrait = total_transactions["retrait"] if total_transactions and total_transactions["retrait"] else 0
+
+    solde_retirable = (total_gain - total_retrait) if (total_depot - total_mise) >= 0 else ((total_gain - total_retrait) + (total_depot - total_mise))
+    #total_depot = 
     
     notifications_attentes = None
     if profil:
@@ -69,6 +79,11 @@ def ContextConfig(request):
         'code_invitation' : code_invitation, 
         'next' : next,
         'solde' : solde,
+        'solde_retirable' : solde_retirable,
+        'total_depot' : total_depot,
+        'total_mise' : total_mise,
+        'total_gain' : total_gain,
+        'total_retrait' : total_retrait,
         'minimum_depot' : minimum_depot,
         'minimum_retrait' : minimum_retrait,
         'partie_encours' : partie_encours
@@ -136,3 +151,32 @@ def send_notification_to_device(installation_id, title, message):
     
     return response.json()
 
+
+def send_state_mail(email, subject, state, message):
+    
+    subject = str(subject) + " | Notification"
+    message = f'''<!DOCTYPE html>
+                    <html lang="fr">
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>{subject}</title>
+                    </head>
+                    <body>
+                       <p style="color:red">Ceci est une alerte système, ne repondez pas à ce message.</p>
+                        
+                        <p>État: <strong>{state}</strong><br>                        
+                        {message}</p>                        
+                        <p>Merci
+                        <br>L'équipe Ludo Round</p>
+                    </body>
+                    </html>
+                '''
+    send_mail(
+        subject=subject,
+        message='',
+        html_message=message,
+        from_email=None,
+        recipient_list=[email],
+        fail_silently=True,
+    )

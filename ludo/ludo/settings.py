@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'allauth.socialaccount',
     'allauth.socialaccount.providers.facebook', 
     'django_dump_die',
+    'django_crontab',
     'tinymce', 
     "phonenumber_field",
     'django_countries',
@@ -131,6 +132,7 @@ if DEBUG == False:
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
 
+"""
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -145,7 +147,7 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
-
+"""
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
@@ -195,11 +197,14 @@ AUTHENTICATION_BACKENDS = (
 
 # Désactiver l'inscription par e-mail et forcer l'authentification via Facebook uniquement
 ACCOUNT_EMAIL_VERIFICATION = 'none'
-ACCOUNT_AUTHENTICATION_METHOD = 'username'
-ACCOUNT_EMAIL_REQUIRED = False
+ACCOUNT_AUTHENTICATION_METHOD = 'email'
+ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_UNIQUE_EMAIL = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
-ACCOUNT_USERNAME_REQUIRED = True
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_LOGOUT_ON_GET = False  # Ne pas déconnecter l'utilisateur sur GET request
+ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 
 # Redirections après connexion
 LOGIN_REDIRECT_URL = '/'
@@ -247,6 +252,15 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 PHONENUMBER_DEFAULT_REGION = 'CI'
 
 X_FRAME_OPTIONS = 'ALLOWALL'
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "mail.ludo-round.com"
+EMAIL_PORT = 587
+EMAIL_HOST_USER = "contact@ludo-round.com"
+EMAIL_HOST_PASSWORD = "contactLR123*"
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+EMAIL_USE_TLS = True
+EMAIL_HOST_NAME = "Noreply Ludo Round"
 
 ASGI_APPLICATION = 'ludo.asgi.application'
 

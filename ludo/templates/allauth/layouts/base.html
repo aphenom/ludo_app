@@ -42,19 +42,21 @@
             <div class="overlay pt-120 pb-120">
                 <div class="container">
                     <div class="row justify-content-center align-items-center">
-                        <div class="col-lg-7">
+                        <div class="col-lg-9">
                             <div class="section-area pt-120 pb-120 text-center mb-50">
 
                                 {% block body %}
    
-                                    <div class="img-box mb-30">
-                                        <img src="{% static 'front/images/icon/facebook.png' %}" alt="Image">
-                                    </div>
+                                    <a href="{% url 'index' %}">
+                                        <div class="img-box mb-30">
+                                            <img src="{% static 'dashboard/images/logo.png' %}" alt="Image">
+                                        </div>
+                                    </a>
                                     <h3 class="title"></h3>
                                     {% if messages %}
                                         <div class="mb-20">
                                             <ul>
-                                                {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+                                                {% for message in messages %}<li class="text-h6"><mark><strong>{{ message }}</strong></mark></li>{% endfor %}
                                             </ul>
                                         </div>
                                     {% endif %}
@@ -140,6 +142,10 @@
         .error-section .cmn-btn i {
             transform: none;
             margin-right: 10px;
+        }
+
+        .errorlist li {
+            color: red;
         }
     </style>
 
