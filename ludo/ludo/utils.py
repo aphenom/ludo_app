@@ -47,10 +47,19 @@ def ContextConfig(request):
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
 
-    solde = Transaction.objects.filter(profil=profil).filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
-                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(total=Sum('montant'))["total"]
+    total_transactions = Transaction.objects.filter(profil=profil).filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
+                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(
+                                           solde=Sum('montant'), depot=Sum('depot'), mise=Sum('mise'), gain=Sum('gain'), retrait=Sum('retrait')
+                                           )
 
-    solde = solde if solde else 0
+    solde = total_transactions["solde"] if total_transactions and total_transactions["solde"] else 0
+    total_depot = total_transactions["depot"] if total_transactions and total_transactions["depot"] else 0
+    total_mise = total_transactions["mise"] if total_transactions and total_transactions["mise"] else 0
+    total_gain = total_transactions["gain"] if total_transactions and total_transactions["gain"] else 0
+    total_retrait = total_transactions["retrait"] if total_transactions and total_transactions["retrait"] else 0
+
+    solde_retirable = (total_gain - total_retrait) if (total_depot - total_mise) >= 0 else ((total_gain - total_retrait) + (total_depot - total_mise))
+    #total_depot = 
     
     notifications_attentes = None
     if profil:
@@ -70,6 +79,11 @@ def ContextConfig(request):
         'code_invitation' : code_invitation, 
         'next' : next,
         'solde' : solde,
+        'solde_retirable' : solde_retirable,
+        'total_depot' : total_depot,
+        'total_mise' : total_mise,
+        'total_gain' : total_gain,
+        'total_retrait' : total_retrait,
         'minimum_depot' : minimum_depot,
         'minimum_retrait' : minimum_retrait,
         'partie_encours' : partie_encours

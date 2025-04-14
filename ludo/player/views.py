@@ -34,6 +34,8 @@ def dashboard(request):
 
     solde = ContextConfig(request)['solde']
 
+    solde_retirable = ContextConfig(request)['solde_retirable']
+
     participations = Participation.objects.filter(profil=profil, partie__etat_validation=True, partie__etat_suppression=False, etat_validation=True, etat_suppression=False)
 
     transactions = Transaction.objects.filter(profil=profil).filter(
@@ -222,6 +224,8 @@ def retrait(request, pays, canal, contact, montant, email):
 
     solde = ContextConfig(request)['solde']  # Stocker le solde dans une variable pour éviter d'appeler plusieurs fois
     
+    solde_retirable = ContextConfig(request)['solde_retirable']  # Stocker le solde retirable dans une variable pour éviter d'appeler plusieurs fois
+    
     montant_retrait = int(montant)
 
     minimum_retrait = int(config.minimum_retrait) if config and config.minimum_retrait else 100
@@ -229,7 +233,7 @@ def retrait(request, pays, canal, contact, montant, email):
     conformite = math.ceil(montant_retrait / minimum_retrait) * minimum_retrait if montant_retrait > 0 else minimum_retrait
 
     # Vérifier si le profil a assez de solde pour le retrait
-    if solde < montant_retrait:
+    if solde_retirable < montant_retrait:
         raise ValueError("Solde utilisateur insuffisant")
 
     if montant_retrait == int(conformite):

@@ -123,7 +123,7 @@
                                                     </select>
                                                 </div>
                                                 <div class="single-area">
-                                                    <p>Solde</p>
+                                                    <p>Solde Total</p>
                                                     <h6 class="m-0">{{ solde|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
                                                 </div>
                                             </div>
@@ -213,6 +213,12 @@
                                 <div class="row">
                                     <div class="col-xl-6">
                                         <div class="deposit-currency">
+                                            <div class="first-deposit-bonus mb-30">
+                                                <div class="single-area">
+                                                    <p>Solde Total</p>
+                                                    <h6 class="m-0">{{ solde|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
+                                                </div>
+                                            </div>
                                             <div class="balance-area">
                                                 <div class="single-area d-none">
                                                     <p>Deposit Currency</p>
@@ -224,28 +230,13 @@
                                                     </select>
                                                 </div>
                                                 <div class="single-area">
-                                                    <p>Solde</p>
-                                                    <h6 class="m-0">{{ solde|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
+                                                    <p>Solde Retirable</p>
+                                                    <h6 class="m-0">{{ solde_retirable|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
+                                                    <small class="text-white italic"> <i> <i class="fa fa-info-circle" aria-hidden="true"></i> Montant que tu peux rétirer</i></small> 
                                                     <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                     {% if not profil.nom or not profil.prenom %}
                                                     <p class="text-warning">Tu dois compléter correctement ton profil avant d'effectuer tes retraits. <a href="{% url 'player:player_profil' %}"><u>Clique ici pour remplir ton profil !<u></a></p>
                                                     {% endif %}
-                                                </div>
-                                            </div>
-                                            <div class="first-deposit-bonus mt-30 mb-30 d-none">
-                                                <div class="head-area d-flex justify-content-between">
-                                                    <h6 class="m-0">First Deposit Bonus</h6>
-                                                    <a href="javascript:void(0)">More</a>
-                                                </div>
-                                                <div class="deposit-bonus-content mt-1 d-flex align-items-center d-none">
-                                                    <div class="item-single">
-                                                        <h5>$30(or above to get bonus)</h5>
-                                                        <p class="mdr">≈ 0.01664502 ETH</p>
-                                                    </div>
-                                                    <div class="item-single d-flex align-items-center justify-content-center">
-                                                        <img src="{% static 'dashboard/images/icon/coin.png' %}" alt="icon">
-                                                        <p>+80%Bonus</p>
-                                                    </div>
                                                 </div>
                                             </div>
                                             <div class="payment-system d-none">
@@ -281,7 +272,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    {% if solde >= config.minimum_retrait and profil.nom and profil.prenom %}
+                                    {% if solde_retirable >= config.minimum_retrait and profil.nom and profil.prenom %}
                                     <div class="col-xl-6">
                                         <div class="deposit-amount mb-10">
                                            {% if messages %}
@@ -336,7 +327,7 @@
                                                     <label for="dAmount">Montant</label>
                                                     <input type="hidden" id="retrait-input-url" class="d-none" value="{% url 'player:player_retrait' 'complement_pays' 'complement_canal' 'complement_contact' 'complement_montant' 'complement_email' %}">
                                                     <input type="text" class="money_field retrait_input_class" id="retrait-input" placeholder="Entre le montant ici" autocomplete="off" value="" 
-                                                    data-minimum_depot="{{ config.minimum_depot|default:100 }}" data-minimum_retrait="{{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}" data-solde="{{ solde|floatformat:-2|intcomma }}" required>
+                                                    data-minimum_depot="{{ config.minimum_depot|default:100 }}" data-minimum_retrait="{{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}" data-solde="{{ solde_retirable|floatformat:-2|intcomma }}" required>
                                                     {% comment %} <input type="text" class="money_field" id="dAmount" placeholder="Entrer Montant" value="500" autocomplete="off"> {% endcomment %}
                                                 </div>
                                                 <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
