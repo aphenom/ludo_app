@@ -107,7 +107,7 @@
                                     <h5>{{ partie.montant_cagnotte|floatformat:-2|intcomma }} {{ config.currency|default:"FCFA" }}</h5>
                                 </div>
                                 <div class="btn-area mt-4">
-                                    <a href="{% if user.is_authenticated %}#{% else %}{% provider_login_url 'facebook' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=login{% endif %}" 
+                                    <a href="{% if user.is_authenticated %}#{% else %}{% url 'connect_with_state' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=login&type=login{% endif %}" 
                                     {% if user.is_authenticated %} class="cmn-btn mise jeu-action" data-bs-toggle="modal" data-bs-target="#loginMod"
                                     data-partie="{{partie.code}}" data-mise={{partie.montant_mise|floatformat:-2}} 
                                     data-nombre_participants="{{ partie.nombre_participants }}" data-gain={{partie.montant_cagnotte|floatformat:-2}}
