@@ -42,7 +42,7 @@ class Command(BaseCommand):
                 "transaction_api_key": "1121307539667c1e026ec794.68685186", 
                 "transaction_api_password": "password", 
                 "minimum_retrait": 1000, 
-                "minimum_depot": 100, 
+                "minimum_depot": 500, 
             }
         ]
 
