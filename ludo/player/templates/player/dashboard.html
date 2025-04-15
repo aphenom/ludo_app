@@ -179,6 +179,7 @@
                                     <div class="col-xl-6">
                                         <div class="deposit-amount mb-10">
                                             <h5>Faire un dépôt</h5>
+                                            <p class="text-warning">Le montant minimum de dépôt est de {{ config.minimum_depot|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                             <!-- <p>Montant minimum : 500 FCFA <span class="mdr d-none">Instant | Min: 5 • Max: 6,000</span></p> -->
                                             <ul class="quick-value d-none">
                                                 <li><h5>25</h5></li>
