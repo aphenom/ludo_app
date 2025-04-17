@@ -89,6 +89,60 @@ def invitation(request):
     return render(request, 'player/invitation.html', locals())
 
 
+# gestion des notifications
+@login_required
+def notifications(request):
+
+    profil = ContextConfig(request)['profil']
+
+    notifications = HistoriqueNotification.objects.filter(profil = profil, etat_suppression=False)
+
+    return render(request, 'player/notifications.html', locals())
+
+
+#mise a jour des notifications by user
+@login_required
+def update_notification_user(request):
+
+    response_data = {}
+
+    if request.method == 'POST':
+
+        id_notification = request.POST.get('id_notification')
+        type = request.POST.get('type', 'read') #read sinon unread
+
+        changement = False
+
+        profil = ContextConfig(request)['profil']  # Si le profil est lié à l'utilisateur
+        
+        # Vérification de la participation en cours
+        notification = HistoriqueNotification.objects.filter(
+            id=id_notification,
+            profil=profil, 
+            etat_suppression=False).first()
+
+        if notification is None:
+            return JsonResponse(response_data)
+        
+        if type == 'read' and notification.etat_lecture is False:
+            notification.etat_lecture = True
+            notification.save()
+            changement = True
+
+        if type == 'unread' and notification.etat_lecture is True:
+            notification.etat_lecture = False
+            notification.save()
+            changement = True
+        
+        # Structure de la réponse
+        response_data = {
+            'changement': changement,
+            'type': type,
+        }
+
+    return JsonResponse(response_data)
+
+
 # initier le rechargement de compte
 @login_required
 def rechargement(request, montant):

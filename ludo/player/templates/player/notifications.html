@@ -1,0 +1,171 @@
+{% extends "base_player.html" %}
+
+<!-- titre -->
+{% block title %}Ludo-Round{% endblock %}
+
+<!-- meta -->
+{% block meta-description %}"Gagnez de l'argent en interagissant efficacement avec du contenu publicitaire de qualité sur Benepub. Inscrivez-vous dès maintenant pour profiter de nos campagnes publicitaires efficaces !"{% endblock %}
+
+<!-- load static -->
+{% load static %}
+<!---->
+
+    <!-- Dashboard Section start -->
+{% block content %}
+    <section class="dashboard-section profile body-collapse">
+        <div class="overlay pt-120">
+            <div class="container-fruid">
+                <div class="row">
+                    <ul class="nav mb-40 profile-nav" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="information-tab" data-bs-toggle="tab" data-bs-target="#information" type="button"
+                                role="tab" aria-controls="information" aria-selected="true">Notifications</button>
+                        </li>
+                        <!--
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="invites-tab" data-bs-toggle="tab" data-bs-target="#invites" type="button"
+                                role="tab" aria-controls="invites" aria-selected="false">Mes invités</button>
+                        </li>
+                        -->
+                    </ul>
+                    <div class="col-xl-12">
+                        <div class="tab-content p-0">
+                            <div class="tab-pane fade show active" id="information" role="tabpanel" aria-labelledby="information-tab">
+                                <div class="transaction-box">
+                                    <div class="table-responsive mt-4">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Date</th>
+                                                    <th scope="col">Titre</th>
+                                                    <th scope="col">Contenu</th>
+                                                    <th scope="col">Etat</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for notification in notifications %}
+                                                <tr>
+                                                    <th scope="row" data-order="{{ notification.date_creation|date:'U' }}">
+                                                        <p class="font_update_notification_user {% if notification.etat_lecture is False %}fw-bold{% endif %}">{{ notification.date_creation|date:"d-m-Y H:i:s" }}</p>
+                                                    </th>
+                                                    <td class="text-start">
+                                                        <p class="font_update_notification_user {% if notification.etat_lecture is False %}fw-bold{% endif %}">{{ notification.objet }}</p>
+                                                    </td>
+                                                    <td class="text-start">
+                                                        <p class="font_update_notification_user {% if notification.etat_lecture is False %}fw-bold{% endif %}">
+                                                            <a class="btn btn-outline-light btn-sm handle_update_notification_user" data-id_notification="{{ notification.id }}" data-type="read" data-toggle="collapse" href="#collapseNotification{{ notification.id }}" role="button" aria-expanded="false" aria-controls="collapseNotification{{ notification.id }}">
+                                                                Clique ici pour afficher/cacher le contenu de la notification
+                                                            </a>
+                                                        </p>
+                                                        <div class="collapse" id="collapseNotification{{ notification.id }}">
+                                                            <p class="font_update_notification_user {% if notification.etat_lecture is False %}fw-bold{% endif %}">
+                                                                {{ notification.message }}<br/><small><i class="fa fa-info-circle" aria-hidden="true"></i> <i>Références : {{ notification.references }}</i></small>
+                                                            </p>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <p class="icon_to_read {% if notification.etat_lecture is False %} d-none {% endif %}"><a href="javascript:void(0)" title="Marquer la notification comme non lue !"><i class="fa fa-envelope-open handle_update_notification_user" aria-hidden="true" data-id_notification="{{ notification.id }}" data-type="unread"></i></a></p>
+                                                        <p class="icon_to_unread font_update_notification_user fw-bold {% if notification.etat_lecture is True %} d-none {% endif %}"><a href="javascript:void(0)" title="Marquer la notification comme lue !"><i class="fa fa-envelope handle_update_notification_user" aria-hidden="true" data-id_notification="{{ notification.id }}" data-type="read"></i></a></p>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--
+                            <div class="tab-pane fade" id="invites" role="tabpanel" aria-labelledby="invites-tab">
+                                <div class="transaction-box">
+                                    <div class="table-responsive mt-4">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Enregistré le</th>
+                                                    <th scope="col">Code</th>
+                                                    <th scope="col">Nom</th>
+                                                    <th scope="col">Prénom (s)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for invite in invites %}
+                                                <tr>
+                                                    <th scope="row" data-order="{{ profil.date_creation|date:'U' }}">
+                                                        <p>{{ profil.date_creation|date:"d-m-Y H:i:s" }}</p>
+                                                    </th>
+                                                    <td>
+                                                        <p>{{ profil.code }}</p>
+                                                    </td>
+                                                    <td>
+                                                        <p>{{ profil.nom }}</p>
+                                                    </td>
+                                                    <td>
+                                                        <p>{{ profil.prenom }}</p>
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+    <!-- Dashboard Section end -->
+<!-- javascript -->
+{% block script %}
+    <!-- parent -->
+    {{ block.super }}
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.0/umd/popper.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.1.0/js/bootstrap.min.js"></script>
+
+    <script>
+        $(document).on("click", ".handle_update_notification_user", function(e) {
+
+            let id_notification = $(this).data('id_notification');
+            let type = $(this).data('type');
+            console.log(id_notification);
+            console.log(type);
+
+            $.ajax({
+                url: '{% url 'player:player_update_notification_user'  %}',  // URL vers laquelle vous envoyez la requête
+                type: 'POST',                // Méthode de la requête (POST ici)
+                data: {                      // Les données envoyées au serveur
+                    'id_notification': id_notification,
+                    'type': type,
+                    'csrfmiddlewaretoken': '{{ csrf_token }}',
+                },
+                dataType: 'json',            // Type de réponse attendue du serveur (JSON)
+                success: function(response) { // Si la requête réussit
+                    console.log(response);
+                    if (Object.keys(response).length > 0 && response.changement == true) {  // Vérifier si le serveur a renvoyé un succès
+
+                        if(response.type=="read"){
+                            $(".font_update_notification_user").removeClass("fw-bold");
+                            $(".icon_to_unread").addClass("d-none");
+                            $(".icon_to_read").removeClass("d-none");
+                        }
+                        else{
+                            $(".font_update_notification_user").addClass("fw-bold");
+                            $(".icon_to_unread").removeClass("d-none");
+                            $(".icon_to_read").addClass("d-none");
+                        }
+                    }
+                },
+                error: function(xhr, status, error) { // Si la requête échoue
+                    console.error('Erreur lors de la requête:', error);
+                }
+            });
+            
+        });
+    </script>
+
+{% endblock %}

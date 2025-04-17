@@ -394,7 +394,22 @@ class HistoriqueNotification(models.Model):
     class Meta:
         ordering = ['-date_creation']
         verbose_name = "historique notification"
-    
+
+    def references(self):
+        results = "-"
+        try:
+            if self.type_reference == TypeReferenceNotification.Profil:
+                results = Profil.objects.get(id=self.id_reference)
+            if self.type_reference == TypeReferenceNotification.Transaction:
+                results = Transaction.objects.get(id=self.id_reference)
+            if self.type_reference == TypeReferenceNotification.Participation:
+                results = Participation.objects.get(id=self.id_reference)
+            if self.type_reference == TypeReferenceNotification.Partie:
+                results = Partie.objects.get(id=self.id_reference)
+        except Exception as e:
+            print(e)
+        return results
+
     def __str__(self):
         return ("{} - {}".format(self.profil, self.objet))
 
