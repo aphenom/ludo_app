@@ -91,13 +91,13 @@
                             </div>
 
                             <div class="single-item notifications-area">
-                                <div class="notifications-btn btn-head  {% if notifications_attentes.count > 0 %} dot {% endif %} ">
+                                <div class="notifications-btn btn-head  {% if notifications_attentes.count > 0 and my_current_url != 'player_notifications' %} dot {% endif %} ">
                                     <img src="{% static 'dashboard/images/icon/notification.png' %}" class="bell-icon" alt="icon">
                                 </div>
                                 <div class="main-area notifications-content">
-                                    <div class="head-area d-flex justify-content-between">
+                                    <div class="head-area d-flex justify-content-between" onclick="Javascript:window.document.location.href='{% url "player:player_notifications" %}';">
                                         <h5>Notifications</h5>
-                                        <span class="mdr">{{  notifications_attentes.count|intcomma }}</span>
+                                        <span class="mdr {% if my_current_url == 'player_notifications' %} d-none {% endif %}">{{  notifications_attentes.count|intcomma }}</span>
                                     </div>
                                     <ul class="d-none">
                                         <li>
@@ -240,8 +240,8 @@
                                         </a>
 									
                                     </li>
-                                    <li {% if my_current_url == "player_notification" %} class="active" {% endif %}>
-                                        <a href="#">
+                                    <li {% if my_current_url == "player_notifications" %} class="active" {% endif %}>
+                                        <a href="{% url 'player:player_notifications'%}">
                                             <img src="{% static 'dashboard/images/icon/notification.png' %}" alt="notifications"> <span>Notifications</span>
                                         </a>
                                     </li>
