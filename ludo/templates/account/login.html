@@ -10,7 +10,7 @@
         {% trans "Sign In" %}
     {% endelement %}
     <div class="row col-12">
-    <div class="col-6 pd-4 pl-4" style="border-right: #fff solid;">
+    <div class="col-md-6 pd-4 pl-4" style="border-right: #fff solid;">
     {% if not SOCIALACCOUNT_ONLY %}
         {% setvar link %}
             <a class="text-bold" href="{% url 'connect_with_state' %}?next={{request.GET.next}}&code_invitation={{request.GET.code_invitation}}&process=connect&type=signup"><strong><u>
@@ -55,8 +55,9 @@
         {% endelement %}
     {% endif %}
     </div>
-
-    <div class="col-6 ml-4 md-4">
+    <div class="col-1" style="border-left: #fff solid; border-right: #fff solid;">
+    </div>
+    <div class="col-md-5 ml-4 md-4">
     {% if SOCIALACCOUNT_ENABLED %}
         {% include "socialaccount/snippets/login.html" with page_layout="entrance" %}
     {% endif %}
