@@ -9,7 +9,7 @@
         {% trans "Sign Up" %}
     {% endelement %}
     <div class="row col-12">
-    <div class="col-md-6 pd-4 pl-4" style="border-right: #fff solid;">
+    <div class="col-md-6 pd-4 pl-4">
     {% setvar link %}
         <a href="{% url 'connect_with_state' %}?next={{request.GET.next}}&code_invitation={{request.GET.code_invitation}}&process=login&type=login"><strong><u>
         {% endsetvar %}
