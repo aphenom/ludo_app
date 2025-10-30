@@ -8,10 +8,13 @@ from django.core.management.base import BaseCommand
 
 from core.models import Config, Mise, TauxCommission
 
+from decouple import config as env
+
 class Command(BaseCommand):
     help = 'Seed the database with initial data'
 
     def handle(self, *args, **kwargs):
+        siege_social = env('SIEGE_SOCIAL', 'CI000')
         # Ajouter des utilisateurs
         self.stdout.write("Création des configurations de démonstration...")
         
@@ -22,27 +25,27 @@ class Command(BaseCommand):
         ]
 
         mises = [
-            {"montant": 500, "nombre_minimum": 2, "nombre_maximum":2},
+            {"montant": 2500 if siege_social == "RDC" else 500, "nombre_minimum": 2, "nombre_maximum":2},
         ]
 
         configs = [
             {
-                "app_name": "Ludo-Round", 
+                "app_name": "Lucongo" if siege_social == "RDC" else "Ludo-Round", 
                 "slogan": "Max tes gains avec le meilleur du ludo", 
                 "gameplay_url": "http://localhost:3000", 
                 "gameplay_backend_url": "http://localhost:8080", 
-                "email": "contact@ludo-round.com", 
-                "currency": "FCFA", 
+                "email": "contact@lucongo.com" if siege_social == "RDC" else "contact@ludo-round.com", 
+                "currency": "CDF" if siege_social == "RDC" else "FCFA", 
                 "contact": None, 
                 "notification_api_url": None, 
                 "notification_api_id": None, 
                 "notification_api_key": "YmM0MjAwMzE4ZjkxYWFmMjBiNGJkZTFjYWFkZDBjYmEzOTRlMGU0YmZiODEwNGU2MWEzMDY2M2ZlMGE2MjJiNQ", 
-                "transaction_api_url": None, 
-                "transaction_api_id": "5874786", 
-                "transaction_api_key": "1121307539667c1e026ec794.68685186", 
-                "transaction_api_password": "password", 
-                "minimum_retrait": 1000, 
-                "minimum_depot": 500, 
+                "transaction_api_url": "https://api-ci4.afribapay.com/" if siege_social == "RDC" else None, 
+                "transaction_api_id": "pk_live_MPKJvAWhFK29102527" if siege_social == "RDC" else "5874786", 
+                "transaction_api_key": "sk_live_AFPOQNukDj9TUa0d80SCOJsVQ291025" if siege_social == "RDC" else "1121307539667c1e026ec794.68685186", 
+                "transaction_api_password": "mk_live_OH1251029044127" if siege_social == "RDC" else "password", 
+                "minimum_retrait": 5000 if siege_social == "RDC" else 1000, 
+                "minimum_depot": 2500 if siege_social == "RDC" else 500, 
             }
         ]
 

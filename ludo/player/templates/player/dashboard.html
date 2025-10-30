@@ -1,7 +1,7 @@
 {% extends "base_player.html" %}
 
 <!-- titre -->
-{% block title %}Ludo-Round{% endblock %}
+{% block title %}{{ config.app_name|default:'Ludo-Round' }}{% endblock %}
 
 <!-- meta -->
 {% block meta-description %}"Gagnez de l'argent en interagissant efficacement avec du contenu publicitaire de qualité sur Benepub. Inscrivez-vous dès maintenant pour profiter de nos campagnes publicitaires efficaces !"{% endblock %}
@@ -298,6 +298,7 @@
                                                 <div class="single-input">
                                                     <label for="dAmount">Pays</label>
                                                     <select class="choix_pays_retrait" name="choix_pays_retrait" id="choix_pays_retrait" required>
+                                                            {% if siege_social != "RDC "%}
                                                             <option value="">Choisis le pays de ton canal de retrait </option>
                                                             <option value="229;8">Bénin</option>
                                                             <option value="226;8">Burkina Faso</option>
@@ -305,15 +306,26 @@
                                                             <option value="223;8">Mali</option>
                                                             <option value="221;9">Sénégal</option>
                                                             <option value="228;8">Togo</option>
+                                                            {% else %}
+                                                            <option value="243;9" selected>RDC</option>
+                                                            {% endif %}
                                                     </select>
                                                 </div> 
                                                 <div class="single-input">
                                                     <label for="dAmount">Canal de retrait</label>
                                                     <select class="choix_canal_retrait" name="choix_canal_retrait" id="choix_canal_retrait" required>
                                                             <option value="">Choisis ton canal de retrait </option>
+                                                            {% if siege_social != "RDC "%}
                                                             <option value="telecom" selected>Mobile money (Orange, MTN, Moov et autres)</option>
                                                             <option value="WAVECI">Wave Côte d'Ivoire</option>
                                                             <option value="WAVESN">Wave Sénégal</option>
+                                                            {% else %}
+                                                            <option value="orange">Orange</option>
+                                                            <option value="airtel">Airtel</option>
+                                                            <option value="mpesa">Mpesa</option>
+                                                            <option value="afrimoney">Afri Money</option>
+                                                            <option value="vodacom">Vodacom</option>
+                                                            {% endif %}
                                                     </select>
                                                  </div>
                                                 <div class="single-input">

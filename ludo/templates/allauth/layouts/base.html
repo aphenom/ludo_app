@@ -10,33 +10,33 @@
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
         <!-- Balise Title -->
-        <title>{% block title %}Joue et gagne de l’argent en ligne avec Ludo Round !{% endblock %}</title>
+        <title>{% block title %}Joue et gagne de l’argent en ligne avec {{ config.app_name|default:'Ludo-Round' }} !{% endblock %}</title>
 
         <!-- Meta Description -->
-        <meta name="description" content="Affronte des joueurs, mise et rafle les gains sur Ludo Round ! Le jeu de ludo en ligne pour les stratèges et les chanceux." />
+        <meta name="description" content="Affronte des joueurs, mise et rafle les gains sur {{ config.app_name|default:'Ludo-Round' }} ! Le jeu de ludo en ligne pour les stratèges et les chanceux." />
 
         <!-- Meta Keywords (optionnel) -->
-        <meta name="keywords" content="ludo en ligne, jeu ludo argent, ludo game, gagner argent jeu, ludo round, jeu de société, ludo multi-joueurs, jeu mise ludo, jeu en ligne Afrique" />
+        <meta name="keywords" content="ludo en ligne, jeu ludo argent, ludo game, gagner argent jeu, {{ config.app_name|default:'ludo-round'|lower }}, jeu de société, ludo multi-joueurs, jeu mise ludo, jeu en ligne Afrique" />
 
         <!-- Canonical URL -->
-        <link rel="canonical" href="https://www.ludo-round.com/" />
+        <link rel="canonical" href="https://www.{{ config.app_name|default:'ludo-round'|lower }}.com/" />
 
         <!-- Meta viewport -->
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
         <!-- Open Graph (Facebook, WhatsApp...) -->
-        <meta property="og:title" content="Ludo Round - Joue et Gagne de l’Argent !" />
-        <meta property="og:description" content="Parties de Ludo palpitantes avec mise en argent réel. Qui aura le meilleur lancer ? Viens jouer sur Ludo Round." />
-        <meta property="og:image" content="	https://ludo-round.com/static/front/images/betludo-1-1.png" />
-        <meta property="og:url" content="https://www.ludo-round.com" />
+        <meta property="og:title" content="{{ config.app_name|default:'Ludo-Round' }} - Joue et Gagne de l’Argent !" />
+        <meta property="og:description" content="Parties de Ludo palpitantes avec mise en argent réel. Qui aura le meilleur lancer ? Viens jouer sur {{ config.app_name|default:'Ludo-Round' }}." />
+        <meta property="og:image" content="	https://{{ config.app_name|default:'ludo-round'|lower }}.com/static/front/images/betludo-1-1.png" />
+        <meta property="og:url" content="https://www.{{ config.app_name|default:'ludo-round'|lower }}.com" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Ludo Round" />
+        <meta property="og:site_name" content="{{ config.app_name|default:'Ludo-Round' }}" />
 
         <!-- Twitter Card -->
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Ludo Round - Jeu Ludo en Ligne avec Récompenses !" />
-        <meta name="twitter:description" content="Joue au Ludo, mise, et rafle les gains. Ludo Round te permet de jouer et gagner de l’argent en ligne." />
-        <meta name="twitter:image" content="	https://ludo-round.com/static/front/images/betludo-1-1.png" />
+        <meta name="twitter:title" content="{{ config.app_name|default:'Ludo-Round' }} - Jeu Ludo en Ligne avec Récompenses !" />
+        <meta name="twitter:description" content="Joue au Ludo, mise, et rafle les gains. {{ config.app_name|default:'Ludo-Round' }} te permet de jouer et gagner de l’argent en ligne." />
+        <meta name="twitter:image" content="	https://{{ config.app_name|default:'ludo-round'|lower }}.com/static/front/images/betludo-1-1.png" />
         <meta name="twitter:site" content="@LudoRound" /> <!-- (à adapter si vous avez un compte Twitter) -->
 
 

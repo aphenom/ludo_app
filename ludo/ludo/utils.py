@@ -14,6 +14,9 @@ import requests
 import json
 from django.core.mail import send_mail
 
+from decouple import config as env
+
+
 def ContextConfig(request):
     
     try:  
@@ -69,6 +72,7 @@ def ContextConfig(request):
     if profil:
         partie_encours = Participation.objects.filter(profil = profil, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False).first()
 
+    siege_social = env('SIEGE_SOCIAL', 'CI')
 
     return {
         'config' : config, 
@@ -86,7 +90,8 @@ def ContextConfig(request):
         'total_retrait' : total_retrait,
         'minimum_depot' : minimum_depot,
         'minimum_retrait' : minimum_retrait,
-        'partie_encours' : partie_encours
+        'partie_encours' : partie_encours,
+        'siege_social' : siege_social
         }      
     # return {'config' : config, 'costum_parallax' : costum_parallax, 'my_current_url':my_current_url, 'notification_messages':notification_messages, 'gtag':settings.GTAG}      
 
@@ -168,7 +173,7 @@ def send_state_mail(email, subject, state, message):
                         <p>État: <strong>{state}</strong><br>                        
                         {message}</p>                        
                         <p>Merci
-                        <br>L'équipe Ludo Round</p>
+                        <br>L'équipe { CurrentConfig().app_name }</p>
                     </body>
                     </html>
                 '''

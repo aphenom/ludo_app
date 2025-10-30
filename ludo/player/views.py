@@ -1,5 +1,5 @@
 import json
-from django.http import Http404, HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.conf import settings
 from allauth.socialaccount.models import SocialAccount
@@ -21,6 +21,7 @@ from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
+import base64
 
 # page tableau de bord de l'utilisateur
 @login_required
@@ -35,6 +36,8 @@ def dashboard(request):
     solde = ContextConfig(request)['solde']
 
     solde_retirable = ContextConfig(request)['solde_retirable']
+    
+    siege_social = ContextConfig(request)['siege_social']
 
     participations = Participation.objects.filter(profil=profil, partie__etat_validation=True, partie__etat_suppression=False, etat_validation=True, etat_suppression=False)
 
@@ -181,27 +184,48 @@ def rechargement(request, montant):
         transaction.profil = profil
         transaction.save()
 
-        apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
-        site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
+        apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186" #25145057167bf3030b28461.80589286
+        site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786" #105888771
+        
+        siege_social = ContextConfig(request)['siege_social']
 
-        client = Cinetpay(apikey,site_id)
-        data = { 
-            'amount' : transaction.montant, #transaction.montant
-            'currency' : "XOF",            
-            'transaction_id' : transaction.code,  
-            'description' : transaction.description,  
-            'return_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])),
-            'notify_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])), 
-            'customer_name' : profil.nom,                              
-            'customer_surname' : profil.prenom,       
-        }  
+        if siege_social == "RDC":
 
-        retour = client.PaymentInitialization(data)
-        # dd(retour) # type: ignore
-        if retour and (retour["code"] == '201' or retour["code"] == '00'):
-            response = retour["data"]["payment_url"]
-        # print(retour)
-        # return JsonResponse(retour) 
+            ### init and generate token in order to access to afribapay gateway subdomain
+
+            auth_string = f"{site_id}:{apikey}"
+            encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+
+            url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
+
+            payload = ""
+            headers = {
+            'Content-Type': 'application/json',
+            'Authorization': 'Basic {}'.format(encoded_auth)
+            }
+
+            response = requests.request("POST", url+"token", headers=headers, data=payload)
+
+            return redirect("http://afribapay.lucongo.com?currency={}&amount={}&transaction_id={}&notify_url={}".format(config.currency if config and config.currency else "CDF", transaction.montant, transaction.code, request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code]))))
+        else:
+            client = Cinetpay(apikey,site_id)
+            data = { 
+                'amount' : transaction.montant, #transaction.montant
+                'currency' : "XOF",            
+                'transaction_id' : transaction.code,  
+                'description' : transaction.description,  
+                'return_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])),
+                'notify_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])), 
+                'customer_name' : profil.nom,                              
+                'customer_surname' : profil.prenom,       
+            }  
+
+            retour = client.PaymentInitialization(data)
+            # dd(retour) # type: ignore
+            if retour and (retour["code"] == '201' or retour["code"] == '00'):
+                response = retour["data"]["payment_url"]
+            # print(retour)
+            # return JsonResponse(retour) 
     return HttpResponseRedirect(response)
 
 
@@ -221,7 +245,7 @@ def rechargement_callback(request, code):
     except Transaction.DoesNotExist:
        raise Http404 # print("L'utilisateur n'a pas de compte social lié à Facebook")
 
-    if request.method == 'POST':
+    if request.method == 'POST' and siege_social != "RDC":
         #transaction.etat_validation = True
         transaction.contact_transaction = str(request.POST.get('cpm_phone_prefixe',"")) + str(request.POST.get('cel_phone_num')) 
         transaction.operateur = str(request.POST.get('payment_method',"")) 
@@ -231,29 +255,86 @@ def rechargement_callback(request, code):
     apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
     site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
 
-    client = Cinetpay(apikey,site_id)
-    #transaction_id = "XXXXXX"
+    siege_social = ContextConfig(request)['siege_social']
 
-    retour = client.TransactionVerfication_trx(code)
-    
-    #succes
-    if retour and retour["code"] == '00' and transaction.etat_validation is False:
-        transaction.etat_validation = True
-        transaction.etat_suppression = False
+    if siege_social == "RDC":
+        
+        #### init and generate token
 
-        notification = HistoriqueNotification(
-            profil=transaction.profil,
-            objet = transaction.description,
-            message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "FCFA"),
-            type_reference = TypeReferenceNotification.Transaction,
-            id_reference = transaction.pk
-        )
-        notification.save()
+        auth_string = f"{site_id}:{apikey}"
+        encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+
+        url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
+
+        payload = ""
+        headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Basic {}'.format(encoded_auth)
+        }
+
+        response = requests.request("POST", url+"token", headers=headers, data=payload)
+
+        #### check payment
+
+        payload={}
+        headers = {
+        'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+        'Content-Type': 'application/json'
+        }
+
+
+        response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+
+        retour = json.loads(response.text)
+        
+        if 'data' in retour:
+            if transaction.etat_validation == False:
+                transaction.contact_transaction = retour['data']['phone_number'] 
+                transaction.operateur = retour['data']['operator']
+                #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
+                transaction.etat_suppression = False
+
+            if retour['data']['status'] == "SUCCESS":
+                transaction.etat_validation = True
+                transaction.etat_suppression = False
+
+                notification = HistoriqueNotification(
+                    profil=transaction.profil,
+                    objet = transaction.description,
+                    message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
+                    type_reference = TypeReferenceNotification.Transaction,
+                    id_reference = transaction.pk
+                )
+                notification.save()
+            if retour['data']['status'] == "FAILED":
+                transaction.etat_validation = False
+                transaction.etat_suppression = True
     
-    #echec
-    if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
-        transaction.etat_validation = False
-        transaction.etat_suppression = True
+    else:
+
+        client = Cinetpay(apikey,site_id)
+        #transaction_id = "XXXXXX"
+
+        retour = client.TransactionVerfication_trx(code)
+        
+        #succes
+        if retour and retour["code"] == '00' and transaction.etat_validation is False:
+            transaction.etat_validation = True
+            transaction.etat_suppression = False
+
+            notification = HistoriqueNotification(
+                profil=transaction.profil,
+                objet = transaction.description,
+                message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "FCFA"),
+                type_reference = TypeReferenceNotification.Transaction,
+                id_reference = transaction.pk
+            )
+            notification.save()
+        
+        #echec
+        if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
+            transaction.etat_validation = False
+            transaction.etat_suppression = True
     
     transaction.save()
 
@@ -309,95 +390,166 @@ def retrait(request, pays, canal, contact, montant, email):
         transaction.etat_validation = False 
         transaction.description = "Retrait d'argent du compte"
         transaction.type = TypeTransaction.Retrait
-        transaction.type_api = "Cinetpay"
-        transaction.data_api = json.dumps({
-                                    "prefix": pays,
-                                    "phone": contact,
-                                    "name": profil.nom,
-                                    "surname": profil.prenom,
-                                    "email": email,
-                                    "canal": canal
-                                })
         transaction.profil = profil
         transaction.save()
 
         apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
         apipassword = config.transaction_api_password if config and config.transaction_api_password else "password"
         site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
+        
+        siege_social = ContextConfig(request)['siege_social']
 
-        try:
+        if siege_social == "RDC":
+
+            transaction.type_api = "Afribapay"
+            transaction.data_api = json.dumps({
+                                    "operator": "{}".format(canal),
+                                    "country": "CD",
+                                    "phone_number": "{}".format(contact),
+                                    "amount": montant_retrait,
+                                    "currency":"{}".format(config.currency if config and config.currency else "CDF"),
+                                    "order_id": "{}".format(transaction.code),
+                                    "merchant_key": "{}".format(apipassword), #"mk_sandbox_56639916uJ2508",apipassword# achanger
+                                    "reference_id": "ref_{}".format(transaction.code),
+                                    "lang":"fr",
+                                    "return_url" : request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
+                                    "cancel_url" : request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
+                                    "notify_url" : request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code]))
+                                    })
+            transaction.save()
+
+            #try
             # connectons nous au service pour avoir le token
-            url_login = "https://client.cinetpay.com/v1/auth/login"
+            auth_string = f"{site_id}:{apikey}"
+            encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+            
+            url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
+
+            payload_login = ""
             headers_login = {
-                "accept": "text/plain",
-                'Content-Type': 'application/x-www-form-urlencoded',
+            'Content-Type': 'application/json',
+            'Authorization': 'Basic {}'.format(encoded_auth)
             }
-            payload_login = {
-                "apikey": apikey,
-                "password": apipassword,
-            }
-            response_login = requests.post(url_login, data=payload_login, headers=headers_login)
+
+            response_login = requests.request("POST", url+"token", headers=headers_login, data=payload_login)
             data_login = response_login.json()
             token = data_login["data"]["token"]
-
-            #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
             if token :
-                url_contact = f"https://client.cinetpay.com/v1/transfer/contact?token={token}"
-                headers_contact = {
+                url_send = url+"pay/payout" #url.replace("api", "api-payout")+"pay/payout"
+                
+                headers_send = {
+                'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+                'Content-Type': 'application/json'
+                }
+
+                payload_send = transaction.data_api
+
+                response_send = requests.post(url_send, data=payload_send, headers=headers_send)
+                retour = response_send.json()
+                # dd(data_send)
+                # (data_send)
+
+                if "data" in retour and (retour['data']['status'] == "PENDING" or retour['data']['status'] == "SUCCESS"  or retour['data']['status'] != "FAILED"):
+                    response = reverse('player:player_dashboard')+"?tab=transaction-tab"
+                else:
+                    messages.error(request, str(data_send))
+                    transaction.etat_suppression = True
+                    transaction.save()
+            """
+            except Exception as e:
+                # Gérer les exceptions liées aux vérifications
+                send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
+                messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+                #return redirect('error_page')  # Rediriger vers une page d'erreur
+                # dd(payload)
+            """
+        
+        else:
+
+            transaction.type_api = "Cinetpay"
+            transaction.data_api = json.dumps({
+                                        "prefix": pays,
+                                        "phone": contact,
+                                        "name": profil.nom,
+                                        "surname": profil.prenom,
+                                        "email": email,
+                                        "canal": canal
+                                    })
+            transaction.save()
+
+            try:
+                # connectons nous au service pour avoir le token
+                url_login = "https://client.cinetpay.com/v1/auth/login"
+                headers_login = {
                     "accept": "text/plain",
                     'Content-Type': 'application/x-www-form-urlencoded',
                 }
-                payload_contact = {"data": json.dumps([
-                    {
-                        "prefix": pays,
-                        "phone": contact,
-                        "name": profil.nom,
-                        "surname": profil.prenom,
-                        "email": email
-                    }
-                ])} 
-                response_contact = requests.post(url_contact, data=payload_contact, headers=headers_contact)
-                data_contact = response_contact.json()
-                # print(data_contact)
+                payload_login = {
+                    "apikey": apikey,
+                    "password": apipassword,
+                }
+                response_login = requests.post(url_login, data=payload_login, headers=headers_login)
+                data_login = response_login.json()
+                token = data_login["data"]["token"]
 
-                #transferons l'argent au contact créé
-                if data_contact["code"] == 0:
-                    url_send = f"https://client.cinetpay.com/v1/transfer/money/send/contact?token={token}"
-                    
-                    headers_send = {
+                #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
+                if token :
+                    url_contact = f"https://client.cinetpay.com/v1/transfer/contact?token={token}"
+                    headers_contact = {
                         "accept": "text/plain",
                         'Content-Type': 'application/x-www-form-urlencoded',
                     }
-
-                    payload_send = {"data": json.dumps([
+                    payload_contact = {"data": json.dumps([
                         {
-                            "prefix": str(pays),
-                            "phone": str(contact),
-                            "amount": montant_retrait,
-                            "client_transaction_id": transaction.code,
-                            "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
-                            "payment_method": canal if canal != "telecom" else "",
+                            "prefix": pays,
+                            "phone": contact,
+                            "name": profil.nom,
+                            "surname": profil.prenom,
+                            "email": email
                         }
                     ])} 
+                    response_contact = requests.post(url_contact, data=payload_contact, headers=headers_contact)
+                    data_contact = response_contact.json()
+                    # print(data_contact)
 
-                    response_send = requests.post(url_send, data=payload_send, headers=headers_send)
-                    data_send = response_send.json()
-                    # dd(data_send)
-                    # (data_send)
+                    #transferons l'argent au contact créé
+                    if data_contact["code"] == 0:
+                        url_send = f"https://client.cinetpay.com/v1/transfer/money/send/contact?token={token}"
+                        
+                        headers_send = {
+                            "accept": "text/plain",
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        }
 
-                    if data_send["code"] == 0 or data_send["code"] == 602:
-                        response = reverse('player:player_dashboard')+"?tab=transaction-tab"
-                    else:
-                        messages.error(request, str(data_send))
-                        transaction.etat_suppression = True
-                        transaction.save()
+                        payload_send = {"data": json.dumps([
+                            {
+                                "prefix": str(pays),
+                                "phone": str(contact),
+                                "amount": montant_retrait,
+                                "client_transaction_id": transaction.code,
+                                "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
+                                "payment_method": canal if canal != "telecom" else "",
+                            }
+                        ])} 
 
-        except Exception as e:
-            # Gérer les exceptions liées aux vérifications
-            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
-            messages.error(request, str(e))  # Afficher le message d'erreur correspondant
-            #return redirect('error_page')  # Rediriger vers une page d'erreur
-            # dd(payload)
+                        response_send = requests.post(url_send, data=payload_send, headers=headers_send)
+                        data_send = response_send.json()
+                        # dd(data_send)
+                        # (data_send)
+
+                        if data_send["code"] == 0 or data_send["code"] == 602:
+                            response = reverse('player:player_dashboard')+"?tab=transaction-tab"
+                        else:
+                            messages.error(request, str(data_send))
+                            transaction.etat_suppression = True
+                            transaction.save()
+
+            except Exception as e:
+                # Gérer les exceptions liées aux vérifications
+                send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
+                messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+                #return redirect('error_page')  # Rediriger vers une page d'erreur
+                # dd(payload)
 
     return HttpResponseRedirect(response)
 
@@ -422,70 +574,145 @@ def retrait_callback(request, code):
     apipassword = config.transaction_api_password if config and config.transaction_api_password else "password"
     site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
 
-    try:
-        # connectons nous au service pour avoir le token
-        url_login = "https://client.cinetpay.com/v1/auth/login"
-        headers_login = {
-            "accept": "text/plain",
-            'Content-Type': 'application/x-www-form-urlencoded',
-        }
-        payload_login = {
-            "apikey": apikey,
-            "password": apipassword,
-        }
-        response_login = requests.post(url_login, data=payload_login, headers=headers_login)
-        data_login = response_login.json()
-        token = data_login["data"]["token"]
+    siege_social = ContextConfig(request)['siege_social']
 
-        # verifions le transfert d'argent
-        if token :
-            url_check = f"https://client.cinetpay.com/v1/transfer/check/money?token={token}&client_transaction_id={code}"
-            headers_check = {
+    if siege_social == "RDC":
+        
+        #try
+        #### init and generate token
+
+        auth_string = f"{site_id}:{apikey}"
+        encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+
+        url = config.transaction_api_url if config and config.transaction_api_url else "https://api-ci4.afribapay.com/"
+
+        payload = ""
+        headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Basic {}'.format(encoded_auth)
+        }
+
+        response = requests.request("POST", url+"token", headers=headers, data=payload)
+
+        #### check payment
+
+        payload={}
+        headers = {
+        'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+        'Content-Type': 'application/json'
+        }
+
+
+        response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+
+        retour = json.loads(response.text)
+        
+        if 'data' in retour:
+
+            transaction.operateur = retour['data']['operator']
+            data_api = json.loads(transaction.data_api)
+            data_api["treatment_status"] = retour['data']['status'] 
+            transaction.data_api = json.dumps(data_api)
+            if retour['data']['status'] == "SUCCESS":
+                transaction.etat_validation = True
+                transaction.etat_suppression = False
+                notification = HistoriqueNotification(
+                    profil=transaction.profil,
+                    objet = transaction.description,
+                    message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CDF"),
+                    type_reference = TypeReferenceNotification.Transaction,
+                    id_reference = transaction.pk
+                )
+                notification.save()
+            if retour['data']['status'] == "FAILED":
+                transaction.etat_validation = False
+                transaction.etat_suppression = True
+                transaction.description = data_check["data"][0]["comment"]
+                notification = HistoriqueNotification(
+                    profil=transaction.profil,
+                    objet = transaction.description,
+                    message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CFD"),
+                    type_reference = TypeReferenceNotification.Transaction,
+                    id_reference = transaction.pk
+                )
+                notification.save()
+            transaction.save()
+
+        """
+        except Exception as e:
+            # Gérer les exceptions liées aux vérifications
+            messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
+            #return redirect('error_page')  # Rediriger vers une page d'erreur
+            # dd(payload)
+        """
+   
+    else:
+
+        try:
+            # connectons nous au service pour avoir le token
+            url_login = "https://client.cinetpay.com/v1/auth/login"
+            headers_login = {
                 "accept": "text/plain",
                 'Content-Type': 'application/x-www-form-urlencoded',
             }
-            response_check = requests.get(url_check, headers=headers_check)
-            data_check = response_check.json()
-            # print(data_check)
-            # dd(data_check)
+            payload_login = {
+                "apikey": apikey,
+                "password": apipassword,
+            }
+            response_login = requests.post(url_login, data=payload_login, headers=headers_login)
+            data_login = response_login.json()
+            token = data_login["data"]["token"]
 
-            #transferons l'argent au contact créé
-            if data_check["code"] == 0:
-                transaction.operateur = data_check["data"][0]["operator"]
-                data_api = json.loads(transaction.data_api)
-                data_api["treatment_status"] = data_check["data"][0]["treatment_status"]
-                transaction.data_api = json.dumps(data_api)
-                if data_check["data"][0]["treatment_status"] == "VAL":
-                    transaction.etat_validation = True
-                    transaction.etat_suppression = False
-                    notification = HistoriqueNotification(
-                        profil=transaction.profil,
-                        objet = transaction.description,
-                        message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
-                        type_reference = TypeReferenceNotification.Transaction,
-                        id_reference = transaction.pk
-                    )
-                    notification.save()
-                if data_check["data"][0]["treatment_status"] == "REJ":
-                    transaction.etat_validation = False
-                    transaction.etat_suppression = True
-                    transaction.description = data_check["data"][0]["comment"]
-                    notification = HistoriqueNotification(
-                        profil=transaction.profil,
-                        objet = transaction.description,
-                        message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
-                        type_reference = TypeReferenceNotification.Transaction,
-                        id_reference = transaction.pk
-                    )
-                    notification.save()
-                transaction.save()
+            # verifions le transfert d'argent
+            if token :
+                url_check = f"https://client.cinetpay.com/v1/transfer/check/money?token={token}&client_transaction_id={code}"
+                headers_check = {
+                    "accept": "text/plain",
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+                response_check = requests.get(url_check, headers=headers_check)
+                data_check = response_check.json()
+                # print(data_check)
+                # dd(data_check)
 
-    except Exception as e:
-        # Gérer les exceptions liées aux vérifications
-        messages.error(request, str(e))  # Afficher le message d'erreur correspondant
-        send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
-        #return redirect('error_page')  # Rediriger vers une page d'erreur
-        # dd(payload)
+                #transferons l'argent au contact créé
+                if data_check["code"] == 0:
+                    transaction.operateur = data_check["data"][0]["operator"]
+                    data_api = json.loads(transaction.data_api)
+                    data_api["treatment_status"] = data_check["data"][0]["treatment_status"]
+                    transaction.data_api = json.dumps(data_api)
+                    if data_check["data"][0]["treatment_status"] == "VAL":
+                        transaction.etat_validation = True
+                        transaction.etat_suppression = False
+                        notification = HistoriqueNotification(
+                            profil=transaction.profil,
+                            objet = transaction.description,
+                            message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
+                            type_reference = TypeReferenceNotification.Transaction,
+                            id_reference = transaction.pk
+                        )
+                        notification.save()
+                    if data_check["data"][0]["treatment_status"] == "REJ":
+                        transaction.etat_validation = False
+                        transaction.etat_suppression = True
+                        transaction.description = data_check["data"][0]["comment"]
+                        notification = HistoriqueNotification(
+                            profil=transaction.profil,
+                            objet = transaction.description,
+                            message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
+                            type_reference = TypeReferenceNotification.Transaction,
+                            id_reference = transaction.pk
+                        )
+                        notification.save()
+                    transaction.save()
+
+        except Exception as e:
+            # Gérer les exceptions liées aux vérifications
+            messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
+            #return redirect('error_page')  # Rediriger vers une page d'erreur
+            # dd(payload)
 
 
     # print(retour)
