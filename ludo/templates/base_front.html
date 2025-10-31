@@ -98,8 +98,8 @@
                 <div class="row d-flex header-area">
                     <nav class="navbar navbar-expand-lg navbar-light">
                         <a class="navbar-brand" href="{% url 'index' %}">
-                            <img src="{% static 'front/images/fav.png' %}" class="fav d-none d-lg-block d-xl-none" alt="fav">
-                            <img src="{% static 'front/images/logo.png' %}" class="logo d-block d-lg-none d-xl-block" alt="logo">
+                            <img src="{% if siege_social == 'RDC' %} {% static 'front/images/fav_congo.png' %} {% else %} {% static 'front/images/fav.png' %} {% endif  %}" class="fav d-none d-lg-block d-xl-none" alt="fav">
+                            <img src="{% if siege_social == 'RDC' %} {% static 'front/images/logo_lg_lucongo.png' %} {% else %} {% static 'front/images/logo.png' %} {% endif  %}" class="logo d-block d-lg-none d-xl-block" alt="logo">
                         </a>
                         <button class="navbar-toggler collapsed" type="button" data-bs-toggle="collapse"
                             data-bs-target="#navbar-content">
@@ -1003,7 +1003,7 @@
                     <div class="col-xl-12">
                         <div class="footer-top d-flex align-items-center justify-content-between">
                             <a href="index.html">
-                                <img src="{% static 'front/images/logo.png' %}" class="logo" alt="logo">
+                                <img src="{% if siege_social == 'RDC' %} {% static 'front/images/logo_lg_lucongo.png' %} {% else %} {% static 'front/images/logo.png' %} {% endif  %}" class="logo" alt="logo">
                             </a>
                             <div class="footer-box">
                                 <ul class="footer-link d-flex align-items-center gap-4">
