@@ -54,7 +54,7 @@
     <!--  -->
 
 
-    <link rel="shortcut icon" href="{% static 'front/images/fav.png' %}" type="image/x-icon">
+    <link rel="shortcut icon" href="{% if siege_social == 'RDC' %} {% static 'front/images/fav_congo.png' %} {% else %} {% static 'front/images/fav.png' %} {% endif  %}" type="image/x-icon">
     <link rel="stylesheet" href="{% static 'front/css/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'front/css/fontawesome.min.css' %}">
     <link rel="stylesheet" href="{% static 'front/css/jquery-ui.css' %}">
