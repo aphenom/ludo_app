@@ -180,7 +180,6 @@ def rechargement(request, montant):
         transaction.etat_suppression = True # (sera changé au bout du process) a transformer en True en production
         transaction.description = "Rechargement du compte"
         transaction.type = TypeTransaction.Depot
-        transaction.type_api = "Cinetpay"
         transaction.profil = profil
         transaction.save()
 
@@ -191,6 +190,9 @@ def rechargement(request, montant):
 
         if siege_social == "RDC":
 
+            transaction.type_api = "Afribapay"
+            transaction.save()
+            
             ### init and generate token in order to access to afribapay gateway subdomain
 
             auth_string = f"{site_id}:{apikey}"
@@ -208,6 +210,10 @@ def rechargement(request, montant):
 
             return redirect("https://payment.lucongo.com/pay/payment-button/payment-button.php?currency={}&amount={}&transaction_id={}&notify_url={}".format(config.currency if config and config.currency else "CDF", transaction.montant, transaction.code, request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code]))))
         else:
+            
+            transaction.type_api = "Cinetpay"
+            transaction.save()
+        
             client = Cinetpay(apikey,site_id)
             data = { 
                 'amount' : transaction.montant, #transaction.montant
