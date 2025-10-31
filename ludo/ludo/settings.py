@@ -249,18 +249,18 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 7  # 1 semaine en secondes
 # Si True, la session se termine lorsque l'utilisateur ferme le navigateur
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
-PHONENUMBER_DEFAULT_REGION = 'CI'
+PHONENUMBER_DEFAULT_REGION = 'CI' #CD #CI
 
 X_FRAME_OPTIONS = 'ALLOWALL'
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "mail.ludo-round.com"
+EMAIL_HOST = "mail.ludo-round.com" #mail.lucongo.com #mail.ludo-round.com
 EMAIL_PORT = 587
-EMAIL_HOST_USER = "contact@ludo-round.com"
-EMAIL_HOST_PASSWORD = "contactLR123*"
+EMAIL_HOST_USER = "contact@ludo-round.com" #contact@lucongo.com #contact@ludo-round.com
+EMAIL_HOST_PASSWORD = "contactLR123*" #contactLC123* #contactLR123* 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 EMAIL_USE_TLS = True
-EMAIL_HOST_NAME = "Noreply Ludo Round"
+EMAIL_HOST_NAME = "Noreply Ludo Round" #Noreply Lucongo #Noreply Ludo Round
 
 ASGI_APPLICATION = 'ludo.asgi.application'
 
