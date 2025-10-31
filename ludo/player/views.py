@@ -206,7 +206,7 @@ def rechargement(request, montant):
 
             response = requests.request("POST", url+"token", headers=headers, data=payload)
 
-            return redirect("http://payment.lucongo.com?currency={}&amount={}&transaction_id={}&notify_url={}".format(config.currency if config and config.currency else "CDF", transaction.montant, transaction.code, request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code]))))
+            return redirect("http://payment.lucongo.com/pay?currency={}&amount={}&transaction_id={}&notify_url={}".format(config.currency if config and config.currency else "CDF", transaction.montant, transaction.code, request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code]))))
         else:
             client = Cinetpay(apikey,site_id)
             data = { 
