@@ -236,7 +236,7 @@
                                                     <small class="text-white italic"> <i> <i class="fa fa-info-circle" aria-hidden="true"></i> Montant que tu peux rétirer</i></small> 
                                                     <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                     {% if not profil.nom or not profil.prenom %}
-                                                    <p class="text-warning">Tu dois compléter correctement ton profil avant d'effectuer tes retraits. <a href="{% url 'player:player_profil' %}"><u>Clique ici pour remplir ton profil !<u></a></p>
+                                                    <p class="text-warning">Tu dois compléter correctement ton profil avant d'effectuer tes retraits. <a href="{% url 'player:player_profil' %}"><u>Clique ici pour remplir ton profil !</u></a></p>
                                                     {% endif %}
                                                 </div>
                                             </div>
