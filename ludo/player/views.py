@@ -478,13 +478,14 @@ def retrait(request, pays, canal, contact, montant, email):
 
                 response_send = requests.post(url_send, data=payload_send, headers=headers_send)
                 retour = response_send.json()
+                dd(retour)
                 # dd(data_send)
                 # (data_send)
 
                 if "data" in retour and (retour['data']['status'] == "PENDING" or retour['data']['status'] == "SUCCESS"  or retour['data']['status'] != "FAILED"):
                     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
                 else:
-                    messages.error(request, str(data_send))
+                    messages.error(request, str(retour))
                     transaction.etat_suppression = True
                     transaction.save()
             """
