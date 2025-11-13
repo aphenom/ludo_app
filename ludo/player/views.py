@@ -253,6 +253,8 @@ def rechargement_callback(request, code):
 
     config = CurrentConfig()
 
+    siege_social = ContextConfig(request)['siege_social']
+
     try:
         # Récupérer les données de l'utilisateur à partir du modèle SocialAccount
         transaction = Transaction.objects.get(code=code)
@@ -274,8 +276,6 @@ def rechargement_callback(request, code):
 
             apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
             site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
-
-            siege_social = ContextConfig(request)['siege_social']
 
             if siege_social == "RDC":
                 
