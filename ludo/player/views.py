@@ -278,9 +278,9 @@ def rechargement_callback(request, code):
         'Authorization': 'Basic {}'.format(encoded_auth)
         }
 
-        response = requests.request("POST", url+"token", headers=headers, data=payload)
+        response = requests.request("POST", url+"v1/token", headers=headers, data=payload)
 
-        dd(url+"token")
+        dd(response.text)
 
         #### check payment
 
