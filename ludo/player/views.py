@@ -311,7 +311,7 @@ def rechargement_callback(request, code):
                     if transaction.etat_validation == False:
                         transaction.contact_transaction = retour['data']['phone_number'] 
                         transaction.operateur = retour['data']['operator'] if 'operator' in retour['data'] else None
-                        transaction.data_api = retour["data"]
+                        # transaction.data_api = retour["data"]
                         #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
                         transaction.etat_suppression = False
 
@@ -342,7 +342,7 @@ def rechargement_callback(request, code):
                 if retour and retour["code"] == '00' and transaction.etat_validation is False:
                     transaction.etat_validation = True
                     transaction.etat_suppression = False
-                    transaction.data_api = retour["data"]
+                    # transaction.data_api = retour["data"]
 
                     notification = HistoriqueNotification(
                         profil=transaction.profil,
