@@ -405,7 +405,7 @@
                                                     <p>{{ transaction.type }}</p>
                                                 </td>
                                                 <td>
-                                                    <p>{{ transaction.description }} <small>({{ transaction.code }} {% if transaction.type != "Dépôt" and transaction.type != "Depot" %}/ {{ transaction.contact_transaction|default:"Système" }}{% endif %})</small></p>
+                                                    <p>{{ transaction.description }} <small>({{ transaction.code }}{% if transaction.type != "Dépôt" and transaction.type != "Depot" %} / {{ transaction.contact_transaction|default:"Système" }}{% endif %})</small></p>
                                                 </td>
                                                 <td data-order="{{ transaction.montant }}">
                                                     <p {% if transaction.montant > 0 %} class="text-success fw-bold" {% else %} class="text-danger fw-bold" {% endif %}>{{ transaction.montant|floatformat:-2|intcomma }}</p>
