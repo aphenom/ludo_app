@@ -289,7 +289,7 @@ def rechargement_callback(request, code):
         }
 
 
-        response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+        response = requests.request("GET", url+"v1/status?order_id="+transaction.code, headers=headers, data=payload)
         
         dd(response.text)
 
