@@ -263,12 +263,12 @@ class Transaction(models.Model):
     mise = models.DecimalField('montant mise', max_digits=10, decimal_places=2, null=True, blank=True)
     gain = models.DecimalField('montant gain', max_digits=10, decimal_places=2, null=True, blank=True)
 
-    description = models.CharField('Observation', max_length=225, null=True, blank=True)
+    description = models.CharField('Observation', max_length=255, null=True, blank=True)
     
-    contact_transaction = models.CharField('contact transaction', max_length=225, null=True, blank=True)
-    operateur = models.CharField('opérateur', max_length=225, null=True, blank=True)
-    data_api = models.CharField('data API', max_length=225, null=True, blank=True)
-    type_api = models.CharField('type API', max_length=225, null=True, blank=True)
+    contact_transaction = models.CharField('contact transaction', max_length=50, null=True, blank=True)
+    operateur = models.CharField('opérateur', max_length=50, null=True, blank=True)
+    data_api = models.CharField('data API', max_length=500, null=True, blank=True)
+    type_api = models.CharField('type API', max_length=50, null=True, blank=True)
 
     date_creation = models.DateTimeField('date création', auto_now_add=True)
     date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
