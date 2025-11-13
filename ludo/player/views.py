@@ -22,6 +22,7 @@ from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
 import base64
+from django.db import transaction as transaction_db
 
 # page tableau de bord de l'utilisateur
 @login_required
@@ -169,69 +170,76 @@ def rechargement(request, montant):
         except Profil.DoesNotExist:
             raise Http404 # print("L'utilisateur n'a pas de compte social lié à Facebook")
             
-        transaction = Transaction()
-        transaction.config = config
-        transaction.depot = montant_depot
-        transaction.montant = montant_depot
-        transaction.frais_genere = DetermineFraisGenere(montant, CurrentTauxTransaction().taux if CurrentTauxTransaction() and CurrentTauxTransaction().taux else None)
-        transaction.taux_frais_genere = CurrentTauxTransaction()
-        # a transformer en False en production
-        transaction.etat_validation = False # a transformer en False en production
-        transaction.etat_suppression = True # (sera changé au bout du process) a transformer en True en production
-        transaction.description = "Rechargement du compte"
-        transaction.type = TypeTransaction.Depot
-        transaction.profil = profil
-        transaction.save()
+        try:
+            with transaction_db.atomic():    
+                transaction = Transaction()
+                transaction.config = config
+                transaction.depot = montant_depot
+                transaction.montant = montant_depot
+                transaction.frais_genere = DetermineFraisGenere(montant, CurrentTauxTransaction().taux if CurrentTauxTransaction() and CurrentTauxTransaction().taux else None)
+                transaction.taux_frais_genere = CurrentTauxTransaction()
+                # a transformer en False en production
+                transaction.etat_validation = False # a transformer en False en production
+                transaction.etat_suppression = True # (sera changé au bout du process) a transformer en True en production
+                transaction.description = "Rechargement du compte"
+                transaction.type = TypeTransaction.Depot
+                transaction.profil = profil
+                transaction.save()
 
-        apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186" #25145057167bf3030b28461.80589286
-        site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786" #105888771
-        
-        siege_social = ContextConfig(request)['siege_social']
+                apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186" #25145057167bf3030b28461.80589286
+                site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786" #105888771
+                
+                siege_social = ContextConfig(request)['siege_social']
 
-        if siege_social == "RDC":
+                if siege_social == "RDC":
 
-            transaction.type_api = "Afribapay"
-            transaction.save()
-            
-            ### init and generate token in order to access to afribapay gateway subdomain
+                    transaction.type_api = "Afribapay"
+                    transaction.save()
+                    
+                    ### init and generate token in order to access to afribapay gateway subdomain
 
-            auth_string = f"{site_id}:{apikey}"
-            encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+                    auth_string = f"{site_id}:{apikey}"
+                    encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
 
-            url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
+                    url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
 
-            payload = ""
-            headers = {
-            'Content-Type': 'application/json',
-            'Authorization': 'Basic {}'.format(encoded_auth)
-            }
+                    payload = ""
+                    headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Basic {}'.format(encoded_auth)
+                    }
 
-            response = requests.request("POST", url+"token", headers=headers, data=payload)
+                    # response = requests.request("POST", url+"token", headers=headers, data=payload)
 
-            return redirect("https://payment.lucongo.com/pay/payment-button/payment-button.php?currency={}&amount={}&transaction_id={}&notify_url={}".format(config.currency if config and config.currency else "CDF", transaction.montant, transaction.code, request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code]))))
-        else:
-            
-            transaction.type_api = "Cinetpay"
-            transaction.save()
-        
-            client = Cinetpay(apikey,site_id)
-            data = { 
-                'amount' : transaction.montant, #transaction.montant
-                'currency' : "XOF",            
-                'transaction_id' : transaction.code,  
-                'description' : transaction.description,  
-                'return_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])),
-                'notify_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])), 
-                'customer_name' : profil.nom,                              
-                'customer_surname' : profil.prenom,       
-            }  
+                    return redirect("https://payment.lucongo.com/pay/payment-button/payment-button.php?currency={}&amount={}&transaction_id={}&notify_url={}".format(config.currency if config and config.currency else "CDF", transaction.montant, transaction.code, request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code]))))
+                else:
+                    
+                    transaction.type_api = "Cinetpay"
+                    transaction.save()
+                
+                    client = Cinetpay(apikey,site_id)
+                    data = { 
+                        'amount' : transaction.montant, #transaction.montant
+                        'currency' : "XOF",            
+                        'transaction_id' : transaction.code,  
+                        'description' : transaction.description,  
+                        'return_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])),
+                        'notify_url' : request.build_absolute_uri(reverse('player:player_rechargement_callback',args=[transaction.code])), 
+                        'customer_name' : profil.nom,                              
+                        'customer_surname' : profil.prenom,       
+                    }  
 
-            retour = client.PaymentInitialization(data)
-            # dd(retour) # type: ignore
-            if retour and (retour["code"] == '201' or retour["code"] == '00'):
-                response = retour["data"]["payment_url"]
-            # print(retour)
-            # return JsonResponse(retour) 
+                    retour = client.PaymentInitialization(data)
+                    # dd(retour) # type: ignore
+                    if retour and (retour["code"] == '201' or retour["code"] == '00'):
+                        response = retour["data"]["payment_url"]
+                    # print(retour)
+                    # return JsonResponse(retour) 
+        except Exception as e:
+            # Gérer l'erreur de transaction
+            print(f"Erreur de transction : {e}")
+            messages.error(request, f"Erreur de transction : {e}")
+
     return HttpResponseRedirect(response)
 
 
@@ -257,95 +265,103 @@ def rechargement_callback(request, code):
         transaction.operateur = str(request.POST.get('payment_method',"")) 
         #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
         transaction.etat_suppression = False
-
-    apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
-    site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
-
-    siege_social = ContextConfig(request)['siege_social']
-
-    if siege_social == "RDC":
-        
-        #### init and generate token
-
-        auth_string = f"{site_id}:{apikey}"
-        encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
-
-        url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
-
-        payload = ""
-        headers = {
-        'Content-Type': 'application/json',
-        'Authorization': 'Basic {}'.format(encoded_auth)
-        }
-
-        response = requests.request("POST", url+"v1/token", headers=headers, data=payload)
-
-        #### check payment
-
-        payload={}
-        headers = {
-        'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
-        'Content-Type': 'application/json'
-        }
-
-
-        response = requests.request("GET", url+"v1/status?order_id="+transaction.code, headers=headers, data=payload)
-        
-        dd(response.text)
-
-        retour = json.loads(response.text)
-        
-        if 'data' in retour:
-            if transaction.etat_validation == False:
-                transaction.contact_transaction = retour['data']['phone_number'] 
-                transaction.operateur = retour['data']['operator']
-                #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
-                transaction.etat_suppression = False
-
-            if retour['data']['status'] == "SUCCESS":
-                transaction.etat_validation = True
-                transaction.etat_suppression = False
-
-                notification = HistoriqueNotification(
-                    profil=transaction.profil,
-                    objet = transaction.description,
-                    message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
-                    type_reference = TypeReferenceNotification.Transaction,
-                    id_reference = transaction.pk
-                )
-                notification.save()
-            if retour['data']['status'] == "FAILED":
-                transaction.etat_validation = False
-                transaction.etat_suppression = True
     
-    else:
-
-        client = Cinetpay(apikey,site_id)
-        #transaction_id = "XXXXXX"
-
-        retour = client.TransactionVerfication_trx(code)
-        
-        #succes
-        if retour and retour["code"] == '00' and transaction.etat_validation is False:
-            transaction.etat_validation = True
-            transaction.etat_suppression = False
-
-            notification = HistoriqueNotification(
-                profil=transaction.profil,
-                objet = transaction.description,
-                message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "FCFA"),
-                type_reference = TypeReferenceNotification.Transaction,
-                id_reference = transaction.pk
-            )
-            notification.save()
-        
-        #echec
-        if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
-            transaction.etat_validation = False
-            transaction.etat_suppression = True
     
-    transaction.save()
+    try:
+        with transaction_db.atomic():  
 
+            apikey = config.transaction_api_key if config and config.transaction_api_key else "1121307539667c1e026ec794.68685186"
+            site_id = config.transaction_api_id if config and config.transaction_api_id else "5874786"
+
+            siege_social = ContextConfig(request)['siege_social']
+
+            if siege_social == "RDC":
+                
+                #### init and generate token
+
+                auth_string = f"{site_id}:{apikey}"
+                encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+
+                url = config.transaction_api_url if config and config.transaction_api_url else "https://api-sandbox.afribapay.com/v1/"
+
+                payload = ""
+                headers = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Basic {}'.format(encoded_auth)
+                }
+
+                response = requests.request("POST", url+"token", headers=headers, data=payload)
+
+                #### check payment
+
+                payload={}
+                headers = {
+                'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+                'Content-Type': 'application/json'
+                }
+
+
+                response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+                
+                # dd(response.text)
+
+                retour = json.loads(response.text)
+                
+                if 'data' in retour:
+                    if transaction.etat_validation == False:
+                        transaction.contact_transaction = retour['data']['phone_number'] 
+                        transaction.operateur = retour['data']['operator'] if 'operator' in retour['data'] else None
+                        #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
+                        transaction.etat_suppression = False
+
+                    if retour['data']['status'] == "SUCCESS":
+                        transaction.etat_validation = True
+                        transaction.etat_suppression = False
+
+                        notification = HistoriqueNotification(
+                            profil=transaction.profil,
+                            objet = transaction.description,
+                            message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
+                            type_reference = TypeReferenceNotification.Transaction,
+                            id_reference = transaction.pk
+                        )
+                        notification.save()
+                    if retour['data']['status'] == "FAILED":
+                        transaction.etat_validation = False
+                        transaction.etat_suppression = True
+            
+            else:
+
+                client = Cinetpay(apikey,site_id)
+                #transaction_id = "XXXXXX"
+
+                retour = client.TransactionVerfication_trx(code)
+                
+                #succes
+                if retour and retour["code"] == '00' and transaction.etat_validation is False:
+                    transaction.etat_validation = True
+                    transaction.etat_suppression = False
+
+                    notification = HistoriqueNotification(
+                        profil=transaction.profil,
+                        objet = transaction.description,
+                        message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "FCFA"),
+                        type_reference = TypeReferenceNotification.Transaction,
+                        id_reference = transaction.pk
+                    )
+                    notification.save()
+                
+                #echec
+                if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
+                    transaction.etat_validation = False
+                    transaction.etat_suppression = True
+            
+            transaction.save()
+
+    except Exception as e:
+        # Gérer l'erreur de transaction
+        print(f"Erreur de transction : {e}")
+        messages.error(request, f"Erreur de transction : {e}")
     # print(retour)
     # JsonResponse(retour) 
     return HttpResponseRedirect(response)
