@@ -290,22 +290,22 @@ def rechargement_callback(request, code):
                 'Authorization': 'Basic {}'.format(encoded_auth)
                 }
 
-                response = requests.request("POST", url+"token", headers=headers, data=payload)
+                retour_token = requests.request("POST", url+"token", headers=headers, data=payload)
 
                 #### check payment
 
                 payload={}
                 headers = {
-                'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+                'Authorization': 'Bearer {}'.format(json.loads(retour_token.text)['data']['access_token']),
                 'Content-Type': 'application/json'
                 }
 
 
-                response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+                retour_data = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
                 
                 # dd(response.text)
 
-                retour = json.loads(response.text)
+                retour = json.loads(retour_data.text)
                 
                 if 'data' in retour:
                     if transaction.etat_validation == False:
