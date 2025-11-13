@@ -280,8 +280,6 @@ def rechargement_callback(request, code):
 
         response = requests.request("POST", url+"v1/token", headers=headers, data=payload)
 
-        dd(response.text)
-
         #### check payment
 
         payload={}
@@ -292,6 +290,8 @@ def rechargement_callback(request, code):
 
 
         response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+        
+        dd(response.text)
 
         retour = json.loads(response.text)
         
