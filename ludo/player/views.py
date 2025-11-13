@@ -315,18 +315,19 @@ def rechargement_callback(request, code):
                         #transaction.description = str(request.POST.get('cpm_error_message',transaction.description)) 
                         transaction.etat_suppression = False
 
-                    if retour['data']['status'] == "SUCCESS":
-                        transaction.etat_validation = True
-                        transaction.etat_suppression = False
+                        if retour['data']['status'] == "SUCCESS":
+                            transaction.etat_validation = True
+                            transaction.etat_suppression = False
 
-                        notification = HistoriqueNotification(
-                            profil=transaction.profil,
-                            objet = transaction.description,
-                            message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
-                            type_reference = TypeReferenceNotification.Transaction,
-                            id_reference = transaction.pk
-                        )
-                        notification.save()
+                            notification = HistoriqueNotification(
+                                profil=transaction.profil,
+                                objet = transaction.description,
+                                message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
+                                type_reference = TypeReferenceNotification.Transaction,
+                                id_reference = transaction.pk
+                            )
+                            notification.save()
+                            
                     if retour['data']['status'] == "FAILED":
                         transaction.etat_validation = False
                         transaction.etat_suppression = True
