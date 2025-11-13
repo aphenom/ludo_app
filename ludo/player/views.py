@@ -280,6 +280,8 @@ def rechargement_callback(request, code):
 
         response = requests.request("POST", url+"token", headers=headers, data=payload)
 
+        dd(response)
+
         #### check payment
 
         payload={}
