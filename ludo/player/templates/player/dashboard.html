@@ -506,7 +506,7 @@
                     $("#retrait-button").hide();
                 } else {
 
-                    let check = multipleInferieur(valeur_input_retrait, minimum_depot);
+                    let check = multipleInferieur(valeur_input_retrait, minimum_retrait);
                     if(valeur_input_retrait != check){
                         if(e.currentTarget.id == "retrait-input" && e.handleObj.type == "change"){
                             $("#retrait-input").val(check);
