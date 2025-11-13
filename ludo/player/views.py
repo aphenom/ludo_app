@@ -470,7 +470,7 @@ def retrait(request, pays, canal, contact, montant, email):
                 url_send = url+"pay/payout" #url.replace("api", "api-payout")+"pay/payout"
                 
                 headers_send = {
-                'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+                'Authorization': 'Bearer {}'.format(token),
                 'Content-Type': 'application/json'
                 }
 
