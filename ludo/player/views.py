@@ -249,6 +249,8 @@ def rechargement_callback(request, code):
     
     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
 
+    user = request.user
+
     config = CurrentConfig()
 
     try:
@@ -327,7 +329,7 @@ def rechargement_callback(request, code):
                                 id_reference = transaction.pk
                             )
                             notification.save()
-                            
+
                     if retour['data']['status'] == "FAILED":
                         transaction.etat_validation = False
                         transaction.etat_suppression = True
@@ -367,7 +369,10 @@ def rechargement_callback(request, code):
         messages.error(request, f"Erreur de transction : {e}")
     # print(retour)
     # JsonResponse(retour) 
-    return HttpResponseRedirect(response)
+    if user.is_authenticated:
+        return HttpResponseRedirect(response)
+    else:
+        return HttpResponse("Traitement terminé !", status=200)
 
 
 # initier retrait du compte
