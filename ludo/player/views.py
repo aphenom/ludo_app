@@ -590,6 +590,8 @@ def retrait(request, pays, canal, contact, montant, email):
 # callback retrait du compte
 @csrf_exempt        
 def retrait_callback(request, code):
+
+    user = request.user
     
     response = reverse('player:player_dashboard')+"?tab=transaction-tab"
 
@@ -755,5 +757,8 @@ def retrait_callback(request, code):
 
     # print(retour)
     # JsonResponse(retour) 
-    return HttpResponseRedirect(response)
+    if user.is_authenticated:
+        return HttpResponseRedirect(response)
+    else:
+        return HttpResponse("Traitement terminé !", status=200)
 
