@@ -7,7 +7,7 @@ from django_dump_die.middleware import dd
 from core.models import CronLog
 from ludo.my_enum import TypeTransaction
 from player.models import Transaction
-from ludo.utils import send_state_mail, CurrentConfig
+from ludo.utils import send_state_mail, CurrentConfig, ContextConfig
 import json
 import requests
 from django.urls import reverse
@@ -30,65 +30,70 @@ def cron_transfert_cinetpay(request):
     
     data_send = None
 
-# connectons nous au service pour avoir le token
-    url_login = "https://client.cinetpay.com/v1/auth/login"
-    headers_login = {
-        "accept": "text/plain",
-        'Content-Type': 'application/x-www-form-urlencoded',
-    }
-    payload_login = {
-        "apikey": apikey,
-        "password": apipassword,
-    }
-    response_login = requests.post(url_login, data=payload_login, headers=headers_login)
-    data_login = response_login.json()
-    token = data_login["data"]["token"]
+    siege_social = ContextConfig(request)['siege_social']
 
-    #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
-    if token :    
-        payload_send = []
-
-        url_send = f"https://client.cinetpay.com/v1/transfer/money/send/contact?token={token}"
-        
-        headers_send = {
+    if siege_social == "RDC":
+        pass
+    else:
+        # connectons nous au service pour avoir le token
+        url_login = "https://client.cinetpay.com/v1/auth/login"
+        headers_login = {
             "accept": "text/plain",
             'Content-Type': 'application/x-www-form-urlencoded',
         }
+        payload_login = {
+            "apikey": apikey,
+            "password": apipassword,
+        }
+        response_login = requests.post(url_login, data=payload_login, headers=headers_login)
+        data_login = response_login.json()
+        token = data_login["data"]["token"]
 
-        row = 0
+        #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
+        if token :    
+            payload_send = []
 
-        for transaction in transactions_en_cours:
-            if transaction.data_api and transaction.data_api != "":
-                data_api = json.loads(transaction.data_api) 
-                if not "treatment_status" in data_api:
-                    row = row + 1
-                    transaction.code = modifier_chaine_code_retry(transaction.code)
-                    transaction.save()
-                    payload_send.append({
-                                    "prefix": data_api["prefix"],
-                                    "phone": data_api["phone"],
-                                    "amount": int(transaction.retrait),
-                                    "client_transaction_id": transaction.code,
-                                    "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
-                                    "payment_method": data_api["canal"] if data_api["canal"]  != "telecom" else "",
-                                })
-    
-        # dd(payload_send)
+            url_send = f"https://client.cinetpay.com/v1/transfer/money/send/contact?token={token}"
+            
+            headers_send = {
+                "accept": "text/plain",
+                'Content-Type': 'application/x-www-form-urlencoded',
+            }
+
+            row = 0
+
+            for transaction in transactions_en_cours:
+                if transaction.data_api and transaction.data_api != "":
+                    data_api = json.loads(transaction.data_api) 
+                    if not "treatment_status" in data_api:
+                        row = row + 1
+                        transaction.code = modifier_chaine_code_retry(transaction.code)
+                        transaction.save()
+                        payload_send.append({
+                                        "prefix": data_api["prefix"],
+                                        "phone": data_api["phone"],
+                                        "amount": int(transaction.retrait),
+                                        "client_transaction_id": transaction.code,
+                                        "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
+                                        "payment_method": data_api["canal"] if data_api["canal"]  != "telecom" else "",
+                                    })
         
-        response_send = requests.post(url_send, data={"data":json.dumps(payload_send)}, headers=headers_send)
-        data_send = response_send.json()
-        # data = veos.import_quittance()
+            # dd(payload_send)
+            
+            response_send = requests.post(url_send, data={"data":json.dumps(payload_send)}, headers=headers_send)
+            data_send = response_send.json()
+            # data = veos.import_quittance()
 
 
-        if data_send["code"] == 0:
-            send_state_mail("amosk.consulting@gmail.com", "Reussite - Lancement des transferts via cinetpay", "1", "Data : "+ str(row) + "\n \r" +  str(data_send))
-            CronLog.objects.create(action="Transfert Cinetpay", table="player_transaction", description="Reussite - Lancement des transferts via cinetpay", row=row).save()
-        elif data_send["code"] == 602:
-            send_state_mail("amosk.consulting@gmail.com", "Solde insuffisant - Lancement des transferts via cinetpay", "0", "Data : "+ str(row) + "\n \r" +  str(data_send))
+            if data_send["code"] == 0:
+                send_state_mail("amosk.consulting@gmail.com", "Reussite - Lancement des transferts via cinetpay", "1", "Data : "+ str(row) + "\n \r" +  str(data_send))
+                CronLog.objects.create(action="Transfert Cinetpay", table="player_transaction", description="Reussite - Lancement des transferts via cinetpay", row=row).save()
+            elif data_send["code"] == 602:
+                send_state_mail("amosk.consulting@gmail.com", "Solde insuffisant - Lancement des transferts via cinetpay", "0", "Data : "+ str(row) + "\n \r" +  str(data_send))
+            else:
+                send_state_mail("amosk.consulting@gmail.com", "Echec - Lancement des transferts via cinetpay", "0", "Data : "+ str(row) + "\n \r" +  str(data_send))
         else:
-            send_state_mail("amosk.consulting@gmail.com", "Echec - Lancement des transferts via cinetpay", "0", "Data : "+ str(row) + "\n \r" +  str(data_send))
-    else:
-        send_state_mail("amosk.consulting@gmail.com", "Echec token - Lancement des transferts via cinetpay", "0", "Data : "+ str(row))
+            send_state_mail("amosk.consulting@gmail.com", "Echec token - Lancement des transferts via cinetpay", "0", "Data : "+ str(row))
 
 
     return JsonResponse(data_send, safe=False)
