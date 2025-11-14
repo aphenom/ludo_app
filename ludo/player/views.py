@@ -611,136 +611,139 @@ def retrait_callback(request, code):
 
     if siege_social == "RDC":
         
-        #try
-        #### init and generate token
-
-        auth_string = f"{site_id}:{apikey}"
-        encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
-
-        url = config.transaction_api_url if config and config.transaction_api_url else "https://api-ci4.afribapay.com/"
-
-        payload = ""
-        headers = {
-        'Content-Type': 'application/json',
-        'Authorization': 'Basic {}'.format(encoded_auth)
-        }
-
-        response = requests.request("POST", url+"token", headers=headers, data=payload)
-
-        #### check payment
-
-        payload={}
-        headers = {
-        'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
-        'Content-Type': 'application/json'
-        }
-
-
-        response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
-
-        retour = json.loads(response.text)
-
-        dd(retour)
-        
-        if 'data' in retour:
-
-            transaction.operateur = retour['data']['operator'] if 'operator' in retour['data'] else transaction.operateur
-            data_api = json.loads(transaction.data_api)
-            data_api["treatment_status"] = retour['data']['status'] 
-            transaction.data_api = json.dumps(data_api)
-            if retour['data']['status'] == "SUCCESS":
-                transaction.etat_validation = True
-                transaction.etat_suppression = False
-                notification = HistoriqueNotification(
-                    profil=transaction.profil,
-                    objet = transaction.description,
-                    message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CDF"),
-                    type_reference = TypeReferenceNotification.Transaction,
-                    id_reference = transaction.pk
-                )
-                notification.save()
-            if retour['data']['status'] == "FAILED":
-                transaction.etat_validation = False
-                transaction.etat_suppression = True
-                transaction.description = data_check["data"][0]["comment"]
-                notification = HistoriqueNotification(
-                    profil=transaction.profil,
-                    objet = transaction.description,
-                    message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CFD"),
-                    type_reference = TypeReferenceNotification.Transaction,
-                    id_reference = transaction.pk
-                )
-                notification.save()
-            transaction.save()
-
-        """
-        except Exception as e:
-            # Gérer les exceptions liées aux vérifications
-            messages.error(request, str(e))  # Afficher le message d'erreur correspondant
-            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
-            #return redirect('error_page')  # Rediriger vers une page d'erreur
-            # dd(payload)
-        """
-   
-    else:
-
         try:
-            # connectons nous au service pour avoir le token
-            url_login = "https://client.cinetpay.com/v1/auth/login"
-            headers_login = {
-                "accept": "text/plain",
-                'Content-Type': 'application/x-www-form-urlencoded',
-            }
-            payload_login = {
-                "apikey": apikey,
-                "password": apipassword,
-            }
-            response_login = requests.post(url_login, data=payload_login, headers=headers_login)
-            data_login = response_login.json()
-            token = data_login["data"]["token"]
 
-            # verifions le transfert d'argent
-            if token :
-                url_check = f"https://client.cinetpay.com/v1/transfer/check/money?token={token}&client_transaction_id={code}"
-                headers_check = {
-                    "accept": "text/plain",
-                    'Content-Type': 'application/x-www-form-urlencoded',
+            with transaction_db.atomic():    
+                #### init and generate token
+
+                auth_string = f"{site_id}:{apikey}"
+                encoded_auth = base64.b64encode(auth_string.encode('utf-8')).decode('utf-8')
+
+                url = config.transaction_api_url if config and config.transaction_api_url else "https://api-ci4.afribapay.com/"
+
+                payload = ""
+                headers = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Basic {}'.format(encoded_auth)
                 }
-                response_check = requests.get(url_check, headers=headers_check)
-                data_check = response_check.json()
-                # print(data_check)
-                # dd(data_check)
 
-                #transferons l'argent au contact créé
-                if data_check["code"] == 0:
-                    transaction.operateur = data_check["data"][0]["operator"]
+                response = requests.request("POST", url+"token", headers=headers, data=payload)
+
+                #### check payment
+
+                payload={}
+                headers = {
+                'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+                'Content-Type': 'application/json'
+                }
+
+
+                response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+
+                retour = json.loads(response.text)
+
+                # dd(retour)
+                
+                if 'data' in retour:
+
+                    transaction.operateur = retour['data']['operator'] if 'operator' in retour['data'] else transaction.operateur
                     data_api = json.loads(transaction.data_api)
-                    data_api["treatment_status"] = data_check["data"][0]["treatment_status"]
+                    data_api["treatment_status"] = retour['data']['status'] 
                     transaction.data_api = json.dumps(data_api)
-                    if data_check["data"][0]["treatment_status"] == "VAL":
+                    if retour['data']['status'] == "SUCCESS":
                         transaction.etat_validation = True
                         transaction.etat_suppression = False
                         notification = HistoriqueNotification(
                             profil=transaction.profil,
                             objet = transaction.description,
-                            message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
+                            message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CDF"),
                             type_reference = TypeReferenceNotification.Transaction,
                             id_reference = transaction.pk
                         )
                         notification.save()
-                    if data_check["data"][0]["treatment_status"] == "REJ":
+                    if retour['data']['status'] == "FAILED":
                         transaction.etat_validation = False
                         transaction.etat_suppression = True
                         transaction.description = data_check["data"][0]["comment"]
                         notification = HistoriqueNotification(
                             profil=transaction.profil,
                             objet = transaction.description,
-                            message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
+                            message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CFD"),
                             type_reference = TypeReferenceNotification.Transaction,
                             id_reference = transaction.pk
                         )
                         notification.save()
                     transaction.save()
+
+                
+        except Exception as e:
+            # Gérer les exceptions liées aux vérifications
+            messages.error(request, str(e))  # Afficher le message d'erreur correspondant
+            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
+            #return redirect('error_page')  # Rediriger vers une page d'erreur
+            # dd(payload)
+        
+   
+    else:
+
+        try:
+            with transaction_db.atomic():  
+                # connectons nous au service pour avoir le token
+                url_login = "https://client.cinetpay.com/v1/auth/login"
+                headers_login = {
+                    "accept": "text/plain",
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                }
+                payload_login = {
+                    "apikey": apikey,
+                    "password": apipassword,
+                }
+                response_login = requests.post(url_login, data=payload_login, headers=headers_login)
+                data_login = response_login.json()
+                token = data_login["data"]["token"]
+
+                # verifions le transfert d'argent
+                if token :
+                    url_check = f"https://client.cinetpay.com/v1/transfer/check/money?token={token}&client_transaction_id={code}"
+                    headers_check = {
+                        "accept": "text/plain",
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                    response_check = requests.get(url_check, headers=headers_check)
+                    data_check = response_check.json()
+                    # print(data_check)
+                    # dd(data_check)
+
+                    #transferons l'argent au contact créé
+                    if data_check["code"] == 0:
+                        transaction.operateur = data_check["data"][0]["operator"]
+                        data_api = json.loads(transaction.data_api)
+                        data_api["treatment_status"] = data_check["data"][0]["treatment_status"]
+                        transaction.data_api = json.dumps(data_api)
+                        if data_check["data"][0]["treatment_status"] == "VAL":
+                            transaction.etat_validation = True
+                            transaction.etat_suppression = False
+                            notification = HistoriqueNotification(
+                                profil=transaction.profil,
+                                objet = transaction.description,
+                                message = "Ton rétrait de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
+                                type_reference = TypeReferenceNotification.Transaction,
+                                id_reference = transaction.pk
+                            )
+                            notification.save()
+                        if data_check["data"][0]["treatment_status"] == "REJ":
+                            transaction.etat_validation = False
+                            transaction.etat_suppression = True
+                            transaction.description = data_check["data"][0]["comment"]
+                            notification = HistoriqueNotification(
+                                profil=transaction.profil,
+                                objet = transaction.description,
+                                message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "FCFA"),
+                                type_reference = TypeReferenceNotification.Transaction,
+                                id_reference = transaction.pk
+                            )
+                            notification.save()
+                        transaction.save()
 
         except Exception as e:
             # Gérer les exceptions liées aux vérifications
