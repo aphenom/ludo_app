@@ -629,20 +629,20 @@ def retrait_callback(request, code):
                 'Authorization': 'Basic {}'.format(encoded_auth)
                 }
 
-                response = requests.request("POST", url+"token", headers=headers, data=payload)
+                response_token = requests.request("POST", url+"token", headers=headers, data=payload)
 
                 #### check payment
 
                 payload={}
                 headers = {
-                'Authorization': 'Bearer {}'.format(json.loads(response.text)['data']['access_token']),
+                'Authorization': 'Bearer {}'.format(json.loads(response_token.text)['data']['access_token']),
                 'Content-Type': 'application/json'
                 }
 
 
-                response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
+                response_retrait = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
 
-                retour = json.loads(response.text)
+                retour = json.loads(response_retrait.text)
 
                 # dd(retour)
                 
@@ -677,6 +677,19 @@ def retrait_callback(request, code):
                         notification.save()
                     transaction.save()
 
+                elif 'error' in retour:
+                    transaction.etat_validation = False
+                    transaction.etat_suppression = True
+                    transaction.description = data_check["error"]["message"]
+                    notification = HistoriqueNotification(
+                        profil=transaction.profil,
+                        objet = transaction.description,
+                        message = "Ton rétrait de {} {} a été rejetée !".format(intcomma(floatformat(transaction.retrait,-2)), config.currency if config and config.currency else "CFD"),
+                        type_reference = TypeReferenceNotification.Transaction,
+                        id_reference = transaction.pk
+                    )
+                    notification.save()
+                    transaction.save()
                 
         except Exception as e:
             # Gérer les exceptions liées aux vérifications
