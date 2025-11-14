@@ -639,10 +639,12 @@ def retrait_callback(request, code):
         response = requests.request("GET", url+"status?order_id="+transaction.code, headers=headers, data=payload)
 
         retour = json.loads(response.text)
+
+        dd(retour)
         
         if 'data' in retour:
 
-            transaction.operateur = retour['data']['operator']
+            transaction.operateur = retour['data']['operator'] if 'operator' in retour['data'] else transaction.operateur
             data_api = json.loads(transaction.data_api)
             data_api["treatment_status"] = retour['data']['status'] 
             transaction.data_api = json.dumps(data_api)
