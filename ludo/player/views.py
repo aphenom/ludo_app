@@ -478,7 +478,7 @@ def retrait(request, pays, canal, contact, montant, email):
 
                 response_send = requests.post(url_send, data=payload_send, headers=headers_send)
                 retour = response_send.json()
-                dd(retour)
+                # dd(retour)
                 # dd(data_send)
                 # (data_send)
 
