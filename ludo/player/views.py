@@ -326,6 +326,7 @@ def rechargement_callback(request, code):
                         if retour['data']['status'] == "SUCCESS":
                             transaction.etat_validation = True
                             transaction.etat_suppression = False
+                            transaction.save()
 
                             notification = HistoriqueNotification(
                                 profil=transaction.profil,
@@ -356,6 +357,7 @@ def rechargement_callback(request, code):
                     transaction.etat_validation = True
                     transaction.etat_suppression = False
                     # transaction.data_api = retour["data"]
+                    # transaction.save()
 
                     notification = HistoriqueNotification(
                         profil=transaction.profil,
