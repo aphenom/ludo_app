@@ -85,7 +85,7 @@ class Command(BaseCommand):
                 taux_commission.save()
                 self.stdout.write(f"Taux Commission {taux_commission} créé.")
             else:
-                self.stdout.write(f"Taux Commission {taux_commission} existe déjà.")
+                self.stdout.write(f"Taux Commission existe déjà.")
 
         for mise_data in mises:
             if not Mise.objects.filter(montant=mise_data['montant'], nombre_minimum=mise_data['nombre_minimum'], nombre_maximum=mise_data['nombre_maximum'], visibilite=mise_data['visibilite']).exists():
@@ -99,6 +99,6 @@ class Command(BaseCommand):
                 mise.save()
                 self.stdout.write(f"Mise {mise} créée.")
             else:
-                self.stdout.write(f"Mise {mise} existe déjà.")
+                self.stdout.write(f"Mise {mise_data['montant']} {mise_data['nombre_minimum']} {mise_data['nombre_maximum']} {mise_data['visibilite']} existe déjà.")
 
         self.stdout.write(self.style.SUCCESS("Seeding Ludo.Config terminé avec succès."))
