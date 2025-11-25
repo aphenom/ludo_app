@@ -1,4 +1,5 @@
 import json
+import traceback
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.conf import settings
@@ -23,6 +24,11 @@ from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
 import base64
 from django.db import transaction as transaction_db
+
+import logging
+
+# Create a logger for this file
+logger = logging.getLogger(CurrentConfig().app_name)
 
 # page tableau de bord de l'utilisateur
 @login_required
@@ -331,6 +337,8 @@ def rechargement_callback(request, code):
                             notification.save()
 
                             rechargement_first = bonus_rechargement_first(request, transaction.code, 4000, 'const')
+
+                            print(rechargement_first)
 
                     if retour['data']['status'] == "FAILED":
                         transaction.etat_validation = False
@@ -830,4 +838,5 @@ def bonus_rechargement_first(request, transaction_origine_code, valeur, type="co
         # Gérer l'erreur de transaction
         print(f"Erreur de transaction : {e}")
         messages.error(request, f"Erreur de transaction : {e}")
+        logger.error('Erreur de transaction : {} ---------- {}'.format(e, traceback.format_exc()))
         return (f"Erreur de transaction : {e}")
