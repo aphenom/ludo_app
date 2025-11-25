@@ -1,0 +1,159 @@
+{% extends "base_front.html" %}
+
+
+<!-- load static -->
+{% load static %}
+<!---->
+{% load socialaccount %}
+{% load humanize %}
+
+<!-- MainContent -->
+
+    {% block tournaments %}
+    <section class="tournaments">
+        <div class="overlay pt-120 pb-120">
+            <div class="container">
+
+                <div class="row justify-content-center">
+                    <!-- Début du contenu CGU - collez ceci dans <body> -->
+                    <main class="faq-container" role="main" aria-labelledby="faq-title" style="font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:32px auto;padding:24px;line-height:1.6;color:#222;">
+
+                        <header>
+                            <h1 id="faq-title" style="font-size:28px;margin-bottom:8px;">Foire Aux Questions (FAQ)</h1>
+                            <p style="margin:0 0 18px;color:#555;">Retrouve ici les réponses aux questions les plus fréquentes.</p>
+                        </header>
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">1. Qu’est-ce que {{ config.app_name|default:'Ludo-Round' }} ?</h2>
+                            <p>
+                                {{ config.app_name|default:'Ludo-Round' }} est une plateforme de jeu en ligne 
+                                où tu peux jouer au Ludo contre d’autres joueurs en 1 vs 1 ou en multi-joueurs, 
+                                avec un système de mises et de gains directement depuis la plateforme.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">2. Comment créer un compte ?</h2>
+                            <p>
+                                Il suffit de t'inscrire avec ton ton email ou ton compte facebook. 
+                                Remplis les informations demandées et ton compte est créé en quelques secondes.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">3. Comment jouer ?</h2>
+                            <p>
+                                Une fois connecté, choisis une partie (1 vs 1 ou multi-joueurs), lance les dés, 
+                                déplace tes pions et tente de gagner la partie pour remporter la mise.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">4. Est-ce que jouer est payant ?</h2>
+                            <p>
+                                Le jeu en lui-même est gratuit, mais les parties à mise nécessitent de déposer 
+                                de l’argent pour participer et tenter de gagner.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">5. Comment déposer de l’argent ?</h2>
+                            <p>
+                                Va dans la section “Dépôt” de ton espace “Portefeuille” dans ton compte, choisis le montant à déposer et sélectionne 
+                                ta méthode de paiement (Mobile Money ou autres prestataires selon ta zone).
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">6. Comment retirer mes gains ?</h2>
+                            <p>
+                                Va dans la section “Retrait”, indique ton numéro Mobile Money ou ton moyen de retrait, 
+                                et valide. Les retraits sont généralement traités sous 24 heures.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">7. Est-ce que mes informations sont sécurisées ?</h2>
+                            <p>
+                                Oui. La plateforme utilise les meilleures technologies de sécurité (HTTPS, cryptage, 
+                                vérification d'identité…) pour protéger tes données et tes transactions.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">8. À partir de quel âge puis-je jouer ?</h2>
+                            <p>
+                                Tu dois être majeur selon la législation de ton pays (18 ans dans la majorité des cas).
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">9. Que faire si j’ai un problème avec une partie ?</h2>
+                            <p>
+                                Contacte le support via <a href="mailto:{{ config.email|default:'contact@ludo-round.com' }}">{{ config.email|default:'contact@ludo-round.com' }}</a>.  
+                                L’équipe analyse ton problème et te répond rapidement.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">10. Pourquoi ma partie s'arrête automatiquement ?</h2>
+                            <p>
+                                Si un joueur dépasse le temps limite (60 secondes) sans jouer, le système joue 
+                                à sa place ou passe son tour pour garantir une partie fluide.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">11. Que faire si je perds ma connexion ?</h2>
+                            <p>
+                                Tu peux te reconnecter et rejoindre ta partie automatiquement si elle n’est pas terminée.  
+                                Si elle s’est déjà déroulée, le résultat reste valide.
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">12. Comment inviter mes amis ?</h2>
+
+                            <h3 style="font-size:17px;margin-top:10px;">Inviter pour jouer une partie (privée)</h3>
+                            <p>
+                                Pour jouer avec tes amis, crée une partie partie privée. 
+                                Ensuite, clique sur <strong>“Partager”</strong> pour envoyer directement le lien d’accès, 
+                                ou partage le <strong>code de la partie</strong> pour qu’ils te rejoignent en un clic.
+                            </p>
+
+                            <h3 style="font-size:17px;margin-top:16px;">Inviter quelqu’un à s’inscrire (parrainage)</h3>
+                            <p>
+                                Partage ton <strong>lien d'invitation personnel</strong> à ton invité (nouvel utilisateur).  
+                                Il pourra accéder à la plateforme et créer son compte automatiquement avec ton code intégré.
+                            </p>
+                            <p>
+                                Tu peux aussi communiquer directement ton <strong>code d’invitation</strong>.  
+                                Une fois inscrit, ton invité pourra saisir ce code dans la section 
+                                <strong>“Invité par”</strong> depuis son formulaire de modification de profil.
+                            </p>
+                        </section>
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">13. Puis-je jouer depuis un téléphone ?</h2>
+                            <p>
+                                Oui ! La plateforme fonctionne sur smartphone, tablette et ordinateur.  
+                                <!--Une version application peut aussi être disponible selon ta région.-->
+                            </p>
+                        </section>
+
+                        <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">14. Comment contacter le support ?</h2>
+                            <p>
+                                Tu peux nous joindre via :  
+                                <strong><a href="mailto:{{ config.email|default:'contact@ludo-round.com' }}">{{ config.email|default:'contact@ludo-round.com' }}</a></strong>  
+                                ou via le formulaire intégré dans ton compte.
+                            </p>
+                        </section>
+
+                    </main>
+
+                    <!-- Fin du contenu CGU -->
+                </div>
+
+            </div>
+        </div>
+    </section>
+    {% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base_front.html" %}
+
+
+<!-- load static -->
+{% load static %}
+<!---->
+{% load socialaccount %}
+{% load humanize %}
+
+<!-- MainContent -->
+
+    {% block tournaments %}
+    <section class="tournaments">
+        <div class="overlay pt-120 pb-120">
+            <div class="container">
+
+                <div class="row justify-content-center">
+                    <!-- Début du contenu CGU - collez ceci dans <body> -->
+                    <main class="privacy-container" role="main" aria-labelledby="privacy-title" style="font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:32px auto;padding:24px;line-height:1.6;color:#222;">
+                        <header>
+                            <h1 id="privacy-title" style="font-size:28px;margin-bottom:8px;">Politique de Confidentialité</h1>
+                            <p style="margin:0 0 18px;color:#555;">Dernière mise à jour : 01/12/2025</p>
+                        </header>
+
+                         <section style="margin-top:18px;">
+                            <p>
+                                La plateforme <strong>{{ config.app_name|default:'Ludo-Round' }}</strong> respecte votre vie privée et s’engage 
+                                à protéger vos informations personnelles. Cette politique explique quelles données 
+                                nous collectons, comment nous les utilisons et vos droits.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">1. Données collectées</h2>
+                            <p>Nous collectons les informations suivantes lorsque vous utilisez notre plateforme :</p>
+                            <ul>
+                                <li><strong>Données personnelles :</strong> nom, prénom, email, numéro de téléphone.</li>
+                                <li><strong>Données techniques :</strong> adresse IP, type d’appareil, logs de connexion.</li>
+                                <li><strong>Données liées au jeu :</strong> mises, résultats, historique des parties.</li>
+                                <li><strong>Données de transaction :</strong> dépôts et retraits via nos prestataires de paiement.</li>
+                            </ul>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">2. Utilisation de vos données</h2>
+                            <p>Vos données personnelles sont utilisées pour :</p>
+                            <ul>
+                                <li>Créer et gérer votre compte utilisateur.</li>
+                                <li>Assurer le fonctionnement des parties et des mises.</li>
+                                <li>Sécuriser vos transactions et prévenir la fraude.</li>
+                                <li>Vous informer des nouveautés, promotions et mises à jour.</li>
+                                <li>Améliorer la performance et l’expérience utilisateur.</li>
+                            </ul>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">3. Partage des données</h2>
+                            <p>Nous ne vendons pas vos données personnelles. Elles peuvent être partagées uniquement avec :</p>
+                            <ul>
+                                <li>Nos prestataires de paiement et d’authentification.</li>
+                                <li>Nos partenaires techniques (hébergement, sécurité, maintenance).</li>
+                                <li>Les autorités lorsque la loi l’exige.</li>
+                            </ul>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">4. Sécurité des données</h2>
+                            <p>
+                                Nous appliquons des mesures de sécurité avancées afin de protéger vos données 
+                                contre l’accès non autorisé, la perte ou l’altération.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">5. Cookies</h2>
+                            <p>Nous utilisons des cookies pour :</p>
+                            <ul>
+                                <li>Améliorer votre expérience de navigation.</li>
+                                <li>Sécuriser les sessions utilisateurs.</li>
+                                <li>Analyser la performance de la plateforme.</li>
+                            </ul>
+                            <p>
+                                Vous pouvez les désactiver dans votre navigateur, mais certaines fonctionnalités
+                                pourraient ne plus fonctionner correctement.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">6. Durée de conservation</h2>
+                            <p>
+                                Vos données sont conservées uniquement le temps nécessaire à votre utilisation 
+                                de la plateforme et au respect de nos obligations légales.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">7. Vos droits</h2>
+                            <p>Vous disposez des droits suivants :</p>
+                            <ul>
+                                <li>Droit d’accès à vos données.</li>
+                                <li>Droit de rectification ou de mise à jour.</li>
+                                <li>Droit de suppression de votre compte.</li>
+                                <li>Droit de limitation ou d’opposition au traitement.</li>
+                            </ul>
+                            <p>
+                                Pour exercer vos droits : contactez-nous via le support disponible sur la plateforme.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">8. Paiements</h2>
+                            <p>
+                                Les paiements sont gérés par des prestataires externes (Mobile Money, banques).
+                                Nous ne stockons pas vos données bancaires sensibles.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">9. Jeux avec mises d’argent</h2>
+                            <p>
+                                En utilisant la plateforme, vous confirmez être majeur selon la législation de votre pays
+                                et comprendre que les jeux incluent un risque financier.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">10. Modifications</h2>
+                            <p>
+                                Nous pouvons mettre à jour cette politique à tout moment. Les changements seront publiés ici.
+                            </p>
+                        </section>
+
+                         <section style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">11. Contact</h2>
+                            <p>
+                                Pour toute question concernant cette Politique de Confidentialité, contactez-nous :<br>
+                                <strong><a href="mailto:{{ config.email|default:'contact@ludo-round.com' }}">{{ config.email|default:'contact@ludo-round.com' }}</a></strong>
+                            </p>
+                        </section>
+                    </main>
+
+                    <!-- Fin du contenu CGU -->
+                </div>
+
+            </div>
+        </div>
+    </section>
+    {% endblock %}

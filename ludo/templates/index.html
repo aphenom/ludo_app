@@ -12,6 +12,19 @@
         <div class="overlay pt-120 pb-120">
             <div class="container cus-mar">
                 <div class="row justify-content-center">
+                    <div class="col-lg-12 mt-4 mt-lg-0">
+                        <div class="slider-container">
+                            <div class="slider-track">
+                                <!-- Dupliquez les images pour un effet de défilement infini fluide -->
+                                <!--<a href="#" target="_blank">
+                                    <img src="https://static.onzemondial.com/8/2024/02/photo_article/872182/352675/1200-L-afrique-du-sud-rd-congo-quelle-chane-et-comment-voir-le-match-en-streaming.jpg" alt="Image 1" class="slide">
+                                </a>-->
+                                <a href="#" target="_blank">
+                                    <img src="{% if siege_social == 'RDC' %} {% static 'front/images/Cover-lucongo.png' %} {% else %} {% static 'front/images/Cover-ludo-round.png' %} {% endif %}" alt="Image 2" class="slide">
+                                </a>
+                            </div>
+                        </div>
+                    </div>
                     <div class="col-lg-10">
                         <div class="lottery-content">
                             <div class="section-text text-center">
@@ -75,7 +88,7 @@
                             <div class="single-content">
                                 <h5>{% if partie.nombre_participants > 2 %} {{ partie.nombre_participants }} joueurs {% else %} 1 contre 1 {% endif %}</h5>
                                   <div class="count-area mt-4 mb-4 text-center">
-                                    <h6>Mise / Joueur : {{ partie.montant_mise|floatformat:-2|intcomma }} FCFA</h6>
+                                    <h6>Mise / Joueur : {{ partie.montant_mise|floatformat:-2|intcomma }} {{ config.currency|default:"FCFA" }}</h6>
                                     <div class="countdown mt-2 d-flex align-items-center justify-content-center d-none">
                                         <h6>
                                             <span class="days">00</span><span class="ref">D :</span>

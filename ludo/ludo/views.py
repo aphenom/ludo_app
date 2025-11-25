@@ -283,7 +283,7 @@ def creer_partie_privee(request, nombre_participants, leurre, montant_mise):
         # Récupérer la mise correspondante
         mise = Mise.objects.get(
             montant=montant_mise, nombre_minimum__lte=nombre_participants, 
-            etat_validation=True, etat_suppression=False
+            etat_validation=True, etat_suppression=False, visibilite__in=[Visibilite.Privee, None]
         )
 
         # Vérifier si le profil a assez de solde pour la mise
@@ -678,35 +678,37 @@ def generation_parties(request):
                 config = CurrentConfig()
                 
                 #choix pour creation de partie
-                choix_parties_privees.append({
-                    "mise":mise,
-                    "nombre_participants":nombre_participants,
-                    "montant_cagnotte":montant_cagnotte,
-                    "montant_commission":montant_commission,
-                    "texte_option":"Mise : {} {} | {} | Gain : {} {}".format(intcomma(floatformat(mise.montant,-2)), config.currency if config and config.currency else "FCFA", "1 contre 1" if nombre_participants < 3 else "Joueurs : "+str(nombre_participants), intcomma(floatformat(montant_cagnotte,-2)), config.currency if config and config.currency else "FCFA"),
-                    "valeur_option":"{};{};{};{};{}".format(mise.montant, nombre_participants, montant_cagnotte, ContextConfig(request)['solde'], config.minimum_depot if config and config.minimum_depot else 100)
-                })
+                if mise.visibilite in [Visibilite.Privee, None]:
+                    choix_parties_privees.append({
+                        "mise":mise,
+                        "nombre_participants":nombre_participants,
+                        "montant_cagnotte":montant_cagnotte,
+                        "montant_commission":montant_commission,
+                        "texte_option":"Mise : {} {} | {} | Gain : {} {}".format(intcomma(floatformat(mise.montant,-2)), config.currency if config and config.currency else "FCFA", "1 contre 1" if nombre_participants < 3 else "Joueurs : "+str(nombre_participants), intcomma(floatformat(montant_cagnotte,-2)), config.currency if config and config.currency else "FCFA"),
+                        "valeur_option":"{};{};{};{};{}".format(mise.montant, nombre_participants, montant_cagnotte, ContextConfig(request)['solde'], config.minimum_depot if config and config.minimum_depot else 100)
+                    })
 
                 #gerons les parties par defaut
-                partie = Partie.objects.filter(nombre_participants=nombre_participants,
-                                               montant_mise = mise.montant, 
-                                               visibilite = Visibilite.Public, 
-                                               etat_demarrage = False,
-                                               etat_validation=True, etat_suppression=False).first()
-                if partie:
-                    # partie deja existante donc en ligne
-                    pass
-                else:
-                    partie = Partie()
-                    partie.config = config
-                    partie.delai_tour = config.delai_tour if config and config.delai_tour else None
-                    partie.mise = mise
-                    partie.montant_mise = mise.montant
-                    partie.nombre_participants = nombre_participants
-                    partie.montant_cagnotte = montant_cagnotte
-                    partie.montant_commission = montant_commission
-                    partie.taux_comission = CurrentTauxCommission()
-                    partie.save()
+                if mise.visibilite in [Visibilite.Public, None]:
+                    partie = Partie.objects.filter(nombre_participants=nombre_participants,
+                                                montant_mise = mise.montant, 
+                                                visibilite = Visibilite.Public, 
+                                                etat_demarrage = False,
+                                                etat_validation=True, etat_suppression=False).first()
+                    if partie:
+                        # partie deja existante donc en ligne
+                        pass
+                    else:
+                        partie = Partie()
+                        partie.config = config
+                        partie.delai_tour = config.delai_tour if config and config.delai_tour else None
+                        partie.mise = mise
+                        partie.montant_mise = mise.montant
+                        partie.nombre_participants = nombre_participants
+                        partie.montant_cagnotte = montant_cagnotte
+                        partie.montant_commission = montant_commission
+                        partie.taux_comission = CurrentTauxCommission()
+                        partie.save()
 
     return choix_parties_privees
 
@@ -802,15 +804,18 @@ def register_device(request):
 
 
 def faq(request):
-    return render(request, 'player/invitation.html', locals())
+    choix_parties_privees = generation_parties(request)
+    return render(request, 'faq.html', locals())
 
 
 def privacy(request):
-    return render(request, 'player/invitation.html', locals())
+    choix_parties_privees = generation_parties(request)
+    return render(request, 'privacy.html', locals())
 
 
 def cgu(request):
-    return render(request, 'player/invitation.html', locals())
+    choix_parties_privees = generation_parties(request)
+    return render(request, 'cgu.html', locals())
 
 #supprimer en prod
 def annuler(request):

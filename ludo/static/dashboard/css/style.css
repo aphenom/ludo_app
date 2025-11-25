@@ -1896,3 +1896,32 @@ label {
     width: 295%;
   }
 }/*# sourceMappingURL=style.css.map */
+
+
+/*** slide perso ***/
+.slider-container {
+  width: 100%;
+  position: relative;
+  margin: 20px auto;
+  overflow: hidden;
+  border: 1px solid #ccc;
+  /* 90 / 950 = 0.0947 -> 9.47%  180 /1000 */
+  padding-top: 18%; /* <--- ASTUCE CSS : Définit la hauteur du conteneur via un padding relatif à la largeur */
+  height: 0; /* Important pour que le padding-top fonctionne comme hauteur unique */
+}
+
+.slide {
+  width: 100%;
+  height: 100%; /* Prend 100% de la hauteur définie par le padding-top */
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+  object-fit: cover; /* S'assure que l'image remplit cet espace */
+}
+
+.slide.active {
+  opacity: 1;
+}
+/*** end slide perso ***/

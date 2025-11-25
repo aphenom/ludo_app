@@ -2,7 +2,7 @@ from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
 from tinymce.models import HTMLField
-from ludo.my_enum import TypeTransaction
+from ludo.my_enum import TypeTransaction, Visibilite
 
 # Create your models here.
 class TauxTransaction(models.Model):
@@ -93,6 +93,7 @@ class Mise(models.Model):
     montant = models.DecimalField('montant', max_digits=10, decimal_places=2, null=True, blank=True)
     nombre_minimum = models.PositiveIntegerField('nombre minimum participants', null=True, blank=True)
     nombre_maximum = models.PositiveIntegerField('nombre maximum participants', null=True, blank=True)
+    visibilite = models.CharField(max_length=20, choices=Visibilite.choices, default=Visibilite.Public, null=True, blank=True, verbose_name = "visibilité")
 
     observation = models.TextField('observation', null=True, blank=True)
 

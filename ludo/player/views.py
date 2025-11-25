@@ -237,8 +237,8 @@ def rechargement(request, montant):
                     # return JsonResponse(retour) 
         except Exception as e:
             # Gérer l'erreur de transaction
-            print(f"Erreur de transction : {e}")
-            messages.error(request, f"Erreur de transction : {e}")
+            print(f"Erreur de transaction : {e}")
+            messages.error(request, f"Erreur de transaction : {e}")
 
     return HttpResponseRedirect(response)
 
@@ -330,6 +330,8 @@ def rechargement_callback(request, code):
                             )
                             notification.save()
 
+                            rechargement_first = bonus_rechargement_first(request, transaction.code, 4000, 'const')
+
                     if retour['data']['status'] == "FAILED":
                         transaction.etat_validation = False
                         transaction.etat_suppression = True
@@ -355,6 +357,8 @@ def rechargement_callback(request, code):
                         id_reference = transaction.pk
                     )
                     notification.save()
+                    
+                    # rechargement_first = bonus_rechargement_first(request, transaction.code, 1000, 'const')
                 
                 #echec
                 if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
@@ -365,8 +369,8 @@ def rechargement_callback(request, code):
 
     except Exception as e:
         # Gérer l'erreur de transaction
-        print(f"Erreur de transction : {e}")
-        messages.error(request, f"Erreur de transction : {e}")
+        print(f"Erreur de transaction : {e}")
+        messages.error(request, f"Erreur de transaction : {e}")
     # print(retour)
     # JsonResponse(retour) 
     if user.is_authenticated:
@@ -666,7 +670,7 @@ def retrait_callback(request, code):
                     if retour['data']['status'] == "FAILED":
                         transaction.etat_validation = False
                         transaction.etat_suppression = True
-                        transaction.description = data_check["data"][0]["comment"]
+                        transaction.description = retour["data"][0]["comment"]
                         notification = HistoriqueNotification(
                             profil=transaction.profil,
                             objet = transaction.description,
@@ -680,7 +684,7 @@ def retrait_callback(request, code):
                 elif 'error' in retour:
                     transaction.etat_validation = False
                     transaction.etat_suppression = True
-                    transaction.description = data_check["error"]["message"]
+                    transaction.description = retour["error"]["message"]
                     notification = HistoriqueNotification(
                         profil=transaction.profil,
                         objet = transaction.description,
@@ -775,3 +779,55 @@ def retrait_callback(request, code):
     else:
         return HttpResponse("Traitement terminé !", status=200)
 
+
+# script de bonus de rechargement
+def bonus_rechargement_first(request, transaction_origine_code, valeur, type="const"):
+    try:
+        with transaction_db.atomic():  
+            transaction_origine = Transaction.objects.get(code=transaction_origine_code)
+
+            # cherchons le 1er rechargement succes du user
+
+            rechargement_first = Transaction.objects.filter(profil = transaction_origine.profil, type = TypeTransaction.Depot, etat_validation = True, etat_suppression = False).order_by("date_validation").first()
+
+            if(rechargement_first and rechargement_first.code == transaction_origine.code):
+               
+                montant = 0
+                if type == "%":
+                    montant = round((transaction_origine.montant * valeur)/100)
+                else:
+                    montant = valeur
+               
+                transaction = Transaction()
+                transaction.config = transaction_origine.config
+                transaction.depot = montant
+                transaction.montant = montant
+                # transaction.frais_genere = DetermineFraisGenere(montant, CurrentTauxTransaction().taux if CurrentTauxTransaction() and CurrentTauxTransaction().taux else None)
+                # transaction.taux_frais_genere = CurrentTauxTransaction()
+                # a transformer en False en production
+                transaction.etat_validation = True # a transformer en False en production
+                transaction.etat_suppression = False # (sera changé au bout du process) a transformer en True en production
+                transaction.description = "Bonus rechargement du compte"
+                transaction.type = TypeTransaction.Depot
+                transaction.profil = transaction_origine.profil
+                transaction.save()
+
+                notification = HistoriqueNotification(
+                    profil=transaction.profil,
+                    objet = transaction.description,
+                    message = "Tu as reçu un bonus de {} {} pour ton 1er rechargement !".format(intcomma(floatformat(transaction.montant,-2)), transaction.config.currency if transaction.config and transaction.config.currency else "FCFA"),
+                    type_reference = TypeReferenceNotification.Transaction,
+                    id_reference = transaction.pk
+                )
+                notification.save()
+
+                return True
+            
+            else:
+                return False
+
+    except Exception as e:
+        # Gérer l'erreur de transaction
+        print(f"Erreur de transaction : {e}")
+        messages.error(request, f"Erreur de transaction : {e}")
+        return (f"Erreur de transaction : {e}")

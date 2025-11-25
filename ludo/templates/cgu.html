@@ -1,0 +1,143 @@
+{% extends "base_front.html" %}
+
+
+<!-- load static -->
+{% load static %}
+<!---->
+{% load socialaccount %}
+{% load humanize %}
+
+<!-- MainContent -->
+
+    {% block tournaments %}
+    <section class="tournaments">
+        <div class="overlay pt-120 pb-120">
+            <div class="container">
+
+                <div class="row justify-content-center">
+                    <!-- Début du contenu CGU - collez ceci dans <body> -->
+                    <main class="cgu-container" role="main" aria-labelledby="cgu-title" style="font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:32px auto;padding:24px;line-height:1.6;color:#222;">
+                        <header>
+                            <h1 id="cgu-title" style="font-size:28px;margin-bottom:8px;">Conditions Générales d'Utilisation (CGU)</h1>
+                            <p style="margin:0 0 18px;color:#555;">Dernière mise à jour : <strong>01/12/2025</strong></p>
+                            <p style="margin-top:8px;color:#444;">
+                            Bienvenue sur <strong>{{ config.app_name|default:'Ludo-Round' }}</strong> (ci-après « la Plateforme », « nous », « notre »). En accédant et utilisant nos services, vous acceptez ces Conditions Générales d’Utilisation. Lisez-les attentivement.
+                            </p>
+                        </header>
+
+                        <section id="def" style="margin-top:20px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">1. Définitions</h2>
+                            <ul>
+                            <li><strong>Utilisateur / Joueur :</strong> toute personne utilisant la Plateforme.</li>
+                            <li><strong>Plateforme :</strong> {{ config.app_name|default:'Ludo-Round' }} accessible sur <em>www.{{ config.app_name|default:'ludo-round'|lower }}.com</em>.</li>
+                            <li><strong>Partie :</strong> session de jeu multijoueur ou 1 vs 1 hébergée via la Plateforme.</li>
+                            <li><strong>Compte :</strong> espace personnel de l’utilisateur créé conformément aux présentes CGU.</li>
+                            </ul>
+                        </section>
+
+                        <section id="acces" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">2. Accès et inscription</h2>
+                            <p>
+                            L’accès à certaines fonctionnalités nécessite la création d’un compte. Vous garantissez l’exactitude des informations fournies (nom, email, téléphone, etc.). Vous êtes seul responsable de la confidentialité de vos identifiants. En cas d’usage non autorisé, informez-nous immédiatement via <a href="mailto:{{ config.email|default:'contact@ludo-round.com' }}">{{ config.email|default:'contact@ludo-round.com' }}</a>.
+                            </p>
+                        </section>
+
+                        <section id="conditions-jeu" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">3. Règles de jeu et fair-play</h2>
+                            <p>
+                            Les règles affichées dans chaque partie prévalent pour le déroulé du jeu (lancer de dé, temps par tour, conditions de victoire, etc.). Tout comportement visant à tricher, manipuler le jeu ou altérer l’équité peut entraîner une suspension ou suppression du compte et poursuites éventuelles.
+                            </p>
+                        </section>
+
+                        <section id="paiements" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">4. Paiements, mises et gains</h2>
+                            <ul>
+                            <li>Les mises s’effectuent via les moyens de paiement proposés. Les modalités (conversion, frais) sont indiquées au moment du paiement.</li>
+                            <li>Les gains sont versés conformément à nos règles internes et après vérification éventuelle des parties.</li>
+                            <li>Toute contestation liée à un paiement doit être signalée dans les 7 jours à <a href="mailto:{{ config.email|default:'contact@ludo-round.com' }}">{{ config.email|default:'contact@ludo-round.com' }}</a>.</li>
+                            </ul>
+                        </section>
+
+                        <section id="retraits" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">5. Retraits et délais</h2>
+                            <p>
+                            Les demandes de retrait sont traitées selon les conditions indiquées sur la Plateforme. Délai indicatif : <strong>24 à 72 heures</strong> selon méthode et vérifications. Nous pouvons demander des justificatifs avant tout paiement.
+                            </p>
+                        </section>
+
+                        <section id="prohibition" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">6. Comportements interdits</h2>
+                            <p>Il est strictement interdit :</p>
+                            <ul>
+                            <li>De tricher, utiliser des bots ou modifier le client de jeu ;</li>
+                            <li>De créer plusieurs comptes pour contourner des sanctions ;</li>
+                            <li>D’usurper l’identité d’un tiers ou d’utiliser des moyens de paiement frauduleux ;</li>
+                            <li>De publier des contenus illicites, racistes, xénophobes ou diffamatoires.</li>
+                            </ul>
+                        </section>
+
+                        <section id="responsabilite" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">7. Responsabilité</h2>
+                            <p>
+                            Nous mettons en œuvre des moyens raisonnables pour assurer la disponibilité de la Plateforme, mais n’assumons pas la responsabilité des interruptions (maintenance, panne, attaques). Nous ne garantissons pas l’absence totale d’erreurs. Notre responsabilité financière en cas de dommage est limitée, dans la mesure permise par la loi.
+                            </p>
+                        </section>
+
+                        <section id="donnees" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">8. Protection des données personnelles</h2>
+                            <p>
+                            Les informations personnelles sont traitées conformément à notre <a href="{% url 'privacy' %}">Politique de Confidentialité</a>. En utilisant la Plateforme, vous consentez au traitement nécessaire au fonctionnement des services (authentification, paiements, communication).
+                            </p>
+                        </section>
+
+                        <section id="propriete" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">9. Propriété intellectuelle</h2>
+                            <p>
+                            Tous les contenus (logo, code, images, règles de jeu) sont protégés par le droit d’auteur et restent la propriété de <strong>{{ config.app_name|default:'Ludo-Round' }}</strong> ou de ses partenaires. Toute reproduction sans autorisation est interdite.
+                            </p>
+                        </section>
+
+                        <section id="resiliation" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">10. Suspension / Résiliation</h2>
+                            <p>
+                            Nous nous réservons le droit, sans préavis, de suspendre ou fermer votre compte en cas de violation des présentes CGU ou d’un usage frauduleux. En cas de fraude avérée, nous pouvons transmettre les informations aux autorités compétentes.
+                            </p>
+                        </section>
+
+                        <section id="modifs" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">11. Modifications des CGU</h2>
+                            <p>
+                            Nous pouvons modifier ces CGU à tout moment. Les changements seront publiés sur la Plateforme avec la date de mise à jour. La poursuite de l’utilisation vaut acceptation des nouvelles CGU.
+                            </p>
+                        </section>
+                        
+                        {% comment %}
+                        <section id="loi" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">12. Loi applicable et juridiction</h2>
+                            <p>
+                            Les présentes CGU sont régies par le droit de <strong>[[PAYS]]</strong>. En cas de litige, compétence est attribuée aux tribunaux compétents de <strong>[[VILLE]]</strong>, sauf disposition impérative contraire.
+                            </p>
+                        </section>
+
+                        <section id="contact" style="margin-top:18px;">
+                            <h2 style="font-size:20px;margin-bottom:8px;">13. Contact</h2>
+                            <p>
+                            Pour toute question ou réclamation : <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a><br>
+                            Société : <strong>[[NOM_SOCIETE]]</strong> — Adresse : [[ADRESSE_SOCIETE]]
+                            </p>
+                        </section>
+                        {% endcomment %}
+
+                        <footer style="margin-top:28px;border-top:1px solid #eee;padding-top:12px;color:#666;">
+                            <p style="font-size:13px;margin:0;">
+                            En utilisant la Plateforme, vous reconnaissez avoir lu et accepté ces conditions. Conservez une copie pour vos archives.
+                            </p>
+                        </footer>
+                    </main>
+                    <!-- Fin du contenu CGU -->
+                </div>
+
+            </div>
+        </div>
+    </section>
+    {% endblock %}

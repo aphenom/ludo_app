@@ -535,10 +535,10 @@
                                                             <img src="{% static 'front/images/icon/games-tab-icon-5.png' %}" alt="icon">
                                                             
                                                         </div>-->
-                                                        <select name="choix_partie_privee" id="choix_partie_privee">
+                                                        <select name="choix_partie_privee" id="choix_partie_privee" class="text-break">
                                                             <option value="">Choisis ton type de partie privée </option>
                                                             {% for choix_partie_privee in choix_parties_privees_triees %}
-                                                            <option value="{{choix_partie_privee.valeur_option}}" 
+                                                            <option class="text-break" value="{{choix_partie_privee.valeur_option}}" 
                                                             data-mise="{{ choix_partie_privee.mise.pk }}" 
                                                             data-nombre_participants="{{ choix_partie_privee.nombre_participants }}"
                                                             data-gain="{{ choix_partie_privee.montant_cagnotte }}"
@@ -546,6 +546,7 @@
                                     data-minimum_depot="{{ config.minimum_depot|default:100}}">
                                                                 {{choix_partie_privee.texte_option}}
                                                             </option>
+                                                            <hr>
                                                             {% endfor %}
                                                         </select>
                                                         
@@ -1008,9 +1009,9 @@
                             <div class="footer-box">
                                 <ul class="footer-link d-flex align-items-center gap-4">
                                     <li><a href="mailto:{{ config.email|default:'contact@ludo-round.com' }}">{{ config.email|default:'contact@ludo-round.com' }}</a></li>
-                                    <li class="d-none"><a href="{% url 'faq' %}">FAQ</a></li>
-                                    <li class="d-none"><a href="{% url 'privacy' %}">Politique de confidentialité</a></li>
-                                    <li class="d-none"><a href="{% url 'cgu' %}">Conditions d'utilisation</a></li>
+                                    <li class=""><a href="{% url 'faq' %}">FAQ</a></li>
+                                    <li class=""><a href="{% url 'privacy' %}">Politique de confidentialité</a></li>
+                                    <li class=""><a href="{% url 'cgu' %}">Conditions d'utilisation</a></li>
                                 </ul>
                             </div>
                         </div>
@@ -1235,6 +1236,39 @@
         });
 
     });
+
+    /* Utilise window.onload pour s'assurer que toutes les images sont chargées */
+    window.onload = () => {
+        const slides = document.querySelectorAll('.slide');
+        
+        // S'assure qu'il y a des slides avant de continuer
+        if (slides.length === 0) return; 
+
+        // --- MODIFICATION POUR DÉMARRAGE ALÉATOIRE ---
+        // Choisit un index de départ aléatoire entre 0 et le nombre total d'images - 1
+        let currentSlide = Math.floor(Math.random() * slides.length);
+        // ---------------------------------------------
+
+        const intervalTime = 6000; // 3 secondes
+
+        function nextSlide() {
+            // Enlève la classe 'active' de l'image actuelle
+            slides[currentSlide].classList.remove('active');
+
+            // Passe à l'image suivante (ou revient à la première si c'est la fin)
+            currentSlide = (currentSlide + 1) % slides.length;
+
+            // Ajoute la classe 'active' à la nouvelle image
+            slides[currentSlide].classList.add('active');
+        }
+
+        // Affiche l'image aléatoire sélectionnée au démarrage
+        slides[currentSlide].classList.add('active'); 
+
+        // Démarre le changement automatique
+        setInterval(nextSlide, intervalTime);
+    };
+
     </script>
 
    {% endblock %}
