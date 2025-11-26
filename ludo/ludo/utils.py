@@ -131,7 +131,7 @@ def DetermineFraisGenere(montant, taux_frais):
 
 
 # notification wonderpush
-WONDERPUSH_SECRET = CurrentConfig().notification_api_key if CurrentConfig() and CurrentConfig().notification_api_key else "YmM0MjAwMzE4ZjkxYWFmMjBiNGJkZTFjYWFkZDBjYmEzOTRlMGU0YmZiODEwNGU2MWEzMDY2M2ZlMGE2MjJiNQ"
+WONDERPUSH_SECRET = CurrentConfig().notification_api_id if CurrentConfig() and CurrentConfig().notification_api_id else "YmM0MjAwMzE4ZjkxYWFmMjBiNGJkZTFjYWFkZDBjYmEzOTRlMGU0YmZiODEwNGU2MWEzMDY2M2ZlMGE2MjJiNQ"
 
 def send_notification_to_device(installation_id, title, message):
     url = f"https://management-api.wonderpush.com/v1/deliveries?accessToken={WONDERPUSH_SECRET}"
