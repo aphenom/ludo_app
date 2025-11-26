@@ -76,6 +76,8 @@ def ContextConfig(request):
 
     facebook_pixel_id = env('FACEBOOK_PIXEL_ID', '')
 
+    google_tag_manager = env('GOOGLE_TAG_MANAGER', '')
+    
     return {
         'config' : config, 
         'profil' : profil, 
@@ -94,7 +96,8 @@ def ContextConfig(request):
         'minimum_retrait' : minimum_retrait,
         'partie_encours' : partie_encours,
         'siege_social' : siege_social,
-        'facebook_pixel_id' : facebook_pixel_id
+        'facebook_pixel_id' : facebook_pixel_id,
+        'google_tag_manager' : google_tag_manager
         }      
     # return {'config' : config, 'costum_parallax' : costum_parallax, 'my_current_url':my_current_url, 'notification_messages':notification_messages, 'gtag':settings.GTAG}      
 
