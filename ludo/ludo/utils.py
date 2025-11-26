@@ -99,7 +99,8 @@ def ContextConfig(request):
         'partie_encours' : partie_encours,
         'siege_social' : siege_social,
         'facebook_pixel_id' : facebook_pixel_id,
-        'google_tag_manager' : google_tag_manager
+        'google_tag_manager' : google_tag_manager,
+        'google_analytics' : google_analytics
         }      
     # return {'config' : config, 'costum_parallax' : costum_parallax, 'my_current_url':my_current_url, 'notification_messages':notification_messages, 'gtag':settings.GTAG}      
 
