@@ -560,4 +560,12 @@
             }); 
 
         </script>
+
+        <script>
+            {% if partie.etat_demarrage is False %}
+                fbq('track', 'AccessPartie');
+            {% else %}
+                fbq('track', 'PlayPartie');
+            {% endif %}
+        </script>
     {% endblock %}
