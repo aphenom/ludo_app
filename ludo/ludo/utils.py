@@ -78,6 +78,8 @@ def ContextConfig(request):
 
     google_tag_manager = env('GOOGLE_TAG_MANAGER', '')
     
+    google_analytics = env('GOOGLE_ANALYTICS', '') 
+
     return {
         'config' : config, 
         'profil' : profil, 

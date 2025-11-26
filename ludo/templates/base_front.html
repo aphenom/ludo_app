@@ -73,6 +73,16 @@
     })(window,document,'script','dataLayer','{{google_tag_manager}}');</script>
     <!-- End Google Tag Manager -->
 
+    <!-- Google tag (gtag.js) Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{google_analytics}}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', '{{google_analytics}}');
+    </script>
+
 </head>
 
 <body>
