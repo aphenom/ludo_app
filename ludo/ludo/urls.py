@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo, mysignup, participer_partie, privacy, register_device, api_update_room_info
+from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo, mysignup, participation_bot, participer_partie, privacy, register_device, api_update_room_info
 from .cron import cron_transfert_cinetpay
 
 
@@ -47,6 +47,8 @@ urlpatterns = [
     path('check_participation_et_partie/<str:code_partie>/', check_participation_et_partie, name='check_participation_et_partie'),
     
     path('annuler_participation/<str:code_partie>/', annuler_participation, name='annuler_participation'),
+    
+    path('participation_bot/<str:code_partie>/', participation_bot, name='participation_bot'),
 
     path('api/update-room-info/', api_update_room_info, name='api_update_room_info'),
 

@@ -7,7 +7,7 @@ from tinymce.models import HTMLField
 from phonenumber_field.modelfields import PhoneNumberField
 from django_countries.fields import CountryField
 from core.models import Config, Mise, TauxCommission, TauxTransaction
-from ludo.my_enum import Genre, TypeReferenceNotification, TypeTransaction, Visibilite
+from ludo.my_enum import Genre, TypeProfil, TypeReferenceNotification, TypeTransaction, Visibilite
 from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.db.models.signals import post_save, m2m_changed
@@ -29,6 +29,8 @@ class Profil(models.Model):
     photo = models.FileField(upload_to='uploaded_media/photo_player', verbose_name="photo", null=True, blank=True)
     
     code_invite_par = models.CharField('Invité par (Code)', max_length=25, null=True, blank=True)
+
+    type_profil = models.CharField(max_length=20, choices=TypeProfil.choices, default=TypeProfil.Physique, null=True, blank=True, verbose_name = "type profil")
 
     date_creation = models.DateTimeField('date création', auto_now_add=True)
     date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)

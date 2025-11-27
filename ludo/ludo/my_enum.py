@@ -57,3 +57,7 @@ class TypeReferenceNotification(models.TextChoices):
     Transaction = 'Transaction'   
     Participation = 'Participation'   
     Partie = 'Partie'      
+
+class TypeProfil(models.TextChoices):
+    Physique = 'Physique'
+    Bot = 'Bot'       

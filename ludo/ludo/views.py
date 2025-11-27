@@ -1,6 +1,9 @@
+import datetime
 import json
+import logging
 import os
 import signal
+import traceback
 import psutil
 import subprocess
 from django.utils import timezone
@@ -12,8 +15,9 @@ from django.urls import reverse
 import requests
 
 from core.models import Mise
-from .my_enum import TypeTransaction, Visibilite
-from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device
+from .tasks import executer_bot_navigation
+from .my_enum import TypeProfil, TypeTransaction, Visibilite
+from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device, send_state_mail
 from player.models import Participation, Partie, Profil, Transaction, Visiteur
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -24,7 +28,7 @@ from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_exempt
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
@@ -33,8 +37,11 @@ from django.utils.http import urlsafe_base64_decode
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from allauth.account.views import SignupView
+from allauth.account.models import EmailAddress
 
 
+# Create a logger for this file
+logger = logging.getLogger(CurrentConfig().app_name)
 
 # fonctiannilite de connexion facebook
 def facebook_login_with_state(request):
@@ -251,6 +258,9 @@ def participer_partie(request, leurre, type, code):
         transaction_mise.save()
         
         # Rediriger vers la page de la partie
+        # envoyons un mail pour signaler demarrage partie
+        send_state_mail("amosk.consulting@gmail.com", "Jeu lancé", "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
+        # executer_bot_navigation(request.build_absolute_uri(reverse('participation_bot', args=[code])))
         response = reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), code])
 
     except Partie.DoesNotExist:
@@ -630,18 +640,19 @@ def api_update_room_info(request):
                     if participation.profil == player:
                         participation.etat_victoire = True
                         # deposons le gain du gagnant
-                        transaction_mise = Transaction(
-                            config=config,
-                            gain=partie.montant_cagnotte,
-                            montant=partie.montant_cagnotte,
-                            etat_validation=True,
-                            description=f"Victoire à la partie : {partie}.",
-                            type=TypeTransaction.Gain,  # Assurez-vous que TypeTransaction.Mise est bien défini
-                            type_api="Système",
-                            partie=partie,
-                            profil=player
-                        )
-                        transaction_mise.save()
+                        if player.type_profil == TypeProfil.Physique:
+                            transaction_mise = Transaction(
+                                config=config,
+                                gain=partie.montant_cagnotte,
+                                montant=partie.montant_cagnotte,
+                                etat_validation=True,
+                                description=f"Victoire à la partie : {partie}.",
+                                type=TypeTransaction.Gain,  # Assurez-vous que TypeTransaction.Mise est bien défini
+                                type_api="Système",
+                                partie=partie,
+                                profil=player
+                            )
+                            transaction_mise.save()
                     participation.save()
 
                     visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 
@@ -826,10 +837,17 @@ def annuler(request):
             profil = Profil.objects.get(user=user)
 
             participation_en_cours = Participation.objects.filter(profil = profil, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False)
-            
+                        
             for participation in participation_en_cours:
                 participation.etat_exclusion = True
                 participation.save()
+                
+                participation_bots_en_cours = Participation.objects.filter(partie=participation.partie, profil__type_profil = TypeProfil.Bot, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False)
+                if participation.partie.places_disponibles == participation.partie.nombre_participants - participation_bots_en_cours.count():
+                    for participation_bot in participation_bots_en_cours:
+                        participation_bot.etat_exclusion = True
+                        participation_bot.save()
+
             return redirect(reverse('index'))
         except Profil.DoesNotExist:
             print("L'utilisateur n'a pas de compte social lié à Facebook")
@@ -872,3 +890,87 @@ class mysignup(SignupView):
         "         
         return redirect_to""" 
      
+
+def participation_bot(request, code_partie):
+
+    logout(request)
+
+    response = reverse('index')
+    
+    bot = Profil.objects.get(id=4)
+
+    bot_profils = Profil.objects.filter(type_profil=TypeProfil.Bot, etat_validation=True, etat_suppression=False)
+
+    for bot_profil in bot_profils:
+        participation_bot_en_cours = Participation.objects.filter(profil = bot_profil, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False)
+        if not participation_bot_en_cours.exists() :
+            bot = bot_profil
+            break
+    
+    # si on a toujours pas de bot dispo il faut en creer
+    if bot is  None:
+        now = datetime.datetime.now()
+        # Convertir en une chaîne de caractères formatée
+        text_now = now.strftime("%Y%m%d%H%M%S")
+        user_data = {"username": text_now, "email": "{}@ludo-bot.com".format(text_now), "password": "{}bot123".format(text_now)}
+        email_data ={"email": "{}@ludo-bot.com".format(text_now), "verified": 1, "primary":1}
+
+        if not User.objects.filter(username=user_data['username']).exists():
+            user = User.objects.create_user(
+                username=user_data['username'],
+                email=user_data['email'],
+                password=user_data['password'],
+            )
+            user.save()
+        else:
+            user = User.objects.filter(username=user_data['username']).first()
+
+        if not EmailAddress.objects.filter(email=email_data['email']).exists() and email_data['email'] == user_data['email']:
+            email = EmailAddress.objects.create(
+                email=email_data['email'],
+                verified=email_data['verified'],
+                primary=email_data['primary'],
+                user=user,
+            )
+            email.save()
+
+        checking_user(request, user, None, '')
+
+        bot = Profil.objects.get(user=user)
+        bot.type_profil = TypeProfil.Bot
+        bot.save()
+    
+    #authentifions le user
+    login(request, bot.user, backend=settings.AUTHENTICATION_BACKENDS[0])
+
+    try:
+        # Récupérer les données de la partie
+        partie = Partie.objects.get(
+            code=code_partie, visibilite=Visibilite.Public, etat_demarrage=False, 
+            etat_validation=True, etat_suppression=False
+        )
+
+        # Vérifier s'il y a des places disponibles
+        if partie.places_disponibles <= 0:
+            raise ValueError("Nombre de participants atteint")
+
+        # Si tout est bon, créer une nouvelle participation
+        participation = Participation(
+            partie=partie,
+            profil=bot
+        )
+        participation.save()
+        
+        # Rediriger vers la page de la partie
+        response = reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), code_partie])
+
+    except Partie.DoesNotExist:
+        # Gérer l'erreur si la partie n'existe pas
+        messages.error(request, "La partie est terminée ou n'existe pas.")
+        logger.error("Particpation avec le bot --- La partie est terminée ou n'existe pas.")
+        #return redirect('error_page')  # Redirigez vers une page d'erreur ou l'index si nécessaire
+    
+    except Exception as e:
+        logger.error('Erreur avec la participation du bot : {} ---------- {}'.format(e, traceback.format_exc()))
+
+    return redirect(response)

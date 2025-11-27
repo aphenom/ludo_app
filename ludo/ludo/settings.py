@@ -35,6 +35,7 @@ ALLOWED_HOSTS = [
     'gameplay.ludo-round.com',  # Sous-domaine pour le jeu
     'localhost',  # Pour les tests locaux
     '127.0.0.1',  # Pour les tests locaux
+    '192.168.1.10',  # Pour les tests locaux
 ]
 
 # Application definition
