@@ -387,7 +387,7 @@ def index_partie(request, leurre, code):
         raise ValueError("Problème de concordance.")
 
     except Partie.DoesNotExist:
-       messages.error(request, "La partie n'exsite pas.")
+       messages.error(request, "La partie est terminée ou n'existe pas.")
     
     except ValueError as e:
         # Gérer les exceptions liées aux vérifications
@@ -897,51 +897,7 @@ def participation_bot(request, code_partie):
 
     response = reverse('index')
     
-    bot = Profil.objects.get(id=4)
-
-    bot_profils = Profil.objects.filter(type_profil=TypeProfil.Bot, etat_validation=True, etat_suppression=False)
-
-    for bot_profil in bot_profils:
-        participation_bot_en_cours = Participation.objects.filter(profil = bot_profil, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False)
-        if not participation_bot_en_cours.exists() :
-            bot = bot_profil
-            break
-    
-    # si on a toujours pas de bot dispo il faut en creer
-    if bot is  None:
-        now = datetime.datetime.now()
-        # Convertir en une chaîne de caractères formatée
-        text_now = now.strftime("%Y%m%d%H%M%S")
-        user_data = {"username": text_now, "email": "{}@ludo-bot.com".format(text_now), "password": "{}bot123".format(text_now)}
-        email_data ={"email": "{}@ludo-bot.com".format(text_now), "verified": 1, "primary":1}
-
-        if not User.objects.filter(username=user_data['username']).exists():
-            user = User.objects.create_user(
-                username=user_data['username'],
-                email=user_data['email'],
-                password=user_data['password'],
-            )
-            user.save()
-        else:
-            user = User.objects.filter(username=user_data['username']).first()
-
-        if not EmailAddress.objects.filter(email=email_data['email']).exists() and email_data['email'] == user_data['email']:
-            email = EmailAddress.objects.create(
-                email=email_data['email'],
-                verified=email_data['verified'],
-                primary=email_data['primary'],
-                user=user,
-            )
-            email.save()
-
-        checking_user(request, user, None, '')
-
-        bot = Profil.objects.get(user=user)
-        bot.type_profil = TypeProfil.Bot
-        bot.save()
-    
-    #authentifions le user
-    login(request, bot.user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    bot = None
 
     try:
         # Récupérer les données de la partie
@@ -953,6 +909,50 @@ def participation_bot(request, code_partie):
         # Vérifier s'il y a des places disponibles
         if partie.places_disponibles <= 0:
             raise ValueError("Nombre de participants atteint")
+
+        bot_profils = Profil.objects.filter(type_profil=TypeProfil.Bot, etat_validation=True, etat_suppression=False)
+
+        for bot_profil in bot_profils:
+            participation_bot_en_cours = Participation.objects.filter(profil = bot_profil, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False)
+            if not participation_bot_en_cours.exists() :
+                bot = bot_profil
+                break
+        
+        # si on a toujours pas de bot dispo il faut en creer
+        if bot is  None:
+            now = datetime.datetime.now()
+            # Convertir en une chaîne de caractères formatée
+            text_now = now.strftime("%Y%m%d%H%M%S")
+            user_data = {"username": text_now, "email": "{}@ludo-bot.com".format(text_now), "password": "{}bot123".format(text_now)}
+            email_data ={"email": "{}@ludo-bot.com".format(text_now), "verified": 1, "primary":1}
+
+            if not User.objects.filter(username=user_data['username']).exists():
+                user = User.objects.create_user(
+                    username=user_data['username'],
+                    email=user_data['email'],
+                    password=user_data['password'],
+                )
+                user.save()
+            else:
+                user = User.objects.filter(username=user_data['username']).first()
+
+            if not EmailAddress.objects.filter(email=email_data['email']).exists() and email_data['email'] == user_data['email']:
+                email = EmailAddress.objects.create(
+                    email=email_data['email'],
+                    verified=email_data['verified'],
+                    primary=email_data['primary'],
+                    user=user,
+                )
+                email.save()
+
+            checking_user(request, user, None, '')
+
+            bot = Profil.objects.get(user=user)
+            bot.type_profil = TypeProfil.Bot
+            bot.save()
+        
+        #authentifions le user
+        login(request, bot.user, backend=settings.AUTHENTICATION_BACKENDS[0])
 
         # Si tout est bon, créer une nouvelle participation
         participation = Participation(
