@@ -83,6 +83,52 @@
         gtag('config', '{{google_analytics}}');
     </script>
 
+    <style>
+        /* Styles minimalistes et responsive */
+        #tips-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(90deg, #0b63d6, #083a9a);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            max-width: 100%;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            font-size: 14px;
+        }
+
+        #tips-inner {
+            flex: 1;
+            min-width: 0; /* allow text truncation */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: opacity 300ms ease;
+        }
+
+        #tips-bar button {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        #tips-bar button:active { transform: scale(0.98); }
+        #tips-bar button:hover { background: rgba(255,255,255,0.18); }
+
+        /* Mobile tweak */
+        @media (max-width: 480px) {
+            #tips-bar { font-size: 13px; padding: 8px; gap: 8px; }
+            #tips-bar button { padding: 4px 6px; font-size: 16px; }
+        }
+    </style>
+
 </head>
 
 <body>
@@ -1302,6 +1348,88 @@
             src="https://www.facebook.com/tr?id={{ facebook_pixel_id }}&ev=PageView&noscript=1"/>
     </noscript>
     <!-- End Meta Pixel Code -->
+
+    <script>
+        (function () {
+            // LISTE DES ASTUCES (modifie ici si besoin)
+            const tips = [
+            "Clique sur aide pour voir les instructions détaillées.",
+            "Tu as droit à un seul lancer de dé par tour.",
+            "Clique sur l’icône main pour lancer ton dé.",
+            "Tu as 60 secondes pour jouer ton tour.",
+            "Si tu ne joues pas, le système joue automatiquement.",
+            "Obtiens un 6 pour sortir un pion de ta base.",
+            "Clique sur un pion pour le déplacer après ton lancer.",
+            "Ton pion avance selon le chiffre obtenu au dé.",
+            "Si aucun pion ne peut bouger, ton tour passe.",
+            "Un pion capturé retourne directement à la base.",
+            "Le premier à rentrer tous ses pions gagne la partie."
+            ];
+
+            // CONFIG : interval (ms)
+            const ROTATE_INTERVAL = 4000; // 4 secondes
+
+            // éléments DOM
+            const inner = document.getElementById('tips-inner');
+            const prevBtn = document.getElementById('tips-prev');
+            const nextBtn = document.getElementById('tips-next');
+            let idx = 0;
+            let timer = null;
+            let fading = false;
+
+            function showTip(i) {
+            if (fading) return;
+            fading = true;
+            inner.style.opacity = 0; // fade out
+            setTimeout(() => {
+                inner.textContent = tips[i] || '';
+                inner.style.opacity = 1; // fade in
+                setTimeout(() => { fading = false; }, 320);
+            }, 300);
+            }
+
+            function nextTip() {
+            idx = (idx + 1) % tips.length;
+            showTip(idx);
+            }
+
+            function prevTip() {
+            idx = (idx - 1 + tips.length) % tips.length;
+            showTip(idx);
+            }
+
+            function startAuto() {
+            stopAuto();
+            timer = setInterval(nextTip, ROTATE_INTERVAL);
+            }
+
+            function stopAuto() {
+            if (timer) { clearInterval(timer); timer = null; }
+            }
+
+            // contrôles manuels
+            nextBtn.addEventListener('click', () => { nextTip(); startAuto(); });
+            prevBtn.addEventListener('click', () => { prevTip(); startAuto(); });
+
+            // pause on hover / touch
+            document.getElementById('tips-bar').addEventListener('mouseenter', stopAuto);
+            document.getElementById('tips-bar').addEventListener('mouseleave', startAuto);
+            document.getElementById('tips-bar').addEventListener('touchstart', stopAuto, {passive:true});
+            document.getElementById('tips-bar').addEventListener('touchend', startAuto, {passive:true});
+
+            // initial display
+            showTip(idx);
+            startAuto();
+
+            // Expose simple API si besoin ailleurs
+            window.TipsTicker = { nextTip, prevTip, startAuto, stopAuto, setTips(newTips) {
+            if (Array.isArray(newTips) && newTips.length) {
+                tips.length = 0; tips.push(...newTips);
+                idx = 0; showTip(0);
+            }
+            }};
+        })();
+    </script>
 
    {% endblock %}
 

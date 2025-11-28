@@ -18,13 +18,15 @@
                         <div class="lottery-content">
                             <div class="section-text text-center">
                                 <div class="single-box">
-                    
                                     <div class="btn-area mt-5" id="btn-aide-instructions">
                                         <a href="javascript:void(0)" class="btn btn-outline-info btn-sm aide-instructions-action">Aide et instructions
                                         </a>
                                     </div>
-                                    <p><small style="font-size: 10px">Clique ici pour voir l'aide et les instructions détaillées.</small></p>
-
+                                    <div id="tips-bar" aria-live="polite">
+                                        <div id="tips-inner"></div>
+                                        <button id="tips-prev" aria-label="Précédent">‹</button>
+                                        <button id="tips-next" aria-label="Suivant">›</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
