@@ -640,7 +640,7 @@ def api_update_room_info(request):
                     if participation.profil == player:
                         participation.etat_victoire = True
                         # deposons le gain du gagnant
-                        if player.type_profil == TypeProfil.Physique and player.pk != 4:
+                        if player.type_profil == TypeProfil.Physique:
                             transaction_mise = Transaction(
                                 config=config,
                                 gain=partie.montant_cagnotte,
