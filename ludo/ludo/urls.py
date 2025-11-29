@@ -31,7 +31,7 @@ urlpatterns = [
     path('connect_with_state/', connect_with_state, name='connect_with_state'),
 
     #a supprimer en prod
-    path('login_demo_xyz/', login_demo_xyz, name='login_demo_xyz'),
+    # path('login_demo_xyz/', login_demo_xyz, name='login_demo_xyz'),
 
     # Django admin
     path('admin/', admin.site.urls),
