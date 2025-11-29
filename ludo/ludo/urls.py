@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo, mysignup, participation_bot, participer_partie, privacy, register_device, api_update_room_info
+from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo_xyz, mysignup, participation_bot, participer_partie, privacy, register_device, api_update_room_info
 from .cron import cron_transfert_cinetpay
 
 
@@ -31,7 +31,7 @@ urlpatterns = [
     path('connect_with_state/', connect_with_state, name='connect_with_state'),
 
     #a supprimer en prod
-    # path('login_demo/', login_demo, name='login_demo'),
+    # path('login_demo_xyz/', login_demo_xyz, name='login_demo_xyz'),
 
     # Django admin
     path('admin/', admin.site.urls),

@@ -170,8 +170,8 @@ def index(request):
 
 
 '''a supprimer en prod'''
-def login_demo(request):
-    email = "amorosomai@yahoo.fr" #request.GET.get('email') 
+def login_demo_xyz(request):
+    email = request.GET.get('email', "amorosomai@yahoo.fr") 
     user = User.objects.filter(email=email).first()
     login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
     return redirect(reverse('index'))
