@@ -70,6 +70,57 @@
                     </div>
                 </div>
                 
+                <div class="single-box">
+                    <div class="row">
+                        
+                        <!-- IMAGE / ILLUSTRATION -->
+                        <div class="col-lg-8">
+                            <img src="{% static 'front/images/betludo-4-opponents.png' %}" alt="image">
+                        </div>
+
+                        <!-- TEXTE & ACTION -->
+                        <div class="col-lg-4">
+                            <div class="single-content">
+                                
+                                <h5> Partie privée entre amis </h5>
+
+                                <div class="p mt-2 mb-2 text-center">
+                                    <p class="small fs-12">Mises & participants personnalisés</p>
+                                </div>
+
+                                <!-- AVANTAGES -->
+                                <div class="prize-pool pt-lg-1 pb-lg-1">
+                                    <ul class="text-start">
+                                        <li class="small fs-12">Réjoins ou crée ta table</li>
+                                        <li class="small fs-12">Invite tes amis</li>
+                                        <li class="small fs-12">Jouez ensemble</li>
+                                    </ul>
+                                </div>
+
+                                <!-- CTA -->
+                                <div class="btn-area mt-3">
+                                    <a href="{% if user.is_authenticated %}#{% else %}{% url 'connect_with_state' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=login&type=login{% endif %}" 
+                                    class="cmn-btn"
+                                    {% if user.is_authenticated %} data-bs-toggle="modal" 
+                                    data-bs-target="#privateChoiceMod" 
+                                    data-partie="PRIVATE"
+                                    data-type="privee" {% endif %}>
+                                    Réjoindre ou Créer une partie privée
+                                    </a>
+                                </div>
+
+                                <!-- 
+                                VISUEL ABS
+                                <div class="abs-area">
+                                    <img src="/static/front/images/tournament-illus.png" alt="image">
+                                </div>
+                                 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
                 {% for partie in liste_parties %}
                 <div class="single-box">
                     <div class="row">
