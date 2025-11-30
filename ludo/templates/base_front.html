@@ -523,6 +523,7 @@
                                                             <img src="{% static 'front/images/icon/counter-icon-1.png' %}" style="max-width:64px" alt="icon">
                                                             <input type="hidden" id="recharge-input-url" class="d-none" value="{% url 'player:player_rechargement' 'complement_url_recharge' %}">
                                                             <input type="text" id="recharge-input" class="money_field" value="0">
+                                                            <p class="text-warning small" id="recharge-minimum-depot-alert">Le montant minimum de dépôt est de {{ config.minimum_depot|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                         </div>
                                                         <div class="btn-area text-center">
                                                             <a href="javascript:void(0)" id="recharge-button" class="cmn-btn mt-4">Recharger
@@ -567,8 +568,8 @@
                                                             <p>Nombre de joueurs : <span id="rejoindre_partie_privee-nombre_participants">2</span></p>
                                                             <p>Gain : <a href="#"><span id="rejoindre_partie_privee-gain" style="color:rgb(161, 255, 0)">1 000</span> {{ config.currency|default:'FCFA' }}</a></p>
                                                             <p class="rejoindre_partie_privee-solde-bon">Tu seras debité{{ complement_genre }} de : <span id="rejoindre_partie_privee-debit">1 000</span> {{ config.currency|default:'FCFA' }} pour rejoindre cette partie privée !</p>
-                                                            <p class="rejoindre_partie_privee-solde-mauvais">Ton solde (<span id="rejoindre_partie_privee-solde">1 000</span> {{ config.currency|default:'FCFA' }}) est inférieur à la mise attendue. Merci de 
-                                                            <a href="javascript:void(0)" class="recharge-btn recharge" id="rejoindre_partie_privee-link-recharge"  data-bs-dismiss="modal"
+                                                            <p class="rejoindre_partie_privee-solde-mauvais">Ton solde (<span id="rejoindre_partie_privee-solde">1 000</span> {{ config.currency|default:'FCFA' }}) est inférieur à la mise attendue. 
+                                                            Merci de <a href="javascript:void(0)" class="recharge-btn recharge" id="rejoindre_partie_privee-link-recharge"  data-bs-dismiss="modal"
                                                             aria-label="Close" data-bs-toggle="modal" data-bs-target="#rechargeMod">recharger ton compte</a> avant de continuer !</p>
                                                         </div>
                                                         <p class="text-danger rejoindre_partie_privee-code-erreur d-none">Désolé, ce code ne correspond à aucune partie privée active !</p>

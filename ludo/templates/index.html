@@ -224,10 +224,18 @@
                     else{
                         $(".mise-solde-bon").hide();
                         $(".mise-solde-mauvais").show();
+                        $('#recharge-minimum-depot-alert').hide();
                         //$('#recharge-input').attr('data-difference_solde_mise', Math.abs(difference_solde_mise));
                         //$('#recharge-input').attr('data-minimum_depot', minimum_depot);
                         //$("#recharge-input").val(multipleSuperieur(Math.abs(difference_solde_mise), minimum_depot));  
-                        let montant_init_recharge = Math.abs(difference_solde_mise) >= minimum_depot ? Math.abs(difference_solde_mise) : minimum_depot
+                        let montant_init_recharge = 0;
+                        if(Math.abs(difference_solde_mise) >= minimum_depot){
+                            montant_init_recharge = Math.abs(difference_solde_mise);
+                        }
+                        else{
+                            montant_init_recharge = minimum_depot;
+                            $('#recharge-minimum-depot-alert').show();
+                        }
                         $('#recharge-input').remove();
                         $('#recharge-input-container').append('<input id="recharge-input" type="text" class="money_field" value ="' + montant_init_recharge + '" data-difference_solde_mise="' + montant_init_recharge + '" data-minimum_depot="' + minimum_depot + '">');
                         $("#recharge-button").attr("href", $("#recharge-input-url").val().replace("complement_url_recharge", String(Math.abs(difference_solde_mise)).replace(/\s/g, '')));
