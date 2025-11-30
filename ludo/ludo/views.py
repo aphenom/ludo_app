@@ -627,7 +627,7 @@ def api_update_room_info(request):
                     participation.save()
                     
                     if visiteur and participation.profil != player:
-                        send_notification_to_device(visiteur.visiteur_id, "Démarrage de la partie", f"Votre partie {partie} vient de démarrer ; assurer de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !")
+                        send_notification_to_device(visiteur.visiteur_id, "Démarrage de la partie", f"Ta partie {partie} vient de démarrer ; assure-toi de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !")
 
             if partie and partie.etat_demarrage is True and partie.etat_fin is False and event_type == "etat_fin":
                 partie.date_fin = timezone.now()
@@ -658,7 +658,7 @@ def api_update_room_info(request):
                     visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 
                                                         etat_suppression=False).order_by("-pk").first()
                     if visiteur:
-                        send_notification_to_device(visiteur.visiteur_id, "Fin de la partie", f"Votre partie {partie} vient de finir. Le vainqueur est : {partie.vainqueur.code} !")
+                        send_notification_to_device(visiteur.visiteur_id, "Fin de la partie", f"Ta partie {partie} vient de finir. Le vainqueur est : {partie.vainqueur.code} !")
 
             # Réponse de succès
             return JsonResponse({"message": "Room info received and processed."}, status=200)

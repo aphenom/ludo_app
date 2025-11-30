@@ -167,7 +167,7 @@ class Partie(models.Model):
         verbose_name = "partie"  
     
     def __str__(self):
-        return ("{} - Mise : {} - Participants : {} - Cagnotte : {}".format(self.code, intcomma(floatformat(self.montant_mise,-2)), self.nombre_participants, intcomma(floatformat(self.montant_cagnotte,-2))))
+        return ("{} | Mise : {} | Participants : {} | Cagnotte : {}".format(self.code, intcomma(floatformat(self.montant_mise,-2)), self.nombre_participants, intcomma(floatformat(self.montant_cagnotte,-2))))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
