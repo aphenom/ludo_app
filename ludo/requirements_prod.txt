@@ -52,6 +52,7 @@ PySocks==1.7.1
 python-dateutil==2.9.0.post0
 python-decouple==3.8
 python-dotenv==1.2.1
+python-telegram-bot==22.5
 python-utils==3.8.2
 pytz==2024.2
 redis==5.2.0

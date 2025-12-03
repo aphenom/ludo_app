@@ -17,7 +17,7 @@ import requests
 from core.models import Mise
 from .tasks import executer_bot_navigation
 from .my_enum import TypeProfil, TypeTransaction, Visibilite
-from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device, send_state_mail
+from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device, send_state_mail, send_telegram_message
 from player.models import Participation, Partie, Profil, Transaction, Visiteur
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -258,10 +258,18 @@ def participer_partie(request, leurre, type, code):
         transaction_mise.save()
         
         # Rediriger vers la page de la partie
-        # envoyons un mail pour signaler demarrage partie
-        send_state_mail("amosk.consulting@gmail.com", "Jeu lancé", "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
-        # executer_bot_navigation(request.build_absolute_uri(reverse('participation_bot', args=[code])))
         response = reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), code])
+        
+        if partie.places_disponibles > 0:
+            # envoyons un mail pour signaler demarrage partie
+            send_state_mail("amosk.consulting@gmail.com", "Jeu #{} lancé par {}".format(code, profil.code), "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
+            # notification télégramme
+            send_telegram_message(request, 
+                          "<b>🎲🎮 Nouvelle partie lancée !</b>"
+                          "\n\nUn joueur attend un adversaire♟️ "
+                          "👉 <b>Rejoins le et défie le maintenant !</b>\n"
+                          "<a href='{}'>🔗 lucongo.com</a>".format(request.build_absolute_uri(response)))
+        # executer_bot_navigation(request.build_absolute_uri(reverse('participation_bot', args=[code])))
 
     except Partie.DoesNotExist:
         # Gérer l'erreur si la partie n'existe pas

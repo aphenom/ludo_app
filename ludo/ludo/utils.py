@@ -14,6 +14,9 @@ import requests
 import json
 from django.core.mail import send_mail
 
+from telegram import Bot
+from asgiref.sync import async_to_sync # Importez cet utilitaire
+
 from decouple import config as env
 
 
@@ -194,3 +197,32 @@ def send_state_mail(email, subject, state, message):
         recipient_list=[email],
         fail_silently=True,
     )
+
+
+def send_telegram_message(request, message):
+    bot = Bot(token=env('BOT_TOKEN'))
+    
+    # Définissez une fonction asynchrone locale ou utilisez une lambda
+    # pour encapsuler l'appel complet à l'API.
+    async def send_message_task():
+        return await bot.send_message(
+            chat_id=env('CHANNEL_ID'), 
+            text=message,
+            parse_mode='HTML'
+        )
+
+    # Utilisez async_to_sync sur la *fonction* que vous venez de définir, 
+    # puis appelez-la immédiatement avec () et capturez le résultat.
+    try:
+        # sent_message_object sera maintenant l'objet Message de Telegram
+        sent_message_object = async_to_sync(send_message_task)()
+        
+        # Note: Les versions récentes de PTB utilisent 'id' au lieu de 'message_id'
+        print(f"Message envoyé avec succès. ID: {sent_message_object.id}")
+
+        return sent_message_object
+        
+    except Exception as e:
+        print(f"Une erreur est survenue lors de l'envoi du message Telegram: {e}")
+        # Gérez l'erreur comme vous le souhaitez dans votre application Django
+        return None
