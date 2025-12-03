@@ -200,13 +200,13 @@ def send_state_mail(email, subject, state, message):
 
 
 def send_telegram_message(request, message):
-    bot = Bot(token=env('BOT_TOKEN'))
+    bot = Bot(token=env('TELEGRAM_BOT_TOKEN'))
     
     # Définissez une fonction asynchrone locale ou utilisez une lambda
     # pour encapsuler l'appel complet à l'API.
     async def send_message_task():
         return await bot.send_message(
-            chat_id=env('CHANNEL_ID'), 
+            chat_id=env('TELEGRAM_CHANNEL_ID'), 
             text=message,
             parse_mode='HTML'
         )
@@ -226,3 +226,24 @@ def send_telegram_message(request, message):
         print(f"Une erreur est survenue lors de l'envoi du message Telegram: {e}")
         # Gérez l'erreur comme vous le souhaitez dans votre application Django
         return None
+    
+def delete_telegram_message(request, message_id):
+    bot = Bot(token=env('TELEGRAM_BOT_TOKEN'))
+    
+    async def delete_message_task():
+        # Appelle la méthode delete_message de l'API Telegram
+        return await bot.delete_message(
+            chat_id=env('TELEGRAM_CHANNEL_ID'),
+            message_id=message_id
+        )
+
+    try:
+        # Exécute la tâche de manière synchrone
+        success = async_to_sync(delete_message_task)()
+        print(f"Message ID {message_id} supprimé avec succès.")
+        return success # Renvoie True si réussi
+    except Exception as e:
+        # Gère les erreurs (par exemple, si le message a déjà été supprimé, 
+        # si le bot n'a pas les droits d'administration, etc.)
+        print(f"Erreur lors de la suppression du message: {e}")
+        return False    
