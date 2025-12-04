@@ -155,6 +155,8 @@ class Partie(models.Model):
     
     etat_demarrage = models.BooleanField('état démarrage', default=False)
     etat_fin = models.BooleanField('état fin', default=False)
+    
+    message_telegram_id = models.CharField('Message Telegram ID', max_length=20, null=True, blank=True)
 
     mise = models.ForeignKey(Mise, models.SET_NULL, null=True, blank=True, related_name='mise_parties', related_query_name="mise_partie", verbose_name = "mise")
     taux_comission = models.ForeignKey(TauxCommission, models.SET_NULL, null=True, blank=True, related_name='taux_comission_parties', related_query_name="taux_comission_partie", verbose_name = "taux de comission")

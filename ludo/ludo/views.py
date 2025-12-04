@@ -17,7 +17,7 @@ import requests
 from core.models import Mise
 from .tasks import executer_bot_navigation
 from .my_enum import TypeProfil, TypeTransaction, Visibilite
-from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, send_notification_to_device, send_state_mail, send_telegram_message
+from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, delete_telegram_message, send_notification_to_device, send_state_mail, send_telegram_message
 from player.models import Participation, Partie, Profil, Transaction, Visiteur
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -266,9 +266,9 @@ def participer_partie(request, leurre, type, code):
             # notification télégramme
             send_telegram_message(request, 
                           "<b>🎲🎮 Nouvelle partie lancée !</b>"
-                          "\n\nUn joueur attend un adversaire♟️ "
-                          "👉 <b>Rejoins le et défie le maintenant !</b>\n"
-                          "<a href='{}'>🔗 lucongo.com</a>".format(request.build_absolute_uri(response)))
+                          "\n\nUn joueur attend un adversaire♟️ \n"
+                          "👉 <b>Rejoins le et défie le maintenant !</b> \n"
+                          "<a href='{}'>🔗 lucongo.com</a>".format(request.build_absolute_uri(response)), code)
         # executer_bot_navigation(request.build_absolute_uri(reverse('participation_bot', args=[code])))
 
     except Partie.DoesNotExist:
@@ -623,10 +623,13 @@ def api_update_room_info(request):
                                                                etat_suppression=False)
 
             if partie and partie.etat_demarrage is False and event_type == "etat_demarrage":
+                
                 partie.date_demarrage = timezone.now()
                 partie.etat_demarrage = True
                 partie.save()
+                
                 for participation in participations:
+                
                     visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 
                                                         etat_suppression=False).order_by("-pk").first()
                 
@@ -634,21 +637,32 @@ def api_update_room_info(request):
                     participation.etat_demarrage = True
                     participation.save()
                     
+                    #suppression notification telegram
+                    if partie.message_telegram_id:
+                        delete_telegram_message(request, partie.message_telegram_id)
+                    
                     if visiteur and participation.profil != player:
                         send_notification_to_device(visiteur.visiteur_id, "Démarrage de la partie", f"Ta partie {partie} vient de démarrer ; assure-toi de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !")
 
             if partie and partie.etat_demarrage is True and partie.etat_fin is False and event_type == "etat_fin":
+                
                 partie.date_fin = timezone.now()
                 partie.etat_fin = True
                 partie.vainqueur = player
                 partie.save()
+
                 for participation in participations:
+                   
                     participation.date_fin = timezone.now()
                     participation.etat_fin = True
+                    
                     if participation.profil == player:
+                    
                         participation.etat_victoire = True
                         # deposons le gain du gagnant
+                    
                         if player.type_profil == TypeProfil.Physique:
+                    
                             transaction_mise = Transaction(
                                 config=config,
                                 gain=partie.montant_cagnotte,
@@ -661,6 +675,7 @@ def api_update_room_info(request):
                                 profil=player
                             )
                             transaction_mise.save()
+
                     participation.save()
 
                     visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 

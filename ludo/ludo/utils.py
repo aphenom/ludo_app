@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.db.models import Q, Sum
 
 from core.models import Config, TauxCommission, TauxTransaction
-from player.models import HistoriqueNotification, Participation, Profil, Transaction
+from player.models import HistoriqueNotification, Participation, Profil, Transaction, Partie
 from .my_enum import Genre, TypeTransaction
 
 import requests
@@ -199,7 +199,7 @@ def send_state_mail(email, subject, state, message):
     )
 
 
-def send_telegram_message(request, message):
+def send_telegram_message(request, message, code = None):
     bot = Bot(token=env('TELEGRAM_BOT_TOKEN'))
     
     # Définissez une fonction asynchrone locale ou utilisez une lambda
@@ -219,6 +219,12 @@ def send_telegram_message(request, message):
         
         # Note: Les versions récentes de PTB utilisent 'id' au lieu de 'message_id'
         print(f"Message envoyé avec succès. ID: {sent_message_object.id}")
+
+        if code and sent_message_object.id:
+            partie = Partie.objects.filter(code=code).first()
+            if partie:
+                partie.message_telegram_id = sent_message_object.id
+                partie.save()
 
         return sent_message_object
         
