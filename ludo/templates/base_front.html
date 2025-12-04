@@ -612,8 +612,8 @@
                                                             <p>Nombre de joueurs : <span id="choix_partie_privee-nombre_participants">2</span></p>
                                                             <p>Gain : <a href="#"><span id="choix_partie_privee-gain" style="color:rgb(161, 255, 0)">1 000</span> {{ config.currency|default:'FCFA' }}</a></p>
                                                             <p class="choix_partie_privee-solde-bon">Tu seras debité{{ complement_genre }} de : <span id="choix_partie_privee-debit">1 000</span> {{ config.currency|default:'FCFA' }} pour rejoindre cette partie !</p>
-                                                            <p class="choix_partie_privee-solde-mauvais">Ton solde (<span id="choix_partie_privee-solde">1 000</span> {{ config.currency|default:'FCFA' }}) est inférieur à la mise attendue. Merci de 
-                                                            <a href="javascript:void(0)" class="recharge-btn recharge" id="choix_partie_privee-link-recharge"  data-bs-dismiss="modal"
+                                                            <p class="choix_partie_privee-solde-mauvais">Ton solde (<span id="choix_partie_privee-solde">1 000</span> {{ config.currency|default:'FCFA' }}) est inférieur à la mise attendue. <br/>
+                                                            Merci de <a href="javascript:void(0)" class="recharge-btn recharge" id="choix_partie_privee-link-recharge"  data-bs-dismiss="modal"
                                                             aria-label="Close" data-bs-toggle="modal" data-bs-target="#rechargeMod">recharger ton compte</a> ou de choisir un autre type de partie privée avant de continuer !</p>
                                                             <div class="btn-area text-center">
                                                                 <input type="hidden" id="creer-partie_privee-input-url" class="d-none" value="{% url 'creer_partie_privee' 'complement_url_nombre' 'complement_url_leurre' 'complement_url_mise' %}">
