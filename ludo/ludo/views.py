@@ -636,13 +636,14 @@ def api_update_room_info(request):
                     participation.date_demarrage = timezone.now()
                     participation.etat_demarrage = True
                     participation.save()
-                    
-                    #suppression notification telegram
-                    if partie.message_telegram_id:
-                        delete_telegram_message(request, partie.message_telegram_id)
-                    
+
+                    # notification push particpants                
                     if visiteur and participation.profil != player:
                         send_notification_to_device(visiteur.visiteur_id, "Démarrage de la partie", f"Ta partie {partie} vient de démarrer ; assure-toi de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !")
+
+                #suppression notification telegram
+                if partie.message_telegram_id:
+                    delete_telegram_message(request, partie.message_telegram_id)
 
             if partie and partie.etat_demarrage is True and partie.etat_fin is False and event_type == "etat_fin":
                 
