@@ -211,6 +211,10 @@ def participer_partie(request, leurre, type, code):
     profil = ContextConfig(request)['profil']  # Assurez-vous que 'profil' existe dans ContextConfig
     solde = ContextConfig(request)['solde']  # Stocker le solde dans une variable pour éviter d'appeler plusieurs fois
     response = reverse('index')
+    if type in ["Public", "public", Visibilite.Public]:
+        type = Visibilite.Public
+    else:
+        type = Visibilite.Privee
     try:
         # Récupérer les données de la partie
         partie = Partie.objects.get(
