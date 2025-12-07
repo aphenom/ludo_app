@@ -171,7 +171,7 @@
                             </ul>
                             <div class="right-area header-action d-flex align-items-center max-un">
                                 {% if user.is_authenticated %}
-                                    {% if partie_encours is None %}
+                                    {% if partie_encours is None and config and config.etat_partie is True and confi.etat_partie_privee is True %}
                                     <button type="button" class="login privateChoice" data-bs-toggle="modal" data-bs-target="#privateChoiceMod">
                                         <b><img src="{% static 'front/images/icon/games-tab-icon-5.png' %}" alt="icon"> Jeu Privé</b>
                                     </button>
@@ -182,10 +182,10 @@
                                     </div> 
                                     </a>
                                 {% else %}
-                                <a href="{% url 'connect_with_state' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=login&type=login" class="login">
+                                <a href="{% url 'connect_with_state' %}?next={{request.path}}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}&code_invitation={{code_invitation|default:''}}&process=login&type=login" class="login">
                                     Connexion
                                 </a>
-                                <a href="{% url 'connect_with_state' %}?next={{request.path}}&code_invitation={{code_invitation|default:''}}&process=connect&type=signup" class="cmn-btn">
+                                <a href="{% url 'connect_with_state' %}?next={{request.path}}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}&code_invitation={{code_invitation|default:''}}&process=connect&type=signup" class="cmn-btn">
                                     Inscription
                                 </a>
                                 <!-- 

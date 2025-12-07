@@ -41,7 +41,7 @@ from allauth.account.models import EmailAddress
 
 
 # Create a logger for this file
-logger = logging.getLogger(CurrentConfig().app_name)
+logger = logging.getLogger(CurrentConfig().app_name if CurrentConfig() else "Ludo")
 
 # fonctiannilite de connexion facebook
 def facebook_login_with_state(request):

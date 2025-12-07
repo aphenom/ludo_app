@@ -315,8 +315,8 @@
 
             function shareViaEmail() {
                 var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?"+type_invitation+"={{ partie.code }}"; //location.href;
-                var emailSubject = 'Check out this link';
-                var emailBody = 'I found this interesting link and thought you might like it: ' + sharedURL;
+                var emailSubject = 'Partie privée de ludo sur {{ config.app_name|default:"Ludo-Round" }}';
+                var emailBody = 'Rejoins une partie privée de ludo sur {{ config.app_name|default:"Ludo-Round" }} avec ce lien : ' + sharedURL;
                 var mailToLink = 'mailto:?subject=' + encodeURIComponent(emailSubject) + '&body=' + encodeURIComponent(emailBody);
                 window.location.href = mailToLink;
             }
@@ -324,7 +324,7 @@
             function shareNative() {
                 if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
                     // Mobile device, trigger native sharing
-                    var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?"+type_invitation+"={{ profil.code }}"; //location.href;
+                    var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?"+type_invitation+"={{ partie.code }}"; //location.href;
                     navigator.share({ url: sharedURL })
                     .then(() => console.log('Shared successfully.'))
                     .catch((error) => console.log('Error sharing:', error));

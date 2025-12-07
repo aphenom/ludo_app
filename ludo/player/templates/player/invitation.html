@@ -216,8 +216,8 @@
 
         function shareViaEmail() {
             var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?code_invitation={{ profil.code }}"; //location.href;
-            var emailSubject = 'Check out this link';
-            var emailBody = 'I found this interesting link and thought you might like it: ' + sharedURL;
+            var emailSubject = 'Inscription toi sur {{ config.app_name|default:"Ludo-Round" }}';
+            var emailBody = 'Inscris toi sur {{ config.app_name|default:"Ludo-Round" }} avec mon code {{ profil.code }} ou en suivant ce lien : ' + sharedURL;
             var mailToLink = 'mailto:?subject=' + encodeURIComponent(emailSubject) + '&body=' + encodeURIComponent(emailBody);
             window.location.href = mailToLink;
         }

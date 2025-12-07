@@ -70,6 +70,7 @@
                     </div>
                 </div>
                 
+                {% if config and config.etat_partie is True and confi.etat_partie_privee is True %}
                 <div class="single-box">
                     <div class="row">
                         
@@ -119,8 +120,10 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
 
 
+                {% if config and config.etat_partie is True and confi.etat_partie_public is True %}
                 {% for partie in liste_parties %}
                 <div class="single-box">
                     <div class="row">
@@ -175,6 +178,7 @@
                     </div>
                 </div>
                 {% endfor %}
+                {% endif %}
 
                 <button onclick="requestNotificationPermission()" class="d-none">Activer les notifications</button>
                 <button onclick="sendNotification()" class="d-none">Envoyer une notification</button>

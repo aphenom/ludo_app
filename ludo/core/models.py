@@ -173,6 +173,8 @@ class Config(models.Model):
     etat_validation_prealable_retrait = models.BooleanField('état validation prealable retrait', default=True)
     etat_depot = models.BooleanField('état dépôt', default=True)
     etat_partie = models.BooleanField('état partie', default=True)
+    etat_partie_privee = models.BooleanField('état partie privée', default=True)
+    etat_partie_public = models.BooleanField('état partie public', default=True)
 
     date_creation = models.DateTimeField('date création', auto_now_add=True)
     date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)

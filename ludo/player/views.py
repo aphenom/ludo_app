@@ -28,7 +28,7 @@ from django.db import transaction as transaction_db
 import logging
 
 # Create a logger for this file
-logger = logging.getLogger(CurrentConfig().app_name)
+logger = logging.getLogger(CurrentConfig().app_name if CurrentConfig() else "Ludo")
 
 # page tableau de bord de l'utilisateur
 @login_required

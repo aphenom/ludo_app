@@ -200,6 +200,10 @@ def send_state_mail(email, subject, state, message):
 
 
 def send_telegram_message(request, message, code = None):
+    
+    if not env('TELEGRAM_BOT_TOKEN') or not env('TELEGRAM_CHANNEL_ID'):
+        return None
+    
     bot = Bot(token=env('TELEGRAM_BOT_TOKEN'))
     
     # Définissez une fonction asynchrone locale ou utilisez une lambda
@@ -234,6 +238,10 @@ def send_telegram_message(request, message, code = None):
         return None
     
 def delete_telegram_message(request, message_id):
+    
+    if not env('TELEGRAM_BOT_TOKEN') or not env('TELEGRAM_CHANNEL_ID'):
+        return None
+    
     bot = Bot(token=env('TELEGRAM_BOT_TOKEN'))
     
     async def delete_message_task():
