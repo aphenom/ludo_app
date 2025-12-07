@@ -171,7 +171,7 @@
                             </ul>
                             <div class="right-area header-action d-flex align-items-center max-un">
                                 {% if user.is_authenticated %}
-                                    {% if partie_encours is None and config and config.etat_partie is True and confi.etat_partie_privee is True %}
+                                    {% if partie_encours is None and config and config.etat_partie is True and config.etat_partie_privee is True %}
                                     <button type="button" class="login privateChoice" data-bs-toggle="modal" data-bs-target="#privateChoiceMod">
                                         <b><img src="{% static 'front/images/icon/games-tab-icon-5.png' %}" alt="icon"> Jeu Privé</b>
                                     </button>
