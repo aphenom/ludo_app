@@ -1,121 +1,356 @@
-# monapp/tasks.py
-import time
-# Assurez-vous d'installer : pip install celery requests selenium webdriver-manager
-import requests 
 from celery import shared_task
-
+from celery.exceptions import SoftTimeLimitExceeded
 from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-# Importation pour gérer automatiquement le driver
+from selenium.common.exceptions import (
+    TimeoutException,
+    WebDriverException,
+)
 from webdriver_manager.chrome import ChromeDriverManager
-from selenium.common.exceptions import ElementNotInteractableException, WebDriverException, TimeoutException
-from selenium.webdriver.common.action_chains import ActionChains
+import time
 
+positions_base = [
+    # Red base
+    {"x": 67, "y": 67},  # 0
+    {"x": 67, "y": 116},
+    {"x": 117, "y": 67},
+    {"x": 117, "y": 116},
+    # Blue base
+    {"x": 67, "y": 343},
+    {"x": 67, "y": 392},
+    {"x": 117, "y": 343},
+    {"x": 117, "y": 392},
+    # Green base
+    {"x": 343, "y": 343},
+    {"x": 392, "y": 392},
+    {"x": 392, "y": 343},  # 10
+    {"x": 343, "y": 392},
+    # Yellow base
+    {"x": 343, "y": 67},
+    {"x": 392, "y": 116},
+    {"x": 392, "y": 67},
+    {"x": 343, "y": 116},
+]
 
+positions = [
+    # Red base
+    {"x": 67, "y": 67},  # 0
+    {"x": 67, "y": 116},
+    {"x": 117, "y": 67},
+    {"x": 117, "y": 116},
+    # Blue base
+    {"x": 67, "y": 343},
+    {"x": 67, "y": 392},
+    {"x": 117, "y": 343},
+    {"x": 117, "y": 392},
+    # Green base
+    {"x": 343, "y": 343},
+    {"x": 392, "y": 392},
+    {"x": 392, "y": 343},  # 10
+    {"x": 343, "y": 392},
+    # Yellow base
+    {"x": 343, "y": 67},
+    {"x": 392, "y": 116},
+    {"x": 392, "y": 67},
+    {"x": 343, "y": 116},
+    # Map - starting from red field
+    {"x": 45, "y": 200},
+    {"x": 76, "y": 200},
+    {"x": 107, "y": 200},
+    {"x": 138, "y": 200},
+    {"x": 169, "y": 200},  # 20
 
-@shared_task(bind=True, max_retries=3, default_retry_delay=60)
-def executer_bot_navigation(self, url_cible="http://127.0.0.1:8001/"):
+    {"x": 200, "y": 169},
+    {"x": 200, "y": 138},
+    {"x": 200, "y": 107},
+    {"x": 200, "y": 76},
+    {"x": 200, "y": 45},
+    {"x": 200, "y": 14},
+    # Top
+    {"x": 230, "y": 14},
+    {"x": 261, "y": 14},
+    {"x": 261, "y": 45},
+    {"x": 261, "y": 76},  # 30
+    {"x": 261, "y": 107},
+    {"x": 261, "y": 138},
+    {"x": 261, "y": 169},
+
+    {"x": 291, "y": 200},
+    {"x": 321, "y": 200},
+    {"x": 352, "y": 200},
+    {"x": 383, "y": 200},
+    {"x": 414, "y": 200},
+    {"x": 445, "y": 200},
+    # Right
+    {"x": 445, "y": 230},  # 40
+
+    {"x": 445, "y": 261},
+    {"x": 414, "y": 261},
+    {"x": 383, "y": 261},
+    {"x": 352, "y": 261},
+    {"x": 321, "y": 261},
+    {"x": 291, "y": 261},
+
+    {"x": 261, "y": 291},
+    {"x": 261, "y": 322},
+    {"x": 261, "y": 353},
+    {"x": 261, "y": 384},  # 50
+    {"x": 261, "y": 414},
+    {"x": 261, "y": 445},
+    # Bottom
+    {"x": 230, "y": 445},
+
+    {"x": 200, "y": 445},
+    {"x": 200, "y": 414},
+    {"x": 200, "y": 384},
+    {"x": 200, "y": 353},
+    {"x": 200, "y": 322},
+    {"x": 200, "y": 291},
+
+    {"x": 169, "y": 261},  # 60
+    {"x": 138, "y": 261},
+    {"x": 107, "y": 261},
+    {"x": 76, "y": 261},
+    {"x": 45, "y": 261},
+
+    {"x": 15, "y": 261},
+    # Left
+    {"x": 15, "y": 231},  # 66
+    # One behind red base
+    {"x": 15, "y": 200},  # 67
+    # Red end
+    {"x": 45, "y": 231},  # 68
+    {"x": 76, "y": 231},
+    {"x": 107, "y": 231},
+    {"x": 138, "y": 231},
+    {"x": 169, "y": 231},
+    {"x": 200, "y": 231},  # 73
+    # Blue end
+    {"x": 231, "y": 414},  # 74
+    {"x": 231, "y": 384},
+    {"x": 231, "y": 353},
+    {"x": 231, "y": 322},
+    {"x": 231, "y": 291},
+    {"x": 231, "y": 260},  # 79
+    # Green end
+    {"x": 414, "y": 231},  # 80
+    {"x": 383, "y": 231},
+    {"x": 352, "y": 231},
+    {"x": 321, "y": 231},
+    {"x": 290, "y": 231},
+    {"x": 259, "y": 231},  # 85
+    # Yellow base
+    {"x": 230, "y": 45},  # 86
+    {"x": 230, "y": 76},
+    {"x": 230, "y": 107},
+    {"x": 230, "y": 138},
+    {"x": 230, "y": 169},
+    {"x": 230, "y": 200},  # 91
+]
+
+@shared_task(
+    bind=True,
+    max_retries=3,
+    default_retry_delay=60,
+    # time_limit=300,   # 5 min
+    autoretry_for=(),      # on gère nous-mêmes
+    retry_backoff=True,
+    retry_jitter=True,
+)
+def executer_bot_navigation(self, url_cible):
     """
-    Tâche Celery qui agit comme un utilisateur indépendant en utilisant Selenium.
+    Tâche Celery Selenium robuste (safe worker).
     """
-    print(f"🤖 Début de l'action du bot pour l'URL : {url_cible}")
     driver = None
-    
+    print(f"🤖 Début bot → {url_cible}")
+
     try:
-        # Configuration des options Chrome Headless (pas de fenêtre visible)
+        # =============================
+        # 1️⃣ SETUP CHROME
+        # =============================
         chrome_options = Options()
         chrome_options.add_argument("--headless")
+        chrome_options.add_argument("--disable-gpu")
         chrome_options.add_argument("--no-sandbox")
         chrome_options.add_argument("--disable-dev-shm-usage")
-        # chrome_options.add_argument("--disable-gpu") # Souvent inutile sur les systèmes modernes
         chrome_options.add_argument("--window-size=1920,1080")
 
-        # Initialisation du service et du driver
-        # ChromeDriverManager installe la bonne version du driver automatiquement
         service = Service(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=chrome_options)
-        
-        # Ouvre la page cible avec Selenium (remplace le requests.get)
-        driver.get(url_cible)
-        print(f"🤖 Page ouverte. Titre : {driver.title}")
 
-        # --- VOTRE LOGIQUE SELENIUM ---
-
-        # Utiliser WebDriverWait pour attendre que l'iframe soit présent et basculer dedans
         wait = WebDriverWait(driver, 60)
 
-        # 1. Attendre que l'iFrame soit présent et basculer vers lui
-        # Cette ligne bascule le contexte du driver.
-        wait.until(EC.frame_to_be_available_and_switch_to_it((By.ID, "gameFrame")))
-        
-        print("🤖 Basculé DANS l'iFrame 'gameFrame'")
+        # =============================
+        # 2️⃣ OUVERTURE PAGE
+        # =============================
+        driver.get(url_cible)
+        print(f"📄 Page chargée : {driver.title}")
 
-        # --- AJOUTEZ CETTE LIGNE DE DÉBOGAGE ---
-        driver.save_screenshot("screenshot_interieur_iframe.png")
-        print("🤖 Capture d'écran de l'intérieur de l'iframe sauvegardée.")
-        # --- FIN DU DÉBOGAGE ---
+        # =============================
+        # 3️⃣ IFRAME
+        # =============================
+        wait.until(EC.presence_of_element_located((By.ID, "gameFrame")))
+        driver.switch_to.frame("gameFrame")
+        print("🧩 Iframe OK")
 
-        # 2. Trouver le conteneur principal qui détient les divs ciblés.
-        # ON UTILISE MAINTENANT 'driver.find_element' (au singulier)
-        try:
-            # On cherche l'ID 'root' DANS le contexte de l'iFrame
-            conteneur_parent = wait.until(EC.presence_of_element_located((By.ID, "root")))
-            print("✅ Conteneur parent #root trouvé.")
-        except Exception as e:
-            # Si presence_of_element_located échoue, il lève une TimeoutException,
-            # et nous capturons cela ici.
-            print(f"❌ Conteneur parent non trouvé (ID 'root'). Erreur: {e}")
-            return {"status": "error", "message": "Conteneur parent non trouvé"}
-            
-        # 3. Trouver TOUS les divs à l'intérieur de ce conteneur
-        # find_elements sur l'objet 'conteneur_parent' (l'élément WebElement)
-        tous_les_divs = conteneur_parent.find_elements(By.TAG_NAME, "div")
-        
-        print(f"🤖 Total de divs trouvés dans le conteneur : {len(tous_les_divs)}")
+        # =============================
+        # 4️⃣ DÉS
+        # =============================
+        wait.until(
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "div[class^='Dice_container__']")
+            )
+        )
+        print("🎲 Dés visibles")
 
-        terme_specifique = "Dice_container__" # <-- Le début de votre nom de classe
+        # =============================
+        # 5️⃣ ROOT
+        # =============================
+        root = wait.until(EC.presence_of_element_located((By.ID, "root")))
+        print("🌱 Root OK")
 
-        # 4. Itérer, filtrer et tenter le clic
-        # ... (Boucle de clic inchangée) ...
-        compteur_clics = 0
-        for div in tous_les_divs:
-            class_attribute = div.get_attribute("class") or ""
+        # =============================
+        # 6️⃣ CLIQUE SUR LES DÉS
+        # =============================
+        dice_divs = root.find_elements(By.CSS_SELECTOR, "div[class^='Dice_container__']")
+        print(f"🎯 {len(dice_divs)} dés détectés")
 
-            if class_attribute.startswith(terme_specifique):
-                print(f"👉 Div pertinent trouvé : {class_attribute}. Essai de clic...")
-                try:
-                    #div.click()
-                    #driver.execute_script("arguments[0].click();", div)
-                    actions = ActionChains(driver)
-                    actions.move_to_element(div).click().perform()
-                    compteur_clics += 1
-                    print(f"✅ Clic ActionChains réussi sur l'élément.")
-                    driver.save_screenshot("screenshot_after_click{}.png".format(compteur_clics))
-                
-                except (ElementNotInteractableException, WebDriverException) as e:
-                    print(f"⚠️ Impossible de cliquer sur l'élément, passage au suivant.")
-                    pass 
+        for i, div in enumerate(dice_divs, start=1):
+            try:
+                # 🔍 HTML AVANT
+                html_avant = dump_html(driver, div, f"AVANT clic #{i}")
+                driver.execute_script(
+                    """
+                    const r = arguments[0].getBoundingClientRect();
+                    const x = r.left + r.width / 2;
+                    const y = r.top + r.height / 2;
+                    const el = document.elementFromPoint(x, y);
+                    if (!el) return;
+                    ['mousedown','mouseup','click'].forEach(t =>
+                        el.dispatchEvent(new MouseEvent(t, {
+                            bubbles:true,
+                            cancelable:true,
+                            clientX:x,
+                            clientY:y
+                        }))
+                    );
+                    """,
+                    div,
+                )
+                time.sleep(0.6)
+                # 🔍 HTML APRÈS
+                html_apres = dump_html(driver, div, f"APRÈS clic #{i}")
+            except Exception as e:
+                print(f"⚠️ Dé non cliqué #{i} : {e}")
 
-        print(f"✅ Itération terminée. Total de clics effectués : {compteur_clics}")
+        print("✅ Dés traités")
 
-        # 5. Revenir au contexte principal si nécessaire
+        # =============================
+        # 7️⃣ CANVAS
+        # =============================
+        canvas = wait.until(
+            EC.presence_of_element_located(
+                (By.CSS_SELECTOR, "canvas.canvas-container")
+            )
+        )
+
+        driver.execute_script(
+            "arguments[0].scrollIntoView({block:'center'});", canvas
+        )
+        time.sleep(0.5)
+        print("🖼 Canvas prêt")
+
+        # =============================
+        # 8️⃣ CLIC SUR LES PIONS (JS)
+        # =============================
+        for i, pos in enumerate(positions_base, start=1):
+            driver.execute_script(
+                """
+                const canvas = arguments[0];
+                const x = arguments[1];
+                const y = arguments[2];
+                const rect = canvas.getBoundingClientRect();
+
+                const cx = rect.left + x;
+                const cy = rect.top + y;
+
+                ['mousedown','mouseup','click'].forEach(type => {
+                    canvas.dispatchEvent(new MouseEvent(type, {
+                        bubbles: true,
+                        cancelable: true,
+                        clientX: cx,
+                        clientY: cy
+                    }));
+                });
+                """,
+                canvas,
+                pos["x"],
+                pos["y"],
+            )
+            time.sleep(0.25)
+
+        print(f"✅ {len(positions_base)} pions cliqués")
+
+        # =============================
+        # 9️⃣ SORTIE
+        # =============================
         driver.switch_to.default_content()
-        print("🤖 Revenu au contenu principal.")
+        print("🏁 Bot terminé avec succès")
 
-        # 6. Finalisation (inchangée)
-        time.sleep(10)
-        print("✅ Action du bot terminée avec succès.")
-        return {"status": "success", "url": url_cible}
-        
+        return {
+            "status": "success",
+            "url": url_cible,
+            "dice_clicked": len(dice_divs),
+            "pawns_clicked": len(positions_base),
+        }
+
+    # ==================================================
+    # 🔁 ERREURS TEMPORAIRES → RETRY
+    # ==================================================
+    except (TimeoutException, WebDriverException) as e:
+        print(f"⚠️ Erreur Selenium (retry possible) : {e}")
+
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=e)
+
+        print("❌ Max retries atteint")
+        raise
+
+    # ==================================================
+    # ⏱ TIME LIMIT
+    # ==================================================
+    except SoftTimeLimitExceeded:
+        print("⏱️ Time limit atteint")
+        raise
+
+    # ==================================================
+    # ❌ ERREUR LOGIQUE → PAS DE RETRY
+    # ==================================================
     except Exception as e:
-        print(f"❌ Une erreur fatale est survenue : {e}")
-        return {"status": "error", "message": str(e)}
+        print(f"❌ Erreur fatale : {e}")
+        raise
 
+    # ==================================================
+    # 🧹 CLEANUP
+    # ==================================================
     finally:
         if driver:
-            driver.quit()
+            try:
+                driver.quit()
+            except Exception:
+                pass
+
+
+
+def dump_html(driver, element, label):
+    html = driver.execute_script(
+        "return arguments[0].outerHTML;", element
+    )
+    print(f"\n🔍 HTML ({label}) :\n{html}\n")
+    return html
+
 

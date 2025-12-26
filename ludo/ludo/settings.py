@@ -255,13 +255,13 @@ PHONENUMBER_DEFAULT_REGION = 'CI' #CD #CI
 X_FRAME_OPTIONS = 'ALLOWALL'
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "mail.ludo-round.com" #mail.lucongo.com #mail.ludo-round.com
+EMAIL_HOST = config('EMAIL_HOST') #"mail.ludo-round.com" #mail.lucongo.com #mail.ludo-round.com
 EMAIL_PORT = 587
-EMAIL_HOST_USER = "contact@ludo-round.com" #contact@lucongo.com #contact@ludo-round.com
-EMAIL_HOST_PASSWORD = "contactLR123*" #contactLC123* #contactLR123* 
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+EMAIL_HOST_USER = config('EMAIL_HOST_USER') #"contact@ludo-round.com" #contact@lucongo.com #contact@ludo-round.com
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD') #"contactLR123*" #contactLC123* #contactLR123* 
+# DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 EMAIL_USE_TLS = True
-EMAIL_HOST_NAME = "Noreply Ludo Round" #Noreply Lucongo #Noreply Ludo Round
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL') #"Ludo Round <contact@ludo-round.com>" #Lucongo <contact@lucongo.com> #Ludo Round <contact@ludo-round.com>
 
 ASGI_APPLICATION = 'ludo.asgi.application'
 
@@ -273,3 +273,11 @@ CHANNEL_LAYERS = {
         },
     },
 }
+
+# Broker et backend
+CELERY_BROKER_URL = config('CELERY_BROKER_URL')
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND')
+
+CELERY_ACCEPT_CONTENT = [config('CELERY_ACCEPT_CONTENT')]
+CELERY_TASK_SERIALIZER = config('CELERY_TASK_SERIALIZER')
+CELERY_RESULT_SERIALIZER = config('CELERY_RESULT_SERIALIZER')

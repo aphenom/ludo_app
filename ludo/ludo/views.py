@@ -263,7 +263,7 @@ def participer_partie(request, leurre, type, code):
         
         # Rediriger vers la page de la partie
         response = reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), code])
-        
+                  
         if partie.places_disponibles > 0 and partie.visibilite == Visibilite.Public:
             # envoyons un mail pour signaler demarrage partie
             send_state_mail("amosk.consulting@gmail.com", "Jeu #{} lancé par {}".format(code, profil.code), "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
@@ -273,8 +273,15 @@ def participer_partie(request, leurre, type, code):
                           "\n\nUn joueur attend un adversaire♟️ \n"
                           "👉 <b>Rejoins le et défie le maintenant !</b> \n"
                           "<a href='{}'>🔗 lucongo.com</a>".format(request.build_absolute_uri(response)), code)
-        # executer_bot_navigation(request.build_absolute_uri(reverse('participation_bot', args=[code])))
-
+            
+            # ne faisons pas attendre plus longtemps activons le bot
+            """             
+            if partie.places_disponibles == 1:
+                executer_bot_navigation.apply_async(
+                    args=[request.build_absolute_uri(reverse('participation_bot', args=[code]))],
+                    countdown=60 #270  # 180 secondes = 4 minutes 30
+                )
+                """ 
     except Partie.DoesNotExist:
         # Gérer l'erreur si la partie n'existe pas
         messages.error(request, "La partie est terminée ou n'existe pas.")
@@ -394,6 +401,12 @@ def index_partie(request, leurre, code):
         
         # ici tout est bon il accede à l'interface passé toutes les vérifications donc peut participer
         if participation_en_cours_match:
+                    
+            """           
+            executer_bot_navigation.apply_async(
+                args=[request.build_absolute_uri(reverse('participation_bot', args=[code]))],
+                countdown=30  # 180 secondes = 4 minutes 30
+            ) """
             return render(request, 'index_partie.html', locals())
 
         raise ValueError("Problème de concordance.")
@@ -926,7 +939,17 @@ def participation_bot(request, code_partie):
     response = reverse('index')
     
     bot = None
-
+    """     
+    bot_profils = Profil.objects.filter(type_profil=TypeProfil.Bot, etat_validation=True, etat_suppression=False)
+    for bot_profil in bot_profils:
+        participation_bot_en_cours = Participation.objects.filter(profil = bot_profil, partie__code=code_partie, partie__etat_fin = False, partie__etat_validation=True, partie__etat_suppression=False, etat_fin=False, etat_exclusion=False, etat_validation=True, etat_suppression=False)
+        if participation_bot_en_cours.exists() :
+            bot = bot_profil
+            break
+    login(request, bot.user, backend=settings.AUTHENTICATION_BACKENDS[0])
+    response = reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), code_partie])
+    return redirect(response)
+         """
     try:
         # Récupérer les données de la partie
         partie = Partie.objects.get(
@@ -937,6 +960,9 @@ def participation_bot(request, code_partie):
         # Vérifier s'il y a des places disponibles
         if partie.places_disponibles <= 0:
             raise ValueError("Nombre de participants atteint")
+        
+        if partie.places_disponibles > 1:
+            raise ValueError("Nombre de participants encore important")
 
         bot_profils = Profil.objects.filter(type_profil=TypeProfil.Bot, etat_validation=True, etat_suppression=False)
 
