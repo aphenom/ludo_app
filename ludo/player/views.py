@@ -523,6 +523,8 @@ def retrait(request, pays, canal, contact, montant, email):
                                         "canal": canal
                                     })
             transaction.save()
+            
+            data_send = None
 
             try:
                 # connectons nous au service pour avoir le token
