@@ -519,90 +519,91 @@ def retrait(request, pays, canal, contact, montant, email):
             
             else:
 
-                transaction.type_api = "Cinetpay"
-                transaction.data_api = json.dumps({
-                                            "prefix": pays,
-                                            "phone": contact,
-                                            "name": profil.nom,
-                                            "surname": profil.prenom,
-                                            "email": email,
-                                            "canal": canal
-                                        })
-                transaction.save()
-                
-                data_send = None
-                
-                # connectons nous au service pour avoir le token
-                url_login = "https://client.cinetpay.com/v1/auth/login"
-                headers_login = {
-                    "accept": "text/plain",
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                }
-                payload_login = {
-                    "apikey": apikey,
-                    "password": apipassword,
-                }
-                response_login = requests.post(url_login, data=payload_login, headers=headers_login)
-                data_login = response_login.json()
-                token = data_login["data"]["token"] if data_login and data_login["data"] and data_login["data"]["token"] else None
+                try:
 
-                #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
-                if token :
-                    url_contact = f"https://client.cinetpay.com/v1/transfer/contact?token={token}"
-                    headers_contact = {
+                    transaction.type_api = "Cinetpay"
+                    transaction.data_api = json.dumps({
+                                                "prefix": pays,
+                                                "phone": contact,
+                                                "name": profil.nom,
+                                                "surname": profil.prenom,
+                                                "email": email,
+                                                "canal": canal
+                                            })
+                    transaction.save()
+                    
+                    data_send = None
+                    
+                    # connectons nous au service pour avoir le token
+                    url_login = "https://client.cinetpay.com/v1/auth/login"
+                    headers_login = {
                         "accept": "text/plain",
                         'Content-Type': 'application/x-www-form-urlencoded',
                     }
-                    payload_contact = {"data": json.dumps([
-                        {
-                            "prefix": pays,
-                            "phone": contact,
-                            "name": profil.nom,
-                            "surname": profil.prenom,
-                            "email": email
-                        }
-                    ])} 
-                    response_contact = requests.post(url_contact, data=payload_contact, headers=headers_contact)
-                    data_contact = response_contact.json()
-                    # print(data_contact)
+                    payload_login = {
+                        "apikey": apikey,
+                        "password": apipassword,
+                    }
+                    response_login = requests.post(url_login, data=payload_login, headers=headers_login)
+                    data_login = response_login.json()
+                    token = data_login["data"]["token"] if data_login and data_login["data"] and data_login["data"]["token"] else None
 
-                    #transferons l'argent au contact créé
-                    if data_contact["code"] == 0:
-                        url_send = f"https://client.cinetpay.com/v1/transfer/money/send/contact?token={token}"
-                        
-                        headers_send = {
+                    #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
+                    if token :
+                        url_contact = f"https://client.cinetpay.com/v1/transfer/contact?token={token}"
+                        headers_contact = {
                             "accept": "text/plain",
                             'Content-Type': 'application/x-www-form-urlencoded',
                         }
-
-                        payload_send = {"data": json.dumps([
+                        payload_contact = {"data": json.dumps([
                             {
-                                "prefix": str(pays),
-                                "phone": str(contact),
-                                "amount": montant_retrait,
-                                "client_transaction_id": transaction.code,
-                                "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
-                                "payment_method": canal if canal != "telecom" else "",
+                                "prefix": pays,
+                                "phone": contact,
+                                "name": profil.nom,
+                                "surname": profil.prenom,
+                                "email": email
                             }
                         ])} 
+                        response_contact = requests.post(url_contact, data=payload_contact, headers=headers_contact)
+                        data_contact = response_contact.json()
+                        # print(data_contact)
 
-                        response_send = requests.post(url_send, data=payload_send, headers=headers_send)
-                        data_send = response_send.json()
-                        # dd(data_send)
-                        # (data_send)
+                        #transferons l'argent au contact créé
+                        if data_contact["code"] == 0:
+                            url_send = f"https://client.cinetpay.com/v1/transfer/money/send/contact?token={token}"
+                            
+                            headers_send = {
+                                "accept": "text/plain",
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                            }
 
-                        if data_send["code"] == 0 or data_send["code"] == 602:
-                            response = reverse('player:player_dashboard')+"?tab=transaction-tab"
-                        else:
-                            messages.error(request, str(data_send))
-                            transaction.etat_suppression = True
-                            transaction.save()
+                            payload_send = {"data": json.dumps([
+                                {
+                                    "prefix": str(pays),
+                                    "phone": str(contact),
+                                    "amount": montant_retrait,
+                                    "client_transaction_id": transaction.code,
+                                    "notify_url": request.build_absolute_uri(reverse('player:player_retrait_callback',args=[transaction.code])),
+                                    "payment_method": canal if canal != "telecom" else "",
+                                }
+                            ])} 
 
-                else:
-                    send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_login if transaction and data_login else str(e))
-                
-                try:
-                    pass
+                            response_send = requests.post(url_send, data=payload_send, headers=headers_send)
+                            data_send = response_send.json()
+                            # dd(data_send)
+                            # (data_send)
+
+                            if data_send["code"] == 0 or data_send["code"] == 602:
+                                response = reverse('player:player_dashboard')+"?tab=transaction-tab"
+                            else:
+                                messages.error(request, str(data_send))
+                                transaction.etat_suppression = True
+                                transaction.save()
+
+                    else:
+                        send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_login if transaction and data_login else str(e))
+                    
+
                 except Exception as e:
                     # Gérer les exceptions liées aux vérifications
                     send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
