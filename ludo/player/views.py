@@ -544,7 +544,7 @@ def retrait(request, pays, canal, contact, montant, email):
                 }
                 response_login = requests.post(url_login, data=payload_login, headers=headers_login)
                 data_login = response_login.json()
-                token = data_login["data"]["token"]
+                token = data_login["data"]["token"] if data_login and data_login["data"] and data_login["data"]["token"] else None
 
                 #creons un contact de transfert au cas où le numero n'existe pas deja dans la liste du service
                 if token :
@@ -598,6 +598,9 @@ def retrait(request, pays, canal, contact, montant, email):
                             transaction.etat_suppression = True
                             transaction.save()
 
+                else:
+                    send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_login if transaction and data_login else str(e))
+                
                 try:
                     pass
                 except Exception as e:
