@@ -768,8 +768,8 @@
     <script src="{% static 'dashboard/js/plugin/wow.min.js' %}"></script>
     <script src="{% static 'dashboard/js/plugin/plugin.js' %}"></script>
     <script src="{% static 'dashboard/js/main.js' %}"></script>
-    <script src="https://cdnjs.cloudflare.com"></script>
-    
+    <script src="https://cdn.jsdelivr.net"></script>
+
     {% comment %} <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.6/jquery.inputmask.min.js"></script> {% endcomment %}
 
      <!-- Select2 -->
@@ -781,48 +781,54 @@
 
             //appliquer le mask de saisie sur les champs montant
             // Utilisation de la syntaxe jQuery pour éviter l'erreur "Inputmask is not defined"
-            $('.money_field').inputmask("currency", {
-                prefix: "",
-                groupSeparator: " ",
-                alias: "numeric",
-                digits: 0,
-                // Option plus simple pour empêcher les nombres négatifs en 2026 :
-                min: 0, 
-                allowMinus: false,
-                onKeyDown: function(event) {
-                    var key = event.keyCode || event.charCode;
-                    // Empêcher la saisie du signe négatif
-                    if (key === 189 || key === 109) {
-                        event.preventDefault();
-                        return false;
+            if (window.jQuery && $.fn.inputmask) {
+                $('.money_field').inputmask({
+                    alias: "numeric",
+                    groupSeparator: " ",
+                    digits: 0,
+                    autoGroup: true,
+                    allowMinus: false,
+                    rightAlign: false,
+                    onKeyDown: function(event) {
+                        var key = event.keyCode || event.charCode;
+                        if (key === 189 || key === 109) { 
+                            event.preventDefault();
+                            return false;
+                        }
                     }
-                }
-            });
+                });
+                console.log("Inputmask chargé avec succès !");
+            } else {
+                console.error("Erreur : jQuery ou le plugin Inputmask est manquant.");
+            }
         });   
 
 
         // Fonction pour appliquer Inputmask sur les champs ayant la classe .money_field
         function applyMoneyFieldMask() {
             // Cela évite de dépendre de l'objet global "Inputmask" qui cause votre erreur
-            $('.money_field').inputmask("numeric", {
-                alias: "currency",
-                prefix: "",
-                groupSeparator: " ",
-                digits: 0,
-                autoGroup: true,
-                rightAlign: false, // Optionnel : aligne le texte à gauche
-                allowMinus: false, // PLUS EFFICACE : Empêche nativement les nombres négatifs
-                onKeyDown: function(event) {
-                    var key = event.keyCode || event.charCode;
-
-                    // Sécurité supplémentaire pour le signe moins
-                    if (key === 189 || key === 109) { 
-                        event.preventDefault();
-                        return false;
+            if (window.jQuery && $.fn.inputmask) {
+                $('.money_field').inputmask({
+                    alias: "numeric",
+                    groupSeparator: " ",
+                    digits: 0,
+                    autoGroup: true,
+                    allowMinus: false,
+                    rightAlign: false,
+                    onKeyDown: function(event) {
+                        var key = event.keyCode || event.charCode;
+                        if (key === 189 || key === 109) { 
+                            event.preventDefault();
+                            return false;
+                        }
                     }
-                }
-            });
+                });
+                console.log("Inputmask chargé avec succès !");
+            } else {
+                console.error("Erreur : jQuery ou le plugin Inputmask est manquant.");
+            }
         }
+    
     
     
         function multipleSuperieur(a, b) {
