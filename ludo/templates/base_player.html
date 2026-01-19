@@ -768,7 +768,9 @@
     <script src="{% static 'dashboard/js/plugin/wow.min.js' %}"></script>
     <script src="{% static 'dashboard/js/plugin/plugin.js' %}"></script>
     <script src="{% static 'dashboard/js/main.js' %}"></script>
-    <script src="https://cdn.jsdelivr.net"></script>
+    <!-- Force le chargement depuis un CDN fiable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.9/jquery.inputmask.min.js" integrity="sha512-F5Ul1uuyFlGnIT1dk2c4kB4DBdi5wnBJjVhL7gQlGh46Xn0VhvD8kgxLtjdZ5YN83gybk/aASUAlpdoWUjRR3g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
     {% comment %} <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.6/jquery.inputmask.min.js"></script> {% endcomment %}
 
      <!-- Select2 -->
@@ -779,43 +781,59 @@
         $(document).ready(function () {
 
             //appliquer le mask de saisie sur les champs montant
-            Inputmask("currency", {
-                prefix: "",
-                groupSeparator: " ",
-                alias: "numeric",
-                digits: 0, //2 nombre de caractère après la virgule
-                onKeyDown: function(event) {
-                    var key = event.keyCode || event.charCode;
-
-                    // Empêcher la saisie du signe négatif
-                    if (key === 189 || key === 109) { // Les codes 189 et 109 correspondent au signe moins (-)
-                        event.preventDefault();
-                        return false;
-                    }
+            // Utilisation de la syntaxe jQuery pour éviter l'erreur "Inputmask is not defined"
+            setTimeout(function() {
+                if (window.jQuery && $.fn.inputmask) {
+                    $('.money_field').inputmask({
+                        alias: "numeric",
+                        groupSeparator: " ",
+                        digits: 0,
+                        autoGroup: true,
+                        allowMinus: false,
+                        rightAlign: false,
+                        onKeyDown: function(event) {
+                            var key = event.keyCode || event.charCode;
+                            if (key === 189 || key === 109) { 
+                                event.preventDefault();
+                                return false;
+                            }
+                        }
+                    });
+                    console.log("Inputmask chargé avec succès !");
+                } else {
+                    console.error("Erreur : jQuery ou le plugin Inputmask est manquant.");
                 }
-            }).mask('.money_field');
+            }, 500);   
 
         });   
 
 
         // Fonction pour appliquer Inputmask sur les champs ayant la classe .money_field
         function applyMoneyFieldMask() {
-            Inputmask("currency", {
-                prefix: "",
-                groupSeparator: " ",
-                alias: "numeric",
-                digits: 0, // Nombre de caractères après la virgule
-                onKeyDown: function(event) {
-                    var key = event.keyCode || event.charCode;
-
-                    // Empêcher la saisie du signe négatif
-                    if (key === 189 || key === 109) { // Les codes 189 et 109 correspondent au signe moins (-)
-                        event.preventDefault();
-                        return false;
+            // Cela évite de dépendre de l'objet global "Inputmask" qui cause votre erreur
+            if (window.jQuery && $.fn.inputmask) {
+                $('.money_field').inputmask({
+                    alias: "numeric",
+                    groupSeparator: " ",
+                    digits: 0,
+                    autoGroup: true,
+                    allowMinus: false,
+                    rightAlign: false,
+                    onKeyDown: function(event) {
+                        var key = event.keyCode || event.charCode;
+                        if (key === 189 || key === 109) { 
+                            event.preventDefault();
+                            return false;
+                        }
                     }
-                }
-            }).mask('.money_field');
+                });
+                console.log("Inputmask chargé avec succès !");
+            } else {
+                console.error("Erreur : jQuery ou le plugin Inputmask est manquant.");
+            }
         }
+    
+    
     
         function multipleSuperieur(a, b) {
             // Trouver le multiple de b le plus proche de a mais supérieur ou égal à a
