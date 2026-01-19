@@ -357,7 +357,7 @@ def rechargement_callback(request, code):
                     transaction.etat_validation = True
                     transaction.etat_suppression = False
                     # transaction.data_api = retour["data"]
-                    # transaction.save()
+                    transaction.save()
 
                     notification = HistoriqueNotification(
                         profil=transaction.profil,
