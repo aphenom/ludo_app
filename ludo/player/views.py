@@ -368,7 +368,7 @@ def rechargement_callback(request, code):
                     )
                     notification.save()
                     
-                    # rechargement_first = bonus_rechargement_first(request, transaction.code, 1000, 'const')
+                    rechargement_first = bonus_rechargement_first(request, transaction.code, 1000, 'const')
                 
                 #echec
                 if retour and retour["code"] in ["600", "602", "604", "608", "625", "627"]:
