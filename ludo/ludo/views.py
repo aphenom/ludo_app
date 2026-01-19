@@ -266,7 +266,7 @@ def participer_partie(request, leurre, type, code):
                   
         if partie.places_disponibles > 0 and partie.visibilite == Visibilite.Public:
             # envoyons un mail pour signaler demarrage partie
-            send_state_mail("amosk.consulting@gmail.com", "Jeu #{} lancé par {}".format(code, profil.code), "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
+            send_state_mail(["amosk.consulting@gmail.com","bakarballo@gmail.com"], "Jeu #{} lancé par {}".format(code, profil.code), "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
             # notification télégramme
             send_telegram_message(request, 
                           "<b>🎲🎮 Nouvelle partie lancée !</b>"

@@ -194,7 +194,7 @@ def send_state_mail(email, subject, state, message):
         message='',
         html_message=message,
         from_email=None,
-        recipient_list=[email],
+        recipient_list=email,
         fail_silently=True,
     )
 

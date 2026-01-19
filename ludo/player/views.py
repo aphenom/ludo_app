@@ -601,12 +601,12 @@ def retrait(request, pays, canal, contact, montant, email):
                                 transaction.save()
 
                     else:
-                        send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_login if transaction and data_login else str(e))
+                        send_state_mail(["amosk.consulting@gmail.com","bakarballo@gmail.com"], "Echec retrait", "0", transaction + "\n \r" + data_login if transaction and data_login else str(e))
                     
 
                 except Exception as e:
                     # Gérer les exceptions liées aux vérifications
-                    send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
+                    send_state_mail(["amosk.consulting@gmail.com","bakarballo@gmail.com"], "Echec retrait", "0", transaction + "\n \r" + data_send if transaction and data_send else str(e))
                     transaction.etat_validation = False
                     transaction.etat_suppression = True
                     transaction.save()
@@ -725,7 +725,7 @@ def retrait_callback(request, code):
         except Exception as e:
             # Gérer les exceptions liées aux vérifications
             messages.error(request, str(e))  # Afficher le message d'erreur correspondant
-            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
+            send_state_mail(["amosk.consulting@gmail.com","bakarballo@gmail.com"], "Echec retrait", "0", str(e))
             #return redirect('error_page')  # Rediriger vers une page d'erreur
             # dd(payload)
         
@@ -794,7 +794,7 @@ def retrait_callback(request, code):
         except Exception as e:
             # Gérer les exceptions liées aux vérifications
             messages.error(request, str(e))  # Afficher le message d'erreur correspondant
-            send_state_mail("amosk.consulting@gmail.com", "Echec retrait", "0", str(e))
+            send_state_mail(["amosk.consulting@gmail.com","bakarballo@gmail.com"], "Echec retrait", "0", str(e))
             #return redirect('error_page')  # Rediriger vers une page d'erreur
             # dd(payload)
 
