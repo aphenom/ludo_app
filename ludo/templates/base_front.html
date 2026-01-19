@@ -1134,6 +1134,8 @@
     <script src="{% static 'front/js/plugin/wow.min.js' %}"></script>
     <script src="{% static 'front/js/plugin/plugin.js' %}"></script>
     <script src="{% static 'front/js/main.js' %}"></script>
+    <!-- Force le chargement depuis un CDN fiable -->
+    <script src="https://code.jquery.com"></script>
     <script src="https://cdn.jsdelivr.net"></script>
     
     <script>
@@ -1142,26 +1144,28 @@
 
             //appliquer le mask de saisie sur les champs montant
             // Utilisation de la syntaxe jQuery pour éviter l'erreur "Inputmask is not defined"
-            if (window.jQuery && $.fn.inputmask) {
-                $('.money_field').inputmask({
-                    alias: "numeric",
-                    groupSeparator: " ",
-                    digits: 0,
-                    autoGroup: true,
-                    allowMinus: false,
-                    rightAlign: false,
-                    onKeyDown: function(event) {
-                        var key = event.keyCode || event.charCode;
-                        if (key === 189 || key === 109) { 
-                            event.preventDefault();
-                            return false;
+            setTimeout(function() {
+                if (window.jQuery && $.fn.inputmask) {
+                    $('.money_field').inputmask({
+                        alias: "numeric",
+                        groupSeparator: " ",
+                        digits: 0,
+                        autoGroup: true,
+                        allowMinus: false,
+                        rightAlign: false,
+                        onKeyDown: function(event) {
+                            var key = event.keyCode || event.charCode;
+                            if (key === 189 || key === 109) { 
+                                event.preventDefault();
+                                return false;
+                            }
                         }
-                    }
-                });
-                console.log("Inputmask chargé avec succès !");
-            } else {
-                console.error("Erreur : jQuery ou le plugin Inputmask est manquant.");
-            }
+                    });
+                    console.log("Inputmask chargé avec succès !");
+                } else {
+                    console.error("Erreur : jQuery ou le plugin Inputmask est manquant.");
+                }
+            }, 500); 
         });   
 
 
