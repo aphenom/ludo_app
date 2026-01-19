@@ -779,42 +779,48 @@
         $(document).ready(function () {
 
             //appliquer le mask de saisie sur les champs montant
-            Inputmask("currency", {
+            // Utilisation de la syntaxe jQuery pour éviter l'erreur "Inputmask is not defined"
+            $('.money_field').inputmask("currency", {
                 prefix: "",
                 groupSeparator: " ",
                 alias: "numeric",
-                digits: 0, //2 nombre de caractère après la virgule
+                digits: 0,
+                // Option plus simple pour empêcher les nombres négatifs en 2026 :
+                min: 0, 
+                allowMinus: false,
                 onKeyDown: function(event) {
                     var key = event.keyCode || event.charCode;
-
                     // Empêcher la saisie du signe négatif
-                    if (key === 189 || key === 109) { // Les codes 189 et 109 correspondent au signe moins (-)
+                    if (key === 189 || key === 109) {
                         event.preventDefault();
                         return false;
                     }
                 }
-            }).mask('.money_field');
-
+            });
         });   
 
 
         // Fonction pour appliquer Inputmask sur les champs ayant la classe .money_field
         function applyMoneyFieldMask() {
-            Inputmask("currency", {
+            // Cela évite de dépendre de l'objet global "Inputmask" qui cause votre erreur
+            $('.money_field').inputmask("numeric", {
+                alias: "currency",
                 prefix: "",
                 groupSeparator: " ",
-                alias: "numeric",
-                digits: 0, // Nombre de caractères après la virgule
+                digits: 0,
+                autoGroup: true,
+                rightAlign: false, // Optionnel : aligne le texte à gauche
+                allowMinus: false, // PLUS EFFICACE : Empêche nativement les nombres négatifs
                 onKeyDown: function(event) {
                     var key = event.keyCode || event.charCode;
 
-                    // Empêcher la saisie du signe négatif
-                    if (key === 189 || key === 109) { // Les codes 189 et 109 correspondent au signe moins (-)
+                    // Sécurité supplémentaire pour le signe moins
+                    if (key === 189 || key === 109) { 
                         event.preventDefault();
                         return false;
                     }
                 }
-            }).mask('.money_field');
+            });
         }
     
         function multipleSuperieur(a, b) {
