@@ -581,6 +581,10 @@ def annuler_participation(request, code_partie):
                     profil=profil
                 )
                 transaction_mise.save()
+                
+                if partie_en_cours.nombre_participants == partie_en_cours.places_disponibles and partie_en_cours.visibilite == Visibilite.Public:
+                    # delete notification télégramme
+                    delete_telegram_message(request, partie_en_cours.message_telegram_id)
 
             else:
                 response = {
