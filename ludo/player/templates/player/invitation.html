@@ -167,7 +167,7 @@
                     var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?code_invitation={{ profil.code }}"; //location.href;
                     await navigator.share({
                         title: document.title,
-                        url: encodeURIComponent(sharedURL)
+                        url: sharedURL
                     });
                     console.log('Menu de partage ouvert');
                 } catch (err) {
