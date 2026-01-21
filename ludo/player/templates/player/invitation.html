@@ -167,7 +167,7 @@
                     var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?code_invitation={{ profil.code }}"; //location.href;
                     await navigator.share({
                         title: document.title,
-                        url: sharedURL
+                        text: "Rejoins moi sur {{ config.app_name|default:'Ludo-Round' }} via " + sharedURL
                     });
                     console.log('Menu de partage ouvert');
                 } catch (err) {
