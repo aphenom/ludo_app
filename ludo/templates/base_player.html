@@ -902,9 +902,13 @@
         }
 
         window.WonderPush = window.WonderPush || [];
+        const host = "{{ request.get_host }}";
+        const protocol = window.location.protocol;
+        const fullDomain = `${protocol}//${host}`;
         // console.log(window.WonderPush);
         WonderPush.push(["init", {
             webKey: "{{ config.notification_api_key }}",
+            domain: fullDomain,
             optIn: true, // Demander la permission des notifications
             hideWhenSubscribed:true
         }]);
@@ -927,7 +931,7 @@
                     }).then(response => {
                         if (response.ok) {
                             console.log("Device Installation ID enregistré avec succès.");
-                            $(".wonderpush-bell").hide();
+                            // $(".wonderpush-bell").hide();
                         } else {
                             console.error("Erreur lors de l'enregistrement : ", response);
                         }
