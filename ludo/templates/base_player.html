@@ -902,11 +902,11 @@
         }
 
         window.WonderPush = window.WonderPush || [];
-        const currentOrigin = window.location.origin;
+        // const currentOrigin = window.location.origin;
         // console.log(window.WonderPush);
         WonderPush.push(["init", {
             webKey: "{{ config.notification_api_key }}",
-            domain: currentOrigin,
+            // domain: currentOrigin,
             optIn: true, // Demander la permission des notifications
             hideWhenSubscribed:true
         }]);
