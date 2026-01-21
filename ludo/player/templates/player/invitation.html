@@ -36,7 +36,7 @@
                                         Partage ton lien personnel avec ton invité (nouvel utilisateur) pour qu'il accède à la plateforme et puisse procéder à son inscription.
                                         <h6 class="mt-1">Lien d'invitation : <span class="text-warning"><b>{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?code_invitation={{ profil.code }}</b></span></h6>
                                         <button id="share-button" class="share-button" onclick="toggleShareDropdown()">
-                                            Partager maintenant
+                                            <i class="fas fa-share-alt"></i> Partager maintenant
                                         </button>
 
                                         <div class="share-icons" id="share-icons">
