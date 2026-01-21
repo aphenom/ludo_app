@@ -272,13 +272,13 @@
                     } catch (err) {
                         // Si l'utilisateur annule ou en cas d'erreur
                         // Fallback si le navigateur ne supporte pas le partage (PC par exemple)
-                        var shareIcons = document.getElementById('share-icons');
-                        shareIcons.classList.toggle('show')
+                        // var shareIcons = document.getElementById('share-icons');
+                        // shareIcons.classList.toggle('show')
                     }
                 } else {
                     // Fallback si le navigateur ne supporte pas le partage (PC par exemple)
-                    // var shareIcons = document.getElementById('share-icons');
-                    // shareIcons.classList.toggle('show')
+                    var shareIcons = document.getElementById('share-icons');
+                    shareIcons.classList.toggle('show')
                 };
             }
 
