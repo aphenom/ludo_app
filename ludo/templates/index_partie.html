@@ -261,8 +261,25 @@
             const type_invitation = type_partie == "Public" ? "public_partie_code" : "rejoindre_partie_code" 
 
             function toggleShareDropdown() {
-                var shareIcons = document.getElementById('share-icons');
-                shareIcons.classList.toggle('show');
+                if (navigator.share) {
+                    try {
+                        var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?"+type_invitation+"={{ partie.code }}"; //location.href;
+                        await navigator.share({
+                            title: document.title,
+                            url: encodeURIComponent(sharedURL)
+                        });
+                        console.log('Menu de partage ouvert');
+                    } catch (err) {
+                        // Si l'utilisateur annule ou en cas d'erreur
+                        // Fallback si le navigateur ne supporte pas le partage (PC par exemple)
+                        var shareIcons = document.getElementById('share-icons');
+                        shareIcons.classList.toggle('show')
+                    }
+                } else {
+                    // Fallback si le navigateur ne supporte pas le partage (PC par exemple)
+                    var shareIcons = document.getElementById('share-icons');
+                    shareIcons.classList.toggle('show')
+                };
             }
 
             function shareOnFacebook() {
