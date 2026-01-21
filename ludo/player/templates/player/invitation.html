@@ -161,7 +161,7 @@
 
 
     <script>
-        function toggleShareDropdown() {
+        async function toggleShareDropdown() {
             if (navigator.share) {
                 try {
                     var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?code_invitation={{ profil.code }}"; //location.href;

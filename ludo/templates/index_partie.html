@@ -260,7 +260,7 @@
             var type_partie = "{{ partie.visibilite }}"
             const type_invitation = type_partie == "Public" ? "public_partie_code" : "rejoindre_partie_code" 
 
-            function toggleShareDropdown() {
+            async function toggleShareDropdown() {
                 if (navigator.share) {
                     try {
                         var sharedURL = "{{ request.build_absolute_uri|cut:request.path }}{% url 'index' %}?"+type_invitation+"={{ partie.code }}"; //location.href;
