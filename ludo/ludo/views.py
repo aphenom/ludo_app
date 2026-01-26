@@ -272,7 +272,7 @@ def participer_partie(request, leurre, type, code):
                           "<b>🎲🎮 Nouvelle partie lancée !</b>"
                           "\n\nUn joueur attend un adversaire♟️ \n"
                           "👉 <b>Rejoins le et défie le maintenant !</b> \n"
-                          "<a href='{}'>🔗 lucongo.com</a>".format(request.build_absolute_uri(response)), code)
+                          "<a href='{}'>🔗 {}.com</a>".format(request.build_absolute_uri(response), config.app_name.lower() if config and config.app_name else 'ludo-round'), code)
             
             # ne faisons pas attendre plus longtemps activons le bot
             """             
