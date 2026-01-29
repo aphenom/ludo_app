@@ -1106,3 +1106,26 @@ def service_worker(request):
     }});
     """
     return HttpResponse(js, content_type="application/javascript")
+
+
+def assetlinks(request):
+    """
+    Génère dynamiquement le fichier /.well-known/assetlinks.json
+    en fonction du .env (APP_NAME, PACKAGE_ID)
+    """
+    # Ces variables viennent du .env ou settings.py
+    PACKAGE_ID = settings.APP_PACKAGE_ID        # ex: com.ludofric.www.twa
+    CERT_FINGERPRINT = settings.APP_SHA256_FINGERPRINT  # SHA256 de ton keystore
+
+    data = [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": PACKAGE_ID,
+                "sha256_cert_fingerprints": [CERT_FINGERPRINT]
+            }
+        }
+    ]
+    return JsonResponse(data, safe=False)
+
