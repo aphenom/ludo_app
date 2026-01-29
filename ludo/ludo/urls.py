@@ -74,9 +74,9 @@ urlpatterns = [
 
     path('cron/cron_transfert_cinetpay/', cron_transfert_cinetpay, name='cron_transfert_cinetpay'),
 
-    path("manifest.json", manifest, name="manifest"),
+    path("manifest_json", manifest, name="manifest"),
     
-    path("sw.js", service_worker, name="service-worker"),
+    path("sw_js", service_worker, name="service-worker"),
     
     #path("offline", offline, name="service-offline"),
     
