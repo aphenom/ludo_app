@@ -1025,6 +1025,20 @@
         */
     });
     </script>
+    <script>
+        // Empêche le popup automatique
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+        // Empêche le navigateur de montrer le popup
+        e.preventDefault();
+
+        // Stocke l'événement pour un déclenchement manuel
+        deferredPrompt = e;
+
+        console.log("PWA install prompt suppressed");
+        });
+    </script>
   {% endblock %}
 
     <!-- Meta Pixel Code -->
