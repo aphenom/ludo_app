@@ -1082,7 +1082,7 @@ def service_worker(request):
 
     const urlsToCache = [
     "/",
-    "/manifest.json",
+    "/manifest_json",
     "/static/front/css/style.css",
     "/static/dashboard/css/style.css",
     "/static/front/js/main.js",
