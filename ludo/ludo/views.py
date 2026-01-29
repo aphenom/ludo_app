@@ -1114,8 +1114,8 @@ def assetlinks(request):
     en fonction du .env (APP_NAME, PACKAGE_ID)
     """
     # Ces variables viennent du .env ou settings.py
-    PACKAGE_ID = settings.APP_PACKAGE_ID        # ex: com.ludofric.www.twa
-    CERT_FINGERPRINT = settings.APP_SHA256_FINGERPRINT  # SHA256 de ton keystore
+    PACKAGE_ID = env('APP_PACKAGE_ID')        # ex: com.ludofric.www.twa
+    CERT_FINGERPRINT = env('APP_SHA256_FINGERPRINT')  # SHA256 de ton keystore
 
     data = [
         {
