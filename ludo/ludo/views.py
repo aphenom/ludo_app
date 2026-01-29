@@ -38,6 +38,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from allauth.account.views import SignupView
 from allauth.account.models import EmailAddress
+from decouple import config as env
 
 
 # Create a logger for this file
@@ -1032,3 +1033,76 @@ def participation_bot(request, code_partie):
         logger.error('Erreur avec la participation du bot : {} ---------- {}'.format(e, traceback.format_exc()))
 
     return redirect(response)
+
+
+def manifest(request):
+    return JsonResponse({
+        "name": env('APP_NAME'),
+        "short_name": env('APP_SHORT_NAME'),
+        "start_url": "/",
+        "display": "standalone",
+        "theme_color": env('THEME_COLOR'),
+        "background_color": env('THEME_COLOR'),
+        "id": "/",
+        "navigationColor": env('THEME_COLOR'),
+        "navigationColorDark": env('THEME_COLOR'),
+        "icons": [
+            {
+                "src": f"/static/{env('LOGO_PATH')}/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png"
+            },
+            {
+                "src": f"/static/{env('LOGO_PATH')}/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png"
+            }],
+        "screenshots": [
+            {
+                "src": f"/static/{env('SCREENSHOT_PATH')}/mobile-screenshot.png",
+                "sizes": "1080x1920",
+                "type": "image/png",
+                "form_factor": "narrow"
+            },
+            {
+                "src": f"/static/{env('SCREENSHOT_PATH')}//desktop-screenshot.png",
+                "sizes": "1920x1080",
+                "type": "image/png",
+                "form_factor": "wide"
+            }
+        ]
+    })
+
+
+def service_worker(request):
+    js = f"""
+    const APP_NAME = "{env('APP_NAME')}";
+    const APP_VERSION = "{env('APP_VERSION')}";
+    const CACHE_NAME = APP_NAME.toLowerCase().replace(/\\s+/g, "-") + "-v" + APP_VERSION;
+
+    const urlsToCache = [
+    "/",
+    "/manifest.json",
+    "/static/front/css/style.css",
+    "/static/dashboard/css/style.css",
+    "/static/front/js/main.js",
+    "/static/dashboard/js/main.js"
+    ];
+
+    // Installation
+    self.addEventListener("install", event => {{
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache))
+    );
+    }});
+
+    // Fetch
+    self.addEventListener("fetch", event => {{
+    event.respondWith(
+        caches.match(event.request).then(response => {{
+        return response || fetch(event.request);
+        }})
+    );
+    }});
+    """
+    return HttpResponse(js, content_type="application/javascript")

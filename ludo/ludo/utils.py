@@ -82,6 +82,8 @@ def ContextConfig(request):
     google_tag_manager = env('GOOGLE_TAG_MANAGER', '')
     
     google_analytics = env('GOOGLE_ANALYTICS', '') 
+    
+    theme_color = env('THEME_COLOR', '') 
 
     return {
         'config' : config, 
@@ -103,7 +105,8 @@ def ContextConfig(request):
         'siege_social' : siege_social,
         'facebook_pixel_id' : facebook_pixel_id,
         'google_tag_manager' : google_tag_manager,
-        'google_analytics' : google_analytics
+        'google_analytics' : google_analytics,
+        'theme_color' : theme_color
         }      
     # return {'config' : config, 'costum_parallax' : costum_parallax, 'my_current_url':my_current_url, 'notification_messages':notification_messages, 'gtag':settings.GTAG}      
 

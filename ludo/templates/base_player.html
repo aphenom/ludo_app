@@ -36,6 +36,19 @@
 
     {% comment %} <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css"> {% endcomment %}
    
+    <!-- PWA -->
+    <link rel="manifest" href="{% url 'manifest' %}">
+    <meta name="theme-color" content="{{ theme_color }}">
+    <script>
+    if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("{% url 'service-worker' %}").then(reg => {
+        if (reg.waiting) {
+        reg.waiting.postMessage("SKIP_WAITING");
+        }
+    });
+    }
+    </script>
+
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
