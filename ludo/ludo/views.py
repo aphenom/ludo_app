@@ -1048,12 +1048,12 @@ def manifest(request):
         "navigationColorDark": env('THEME_COLOR'),
         "icons": [
             {
-                "src": f"/static/{env('LOGO_PATH')}/icon-192.png",
+                "src": f"/static/{env('ICON_PATH')}/icon-192.png",
                 "sizes": "192x192",
                 "type": "image/png"
             },
             {
-                "src": f"/static/{env('LOGO_PATH')}/icon-512.png",
+                "src": f"/static/{env('ICON_PATH')}/icon-512.png",
                 "sizes": "512x512",
                 "type": "image/png"
             }],
