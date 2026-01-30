@@ -182,11 +182,11 @@
                 Profite d’une meilleure expérience en installant l’application mobile.
             </p>
 
-            <a onclick="closeApkPopup()" class="cmn-btn" href="https://{{ config.app_name|default:'Ludo-Round'|lower }}.com/static/apk/{{ config.app_name|default:'Ludo-Round'|lower }}.apk">
+            <a onclick="this.parentElement.parentElement.style.display = 'none'" class="cmn-btn" href="https://{{ config.app_name|default:'Ludo-Round'|lower }}.com/static/apk/{{ config.app_name|default:'Ludo-Round'|lower }}.apk">
             ⬇️ Télécharger l’APK
             </a>
 
-            <button onclick="closeApkPopup()"
+            <button onclick="this.parentElement.parentElement.style.display = 'none'"
                 style="
                     margin-top:10px;
                     background:none;
@@ -1533,7 +1533,7 @@
     </script>
 
     <script>
-        function isAndroidWebView() {
+        /*function isAndroidWebView() {
             const ua = navigator.userAgent || navigator.vendor || window.opera;
 
             // Android WebView
@@ -1549,6 +1549,7 @@
         document.addEventListener("DOMContentLoaded", function () {
             const alreadyClosed = localStorage.getItem("apk_popup_closed");
             const btn_footer_apk = document.getElementById("btn-footer-apk");
+                btn_footer_apk.classList.remove("d-none");
 
             if (!isAndroidWebView() && !alreadyClosed) {
                 showApkPopup();
@@ -1568,7 +1569,47 @@
         function closeApkPopup() {
             localStorage.setItem("apk_popup_closed", "1");
             document.getElementById("apk-popup").style.display = "none";
-        }
+        } */
+    </script>
+
+
+    <script>
+        (function () {
+
+            function isRunningInApp() {
+                const ua = navigator.userAgent || navigator.vendor || window.opera;
+
+                // Android WebView / TWA
+                const isAndroidWebView =
+                    ua.includes("wv") ||
+                    (ua.includes("Android") && !ua.includes("Chrome")) ||
+                    window.AndroidInterface !== undefined;
+
+                // PWA installée
+                const isPWA =
+                    window.matchMedia('(display-mode: standalone)').matches ||
+                    window.navigator.standalone === true;
+
+                return isAndroidWebView || isPWA;
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+
+                if (isRunningInApp()) {
+                    console.log("📱 APK / PWA détectée → popup désactivé");
+                    return;
+                }
+
+                // --- Affichage popup UNIQUEMENT sur le web ---
+                setTimeout(() => {
+                    const popup = document.getElementById("apk-popup");
+                    if (popup) popup.style.display = "flex";
+                }, 2500);
+                const btn_footer_apk = document.getElementById("btn-footer-apk");
+                if(btn_footer_apk) btn_footer_apk.classList.remove("d-none");            
+            });
+
+        })();
     </script>
    {% endblock %}
 
