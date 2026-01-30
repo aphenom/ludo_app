@@ -217,9 +217,9 @@ SOCIALACCOUNT_PROVIDERS = {
         'SCOPE': ['email', 'public_profile'],
         'AUTH_PARAMS': {
             'auth_type': 'rerequest',
-            "display": "page"
+            "display": "popup"
         },
-        'OAUTH_PKCE_ENABLED': True,
+        'OAUTH_PKCE_ENABLED': False,
         "LOGIN_ON_GET": True,
         'INIT_PARAMS': {'cookie': True},
         'FIELDS': [
