@@ -30,12 +30,11 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = [
-    'ludo-round.com',  # Domaine principal
-    'www.ludo-round.com',  # Optionnel pour www
-    'gameplay.ludo-round.com',  # Sous-domaine pour le jeu
-    'localhost',  # Pour les tests locaux
-    '127.0.0.1',  # Pour les tests locaux
-    '192.168.1.10',  # Pour les tests locaux
+    config('ALLOWED_HOST_MAIN'),  # Domaine principal
+    config('ALLOWED_HOST_MAIN_WWW'),  # Optionnel pour www
+    config('ALLOWED_HOST_GAMEPLAY'),  # Sous-domaine pour le jeu
+    config('ALLOWED_LOCAL'),  # Pour les tests locaux
+    config('ALLOWED_LOCAL_IP'),  # Pour les tests locaux
 ]
 
 # Application definition
