@@ -159,6 +159,47 @@
     <a href="javascript:void(0)" class="scrollToTop"><i class="fas fa-angle-double-up"></i></a>
     <!-- Scroll To Top End -->
 
+    <!-- Popup APK Start-->
+    <div id="apk-popup" style="
+        display:none;
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.6);
+        z-index:9999;
+        align-items:center;
+        justify-content:center;
+    ">
+        <div style="
+            background:#140836;
+            padding:20px;
+            max-width:350px;
+            width:90%;
+            border-radius:12px;
+            text-align:center;
+        ">
+            <h3>📱 Télécharge l’application {{ config.app_name|default:'Ludo-Round' }}</h3>
+            <p>
+                Profite d’une meilleure expérience en installant l’application mobile.
+            </p>
+
+            <a onclick="closeApkPopup()" class="cmn-btn" href="https://{{ config.app_name|default:'Ludo-Round'|lower }}.com/static/apk/{{ config.app_name|default:'Ludo-Round'|lower }}.apk">
+            ⬇️ Télécharger l’APK
+            </a>
+
+            <button onclick="closeApkPopup()"
+                style="
+                    margin-top:10px;
+                    background:none;
+                    border:none;
+                    color:#666;
+                    cursor:pointer;
+                ">
+                Plus tard
+            </button>
+        </div>
+    </div>
+    <!-- Popup APK Start-->
+
     <!-- header-section start -->
     {% block header %}
     <header class="header-section">
@@ -1073,6 +1114,15 @@
                 <div class="row">
                     <div class="col-xl-12">
                         <div class="footer-top d-flex align-items-center justify-content-between">
+                            <a href="https://{{ config.app_name|default:'Ludo-Round'|lower }}.com/static/apk/{{ config.app_name|default:'Ludo-Round'|lower }}.apk"
+                                class="cmn-btn text-dark d-none" id="btn-footer-apk"
+                                download>
+                                    <span class="apk-icon">📱</span>
+                                    <span class="text-dark">
+                                        <strong>Télécharger l’app</strong>
+                                        <small>Android (APK)</small>
+                                    </span>
+                            </a>
                             <a href="index.html">
                                 <img src="{% if siege_social == 'RDC' %} {% static 'front/images/logo_lg_lucongo.png' %} {% else %} {% static 'front/images/logo.png' %} {% endif  %}" class="logo" alt="logo">
                             </a>
@@ -1480,6 +1530,45 @@
 
         console.log("PWA install prompt suppressed");
         });
+    </script>
+
+    <script>
+        function isAndroidWebView() {
+            const ua = navigator.userAgent || navigator.vendor || window.opera;
+
+            // Android WebView
+            return (
+                /Android/.test(ua) &&
+                (
+                    /wv/.test(ua) ||
+                    !/Chrome\/\d+/.test(ua)
+                )
+            );
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const alreadyClosed = localStorage.getItem("apk_popup_closed");
+            const btn_footer_apk = document.getElementById("btn-footer-apk");
+
+            if (!isAndroidWebView() && !alreadyClosed) {
+                showApkPopup();
+            }
+
+            if (!isAndroidWebView() && btn_footer_apk) {
+                btn_footer_apk.classList.remove("d-none");
+            }
+
+        });
+
+        function showApkPopup() {
+            const popup = document.getElementById("apk-popup");
+            if (popup) popup.style.display = "flex";
+        }
+
+        function closeApkPopup() {
+            localStorage.setItem("apk_popup_closed", "1");
+            document.getElementById("apk-popup").style.display = "none";
+        }
     </script>
    {% endblock %}
 
