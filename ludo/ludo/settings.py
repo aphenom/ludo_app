@@ -217,9 +217,10 @@ SOCIALACCOUNT_PROVIDERS = {
         'SDK_URL': '//connect.facebook.net/en_US/sdk.js',
         'SCOPE': ['email', 'public_profile'],
         'AUTH_PARAMS': {
-            'auth_type': 'reauthenticate',
+            'auth_type': 'rerequest',
             "display": "page"
         },
+        'OAUTH_PKCE_ENABLED': True,
         "LOGIN_ON_GET": True,
         'INIT_PARAMS': {'cookie': True},
         'FIELDS': [
@@ -246,6 +247,7 @@ SOCIALACCOUNT_PROVIDERS = {
         }
     }
 }
+SOCIALACCOUNT_LOGIN_ON_GET = True
 
 
 # Durée de la session (7 jours par exemple)
