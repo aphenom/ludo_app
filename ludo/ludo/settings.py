@@ -216,7 +216,10 @@ SOCIALACCOUNT_PROVIDERS = {
         'METHOD': 'oauth2',
         'SDK_URL': '//connect.facebook.net/en_US/sdk.js',
         'SCOPE': ['email', 'public_profile'],
-        'AUTH_PARAMS': {'auth_type': 'reauthenticate'},
+        'AUTH_PARAMS': {
+            'auth_type': 'reauthenticate',
+            "display": "page"
+        },
         'INIT_PARAMS': {'cookie': True},
         'FIELDS': [
             'id',
