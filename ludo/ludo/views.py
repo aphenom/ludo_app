@@ -49,6 +49,7 @@ from .social.facebook_adapter import FacebookOAuth2AdapterPage
 
 class FacebookLoginPageView(OAuth2LoginView):
     adapter_class = FacebookOAuth2AdapterPage
+    provider_id = "facebook"
     
 # fonctiannilite de connexion facebook
 def facebook_login_with_state(request):
