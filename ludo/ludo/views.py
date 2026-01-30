@@ -44,6 +44,12 @@ from decouple import config as env
 # Create a logger for this file
 logger = logging.getLogger(CurrentConfig().app_name if CurrentConfig() else "Ludo")
 
+from allauth.socialaccount.providers.oauth2.views import OAuth2LoginView
+from .social.facebook_adapter import FacebookOAuth2AdapterPage
+
+class FacebookLoginPageView(OAuth2LoginView):
+    adapter_class = FacebookOAuth2AdapterPage
+    
 # fonctiannilite de connexion facebook
 def facebook_login_with_state(request):
     # Ajouter des paramètres que tu souhaites passer dans l'URL de redirection

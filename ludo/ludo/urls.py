@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from .views import annuler, annuler_participation, api_get_partie_privee_via_by_code, assetlinks, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo_xyz, manifest, service_worker, mysignup, participation_bot, participer_partie, privacy, register_device, api_update_room_info
+from .views import FacebookLoginPageView, annuler, annuler_participation, api_get_partie_privee_via_by_code, assetlinks, cgu, check_participation_et_partie, connect_with_state, creer_partie_privee, facebook_login_with_state, faq, index, index_partie, login_demo_xyz, manifest, service_worker, mysignup, participation_bot, participer_partie, privacy, register_device, api_update_room_info
 from .cron import cron_transfert_cinetpay
 
 
@@ -81,5 +81,7 @@ urlpatterns = [
     path('.well-known/assetlinks.json', assetlinks, name='assetlinks'),
     
     #path("offline", offline, name="service-offline"),
+    
+    path("accounts/facebook/twa/login/", FacebookLoginPageView.as_view(), name="facebook_twa_login"),
     
 ]
