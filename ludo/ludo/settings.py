@@ -220,6 +220,7 @@ SOCIALACCOUNT_PROVIDERS = {
             'auth_type': 'reauthenticate',
             "display": "page"
         },
+        "LOGIN_ON_GET": True,
         'INIT_PARAMS': {'cookie': True},
         'FIELDS': [
             'id',
