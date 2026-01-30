@@ -217,7 +217,7 @@ SOCIALACCOUNT_PROVIDERS = {
         'SDK_URL': '//connect.facebook.net/en_US/sdk.js',
         'SCOPE': ['email', 'public_profile'],
         'AUTH_PARAMS': {
-            'auth_type': 'rerequest',
+            'auth_type': 'reauthenticate',
             "display": "page"
         },
         'OAUTH_PKCE_ENABLED': True,
