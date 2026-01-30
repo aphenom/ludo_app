@@ -50,7 +50,10 @@ from allauth.socialaccount.providers.oauth2.views import OAuth2LoginView
 
 class FacebookTWALoginView(OAuth2LoginView):
     adapter_class = FacebookOAuth2Adapter
-    
+
+    def dispatch(self, request, *args, **kwargs):
+        raise Exception("FACEBOOK TWA VIEW LOADED")
+        
 # fonctiannilite de connexion facebook
 def facebook_login_with_state(request):
     # Ajouter des paramètres que tu souhaites passer dans l'URL de redirection
