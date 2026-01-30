@@ -27,6 +27,8 @@ urlpatterns = [
     path('faq/', faq, name='faq'),
     path('privacy/', privacy, name='privacy'),
     path('cgu/', cgu, name='cgu'),
+   
+    path("accounts/facebook/twa/login/", FacebookLoginPageView.as_view(), name="facebook_twa_login"),
 
     path('connect_with_state/', connect_with_state, name='connect_with_state'),
 
@@ -81,7 +83,5 @@ urlpatterns = [
     path('.well-known/assetlinks.json', assetlinks, name='assetlinks'),
     
     #path("offline", offline, name="service-offline"),
-    
-    path("accounts/facebook/twa/login/", FacebookLoginPageView.as_view(), name="facebook_twa_login"),
     
 ]
