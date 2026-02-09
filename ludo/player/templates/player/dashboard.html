@@ -179,7 +179,7 @@
                                     <div class="col-xl-6">
                                         <div class="deposit-amount mb-10">
                                             <h5>Faire un dépôt</h5>
-                                            <p class="text-warning">Le montant minimum de dépôt est de {{ config.minimum_depot|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
+                                            <p class="text-warning">Le montant minimum de dépôt est un multiple de {{ config.minimum_depot|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                             <!-- <p>Montant minimum : 500 FCFA <span class="mdr d-none">Instant | Min: 5 • Max: 6,000</span></p> -->
                                             <ul class="quick-value d-none">
                                                 <li><h5>25</h5></li>
@@ -234,7 +234,7 @@
                                                     <p>Solde Retirable</p>
                                                     <h6 class="m-0">{{ solde_retirable|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
                                                     <small class="text-white italic"> <i> <i class="fa fa-info-circle" aria-hidden="true"></i> Montant que tu peux rétirer</i></small> 
-                                                    <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
+                                                    <p class="text-warning">Le montant minimum de retrait est un multiple de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                     {% if not profil.nom or not profil.prenom %}
                                                     <p class="text-warning">Tu dois compléter correctement ton profil avant d'effectuer tes retraits. <a href="{% url 'player:player_profil' %}"><u>Clique ici pour remplir ton profil !</u></a></p>
                                                     {% endif %}
@@ -343,7 +343,7 @@
                                                     data-minimum_depot="{{ config.minimum_depot|stringformat:'d'|default:100 }}" data-minimum_retrait="{{ config.minimum_retrait|stringformat:'d'|default:100 }}" data-solde="{{ solde_retirable|stringformat:'d' }}" required>
                                                     {% comment %} <input type="text" class="money_field" id="dAmount" placeholder="Entrer Montant" value="500" autocomplete="off"> {% endcomment %}
                                                 </div>
-                                                <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
+                                                <p class="text-warning">Le montant minimum de retrait est multiple de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                 <div class="btn-area text-center mt-3">
                                                     <a class="cmn-btn w-100 d-none" id="retrait-button">Retirer</a>
                                                 </div>

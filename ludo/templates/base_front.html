@@ -578,7 +578,7 @@
                                                             <input type="hidden" id="recharge-input-url" class="d-none" value="{% url 'player:player_rechargement' 'complement_url_recharge' %}">
                                                             <input type="text" id="recharge-input" class="money_field" value="0">
                                                         </div>
-                                                        <p class="text-warning small" id="recharge-minimum-depot-alert">Le montant minimum de dépôt est de {{ config.minimum_depot|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
+                                                        <p class="text-warning small" id="recharge-minimum-depot-alert">Le montant minimum de dépôt est un multiple de {{ config.minimum_depot|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
                                                         <div class="btn-area text-center">
                                                             <a href="javascript:void(0)" id="recharge-button" class="cmn-btn mt-4">Recharger
                                                                 <i class="icon-d-right-arrow-2"></i>
