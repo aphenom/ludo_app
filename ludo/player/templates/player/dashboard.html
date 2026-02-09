@@ -194,7 +194,7 @@
                                                 <div class="single-input">
                                                     <label for="dAmount">Montant</label>
                                                     <input type="hidden" id="recharge-input-url" class="d-none" value="{% url 'player:player_rechargement' 'complement_url_recharge' %}">
-                                                    <input type="text" class="money_field" id="recharge-input" placeholder="Entre le montant ici" data-minimum_depot="{{ config.minimum_depot|default:100 }}" autocomplete="off" value="">
+                                                    <input type="text" class="money_field" id="recharge-input" placeholder="Entre le montant ici" data-minimum_depot="{{ config.minimum_depot|stringformat:'d'|default:100 }}" autocomplete="off" value="">
                                                 </div>
                                                 <div class="single-input d-none">
                                                     <label for="dEmail">Email</label>
@@ -340,7 +340,7 @@
                                                     <label for="dAmount">Montant</label>
                                                     <input type="hidden" id="retrait-input-url" class="d-none" value="{% url 'player:player_retrait' 'complement_pays' 'complement_canal' 'complement_contact' 'complement_montant' 'complement_email' %}">
                                                     <input type="text" class="money_field retrait_input_class" id="retrait-input" placeholder="Entre le montant ici" autocomplete="off" value="" 
-                                                    data-minimum_depot="{{ config.minimum_depot|default:100 }}" data-minimum_retrait="{{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}" data-solde="{{ solde_retirable|floatformat:-2|intcomma }}" required>
+                                                    data-minimum_depot="{{ config.minimum_depot|stringformat:'d'|default:100 }}" data-minimum_retrait="{{ config.minimum_retrait|stringformat:'d'|default:100 }}" data-solde="{{ solde_retirable|stringformat:'d' }}" required>
                                                     {% comment %} <input type="text" class="money_field" id="dAmount" placeholder="Entrer Montant" value="500" autocomplete="off"> {% endcomment %}
                                                 </div>
                                                 <p class="text-warning">Le montant minimum de retrait est de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>

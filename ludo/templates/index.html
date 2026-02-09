@@ -302,6 +302,13 @@
                             //$('#recharge-input').attr('data-minimum_depot', minimum_depot);
                             //$("#recharge-input").val(multipleSuperieur(Math.abs(difference_solde_mise), minimum_depot));  
                             $('#recharge-input').remove();
+                            let check = multipleSuperieur(Math.abs(difference_solde_mise), minimum_depot);
+                            // console.log(difference_solde_mise);
+                            // console.log(check);
+                            if(difference_solde_mise != check){
+                                difference_solde_mise = check;
+                            }
+                            console.log(difference_solde_mise);
                             $('#recharge-input-container').append('<input id="recharge-input" type="text" class="money_field" value ="' + Math.abs(difference_solde_mise) + '" data-difference_solde_mise="' + Math.abs(difference_solde_mise) + '" data-minimum_depot="' + minimum_depot + '">');
                             $("#recharge-button").attr("href", $("#recharge-input-url").val().replace("complement_url_recharge", String(Math.abs(difference_solde_mise)).replace(/\s/g, '')));
                             applyMoneyFieldMask();
