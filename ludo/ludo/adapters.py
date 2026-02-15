@@ -13,7 +13,7 @@ class MyAccountAdapter(DefaultAccountAdapter):
 
         # 🔥 Vérification supplémentaire anti-duplication
         if User.objects.filter(username=user.username).exists():
-            raise ValueError("Un utilisateur avec cet email existe déjà. Vous pouvez passer par la fonction de 'Mot de passe oublié' pour récuperer votre compte !")
+            raise ValueError("Un utilisateur avec cet email existe déjà. Vous pouvez passer par la fonction de 'Mot de passe oublié' sur la page de connexion, pour récuperer votre compte !")
 
         if commit:
             user.save()
