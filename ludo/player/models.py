@@ -85,13 +85,6 @@ class Profil(models.Model):
         self.user.save()
         return super(Profil, self).save(*args, **kwargs)        
 
-
-@receiver(post_save, sender=User)
-def save_user_username(sender, instance, **kwargs):
-    if not instance.username:
-        instance.username = instance.email
-        instance.save()
-
 class Visiteur(models.Model):
     visiteur_id = models.CharField(max_length=255)
     profil = models.ForeignKey(Profil, models.SET_NULL, null=True, blank=True, related_name='profil_visiteurs', related_query_name="profil_visiteur", verbose_name = "profil")
