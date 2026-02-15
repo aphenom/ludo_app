@@ -331,7 +331,7 @@ def rechargement_callback(request, code):
                             notification = HistoriqueNotification(
                                 profil=transaction.profil,
                                 objet = transaction.description,
-                                message = "Ton réchargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
+                                message = "Ton rechargement de {} {} a été effectué avec succès !".format(intcomma(floatformat(transaction.montant,-2)), config.currency if config and config.currency else "CDF"),
                                 type_reference = TypeReferenceNotification.Transaction,
                                 id_reference = transaction.pk
                             )
