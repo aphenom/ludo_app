@@ -88,6 +88,7 @@ class Profil(models.Model):
 class Visiteur(models.Model):
     visiteur_id = models.CharField(max_length=255)
     profil = models.ForeignKey(Profil, models.SET_NULL, null=True, blank=True, related_name='profil_visiteurs', related_query_name="profil_visiteur", verbose_name = "profil")
+    last_notified_at = models.DateTimeField('date dernière notification', null=True, blank=True)
 
     date_creation = models.DateTimeField('date création', auto_now_add=True)
     date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)

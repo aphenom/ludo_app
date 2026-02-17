@@ -13,6 +13,18 @@ from selenium.common.exceptions import (
 from webdriver_manager.chrome import ChromeDriverManager
 import time
 
+from .utils import send_notification_to_device
+from player.models import Participation, Partie, Visiteur
+from django.template.defaultfilters import floatformat
+from django.contrib.humanize.templatetags.humanize import intcomma
+from django.utils import timezone
+
+import logging
+import traceback
+
+# Create a logger for this file
+logger = logging.getLogger('ludo')
+
 positions_base = [
     # Red base
     {"x": 67, "y": 67},  # 0
@@ -354,3 +366,85 @@ def dump_html(driver, element, label):
     return html
 
 
+@shared_task
+def notification_partie_disponible(partie_code, type='new'):
+    try:
+        partie = (
+            Partie.objects
+            .select_related('config')
+            .filter(
+                code=partie_code,
+                etat_demarrage=False,
+                etat_validation=True,
+                etat_suppression=False
+            )
+            .first()
+        )
+
+        if not partie:
+            return
+
+        if partie.places_disponibles >= partie.nombre_participants:
+            return
+
+        # Profils déjà occupés
+        participations_en_cours = (
+            Participation.objects
+            .filter(
+                partie__etat_fin=False,
+                partie__etat_validation=True,
+                partie__etat_suppression=False,
+                etat_fin=False,
+                etat_exclusion=False,
+                etat_validation=True,
+                etat_suppression=False
+            )
+            .values_list('profil_id', flat=True)
+            .distinct()
+        )
+
+        # Visiteurs disponibles
+        visiteurs = Visiteur.objects.filter(
+                        etat_validation=True,
+                        etat_suppression=False
+                    ).exclude(
+                        profil_id__in=participations_en_cours
+                    ).order_by('last_notified_at', '-pk')
+                            
+
+        # Batch
+        if type == 'new':
+            visiteurs = visiteurs[:100]
+        else:
+            visiteurs = visiteurs[100:200]
+
+        # Config sécurisée
+        app_name = partie.config.app_name if partie.config else "Lucongo"
+        currency = partie.config.currency if partie.config and partie.config.currency else "FCFA"
+
+        mise = intcomma(floatformat(partie.montant_mise, -2))
+        gain = intcomma(floatformat(partie.montant_cagnotte, -2))
+
+        title = "🎯 Adversaire disponible maintenant !"
+
+        body = (
+            f"🎲 Un joueur t'attend sur {app_name} !\n"
+            f"Mise : {mise} {currency}\n"
+            f"Gain : {gain} {currency}\n"
+            f"Touche pour jouer maintenant."
+        )
+
+        # Envoi optimisé
+        for visiteur in visiteurs.iterator():
+            send_notification_to_device(
+                visiteur.visiteur_id,
+                title,
+                body
+            )
+            
+            visiteur.last_notified_at = timezone.now()
+            visiteur.save(update_fields=['last_notified_at'])
+
+    except Exception as e:
+        logger.error('Echec notification_partie_disponible de : {} - {} ---------- {}'.format(partie_code, type, traceback.format_exc()))            
+        raise e 

@@ -15,7 +15,7 @@ from django.urls import reverse
 import requests
 
 from core.models import Mise
-from .tasks import executer_bot_navigation
+from .tasks import executer_bot_navigation, notification_partie_disponible
 from .my_enum import TypeProfil, TypeTransaction, Visibilite
 from .utils import ContextConfig, CurrentConfig, CurrentTauxCommission, DetermineCagnotte, DetermineCommission, delete_telegram_message, send_notification_to_device, send_state_mail, send_telegram_message
 from player.models import Participation, Partie, Profil, Transaction, Visiteur
@@ -275,6 +275,13 @@ def participer_partie(request, leurre, type, code):
                           "👉 <b>Rejoins le et défie le maintenant !</b> \n"
                           "<a href='{}'>🔗 {}.com</a>".format(request.build_absolute_uri(response), config.app_name.lower() if config and config.app_name else 'ludo-round'), code)
             
+            # notification push
+            notification_partie_disponible.delay(partie.code, 'new')
+            notification_partie_disponible.apply_async(
+                                                args=[partie.code, 'old'], 
+                                                countdown=120  # 300 secondes = 5 minutes
+                                            )
+            
             # ne faisons pas attendre plus longtemps activons le bot
             """             
             if partie.places_disponibles == 1:
@@ -285,7 +292,7 @@ def participer_partie(request, leurre, type, code):
                 """ 
     except Partie.DoesNotExist:
         # Gérer l'erreur si la partie n'existe pas
-        messages.error(request, "La partie est terminée ou n'existe pas.")
+        messages.error(request, "Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer ! 🎮")
         #return redirect('error_page')  # Redirigez vers une page d'erreur ou l'index si nécessaire
 
     except ValueError as e:
@@ -413,7 +420,7 @@ def index_partie(request, leurre, code):
         raise ValueError("Problème de concordance.")
 
     except Partie.DoesNotExist:
-       messages.error(request, "La partie est terminée ou n'existe pas.")
+       messages.error(request, "Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer ! 🎮")
     
     except ValueError as e:
         # Gérer les exceptions liées aux vérifications

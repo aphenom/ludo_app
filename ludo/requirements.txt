@@ -28,6 +28,7 @@ django-dump-die==0.1.7
 django-phonenumber-field==8.0.0
 django-phonenumbers==1.0.1
 django-tinymce==4.1.0
+django_celery_results==2.6.0
 h11==0.16.0
 httpcore==1.0.9
 httpx==0.28.1

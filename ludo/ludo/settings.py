@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'django_countries',
     'django.contrib.humanize',
     'channels',
+    'django_celery_results',
     # 'cities_light',
     # 'cinetpay_sdk',
     # Votre app custom pour gérer les utilisateurs
@@ -287,3 +288,6 @@ CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND')
 CELERY_ACCEPT_CONTENT = [config('CELERY_ACCEPT_CONTENT')]
 CELERY_TASK_SERIALIZER = config('CELERY_TASK_SERIALIZER')
 CELERY_RESULT_SERIALIZER = config('CELERY_RESULT_SERIALIZER')
+
+# Résultats en DB Django
+CELERY_RESULT_BACKEND = 'django-db'
