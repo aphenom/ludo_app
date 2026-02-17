@@ -276,11 +276,13 @@ def participer_partie(request, leurre, type, code):
                           "<a href='{}'>🔗 {}.com</a>".format(request.build_absolute_uri(response), config.app_name.lower() if config and config.app_name else 'ludo-round'), code)
             
             # notification push
+            """   
             notification_partie_disponible.delay(partie.code, 'new')
             notification_partie_disponible.apply_async(
                                                 args=[partie.code, 'old'], 
                                                 countdown=120  # 300 secondes = 5 minutes
                                             )
+            """   
             
             # ne faisons pas attendre plus longtemps activons le bot
             """             
