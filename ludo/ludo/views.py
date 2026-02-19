@@ -269,20 +269,70 @@ def participer_partie(request, leurre, type, code):
             # envoyons un mail pour signaler demarrage partie
             send_state_mail(["amosk.consulting@gmail.com","bakarballo@gmail.com"], "Jeu #{} lancé par {}".format(code, profil.code), "0", request.build_absolute_uri(reverse('participation_bot', args=[code])))
             # notification télégramme
-            send_telegram_message(request, 
-                          "<b>🎲🎮 Nouvelle partie lancée !</b>"
-                          "\n\nUn joueur attend un adversaire♟️ \n"
-                          "👉 <b>Rejoins le et défie le maintenant !</b> \n"
-                          "<a href='{}'>🔗 {}.com</a>".format(request.build_absolute_uri(response), config.app_name.lower() if config and config.app_name else 'ludo-round'), code)
+            text_app_name = partie.config.app_name if partie.config else "Lucongo"
+            text_currency = partie.config.currency if partie.config and partie.config.currency else "FCFA"
+
+            text_mise = intcomma(floatformat(partie.montant_mise, -2))
+            text_gain = intcomma(floatformat(partie.montant_cagnotte, -2))
+            
+            siege_social = ContextConfig(request)['siege_social']
+
+            if siege_social == "RDC":
+
+                text_body = (
+                                "<b>🎲🎮 Nouvelle partie lancée !</b>"
+                                "\n\nUn joueur attend un adversaire sur {}♟️ \n"
+                                "Mise : {} {} \n"
+                                "Gain : {} {} \n"
+                                "👉 <b>Rejoins le et défie le maintenant en cliquant sur :</b> \n"
+                                "<a href='{}'>🔗 {}.com</a>"
+                                "\n\n\n<b>🎲🎮 Lisano ya sika ebandi!</b>"
+                                "\n\nMosani moko azali kozela monguna na {}♟️ \n"
+                                "Pari: {} {} \n"
+                                "Litomba: {} {} \n"
+                                "👉 <b>Sangisa ye pe défier ye sikoyo na ko cliquer na:</b> \n"
+                                "<a href='{}'>🔗 {}.com</a>".format(
+                                    text_app_name, 
+                                    text_mise,
+                                    text_currency,
+                                    text_gain,
+                                    text_currency,
+                                    request.build_absolute_uri(response),
+                                    text_app_name,
+                                    text_app_name, 
+                                    text_mise,
+                                    text_currency,
+                                    text_gain,
+                                    text_currency,
+                                    request.build_absolute_uri(response),
+                                    text_app_name)
+                            )
+            else:
+                text_body = (
+                                "<b>🎲🎮 Nouvelle partie lancée !</b>"
+                                "\n\nUn joueur attend un adversaire sur {}♟️ \n"
+                                "Mise : {} {} \n"
+                                "Gain : {} {} \n"
+                                "👉 <b>Rejoins le et défie le maintenant en cliquant sur :</b> \n"
+                                "<a href='{}'>🔗 {}.com</a>".format(
+                                    text_app_name, 
+                                    text_mise,
+                                    text_currency,
+                                    text_gain,
+                                    text_currency,
+                                    request.build_absolute_uri(response),
+                                    text_app_name)
+                            )
+
+            send_telegram_message(request, text_body, code)
             
             # notification push
-            """   
-            notification_partie_disponible.delay(partie.code, 'new')
+            url = request.build_absolute_uri(reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), partie.code]))
+            notification_partie_disponible.delay(partie.code, url, 'new')
             notification_partie_disponible.apply_async(
-                                                args=[partie.code, 'old'], 
+                                                args=[partie.code, url, 'old'], 
                                                 countdown=120  # 300 secondes = 5 minutes
                                             )
-            """   
             
             # ne faisons pas attendre plus longtemps activons le bot
             """             
@@ -294,7 +344,7 @@ def participer_partie(request, leurre, type, code):
                 """ 
     except Partie.DoesNotExist:
         # Gérer l'erreur si la partie n'existe pas
-        messages.error(request, "Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer ! 🎮")
+        messages.error(request, "Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer 🎮")
         #return redirect('error_page')  # Redirigez vers une page d'erreur ou l'index si nécessaire
 
     except ValueError as e:
@@ -419,10 +469,10 @@ def index_partie(request, leurre, code):
             ) """
             return render(request, 'index_partie.html', locals())
 
-        raise ValueError("Problème de concordance.")
+        raise ValueError("Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer 🎮")
 
     except Partie.DoesNotExist:
-       messages.error(request, "Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer ! 🎮")
+       messages.error(request, "Cette partie n’est plus disponible. Lance une nouvelle partie pour continuer à jouer 🎮")
     
     except ValueError as e:
         # Gérer les exceptions liées aux vérifications
@@ -670,7 +720,8 @@ def api_update_room_info(request):
 
                     # notification push particpants                
                     if visiteur and participation.profil != player:
-                        send_notification_to_device(visiteur.visiteur_id, "Démarrage de la partie", f"Ta partie {partie} vient de démarrer ; assure-toi de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !")
+                        url = request.build_absolute_uri(reverse('index_partie', args=[timezone.now().strftime('%d%m%Y%H%M%S%f'), partie.code]))
+                        send_notification_to_device(visiteur.visiteur_id, participation.profil.pk, "Démarrage de la partie", f"Ta partie {partie} vient de démarrer ; assure-toi de garder la plateforme {config.app_name if config else 'Ludo-Round'} active pour participer !", url)
 
                 #suppression notification telegram
                 if partie.message_telegram_id:
@@ -713,7 +764,8 @@ def api_update_room_info(request):
                     visiteur = Visiteur.objects.filter(profil=participation.profil, etat_validation=True, 
                                                         etat_suppression=False).order_by("-pk").first()
                     if visiteur:
-                        send_notification_to_device(visiteur.visiteur_id, "Fin de la partie", f"Ta partie {partie} vient de finir. Le vainqueur est : {partie.vainqueur.code} !")
+                        url = request.build_absolute_uri(reverse('player:player_dashboard'))
+                        send_notification_to_device(visiteur.visiteur_id, participation.profil.pk, "Fin de la partie", f"Ta partie {partie} vient de finir. Le vainqueur est : {partie.vainqueur.code} !", url)
 
             # Réponse de succès
             return JsonResponse({"message": "Room info received and processed."}, status=200)
@@ -868,6 +920,19 @@ def register_device(request):
 
     return JsonResponse({'error': 'Invalid request'}, status=400)
 
+
+@csrf_exempt
+def save_fcm_token(request):
+
+    data = json.loads(request.body)
+    token = data.get("token")
+
+    Visiteur.objects.update_or_create(
+        profil=ContextConfig(request)['profil'],
+        defaults={'token': token}
+    )
+
+    return JsonResponse({"status": "ok"})
 
 def faq(request):
     choix_parties_privees = generation_parties(request)
@@ -1074,7 +1139,7 @@ def manifest(request):
                 "form_factor": "narrow"
             },
             {
-                "src": f"/static/{env('SCREENSHOT_PATH')}//desktop-screenshot.png",
+                "src": f"/static/{env('SCREENSHOT_PATH')}/desktop-screenshot.png",
                 "sizes": "1920x1080",
                 "type": "image/png",
                 "form_factor": "wide"
@@ -1137,4 +1202,62 @@ def assetlinks(request):
         }
     ]
     return JsonResponse(data, safe=False)
+
+
+def firebase_messaging_sw(request):
+    js = f"""
+        importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js');
+        importScripts('https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js');
+
+        firebase.initializeApp({{
+            apiKey: "{env('FIREBASE_API_KEY')}",
+            authDomain: "{env('FIREBASE_DOMAIN')}",
+            projectId: "{env('FIREBASE_PROJECT_ID')}",
+            messagingSenderId: "{env('FIREBASE_SENDER_ID')}",
+            appId: "{env('FIREBASE_APP_ID')}"
+        }});
+
+        const messaging = firebase.messaging();
+
+        messaging.onBackgroundMessage(function(payload) {{
+            const title = payload.data.title;
+            const options = {{
+                body: payload.data.body,
+                icon: '/static/{env('ICON_PATH')}/icon-192.png',
+                badge: '/static/{env('ICON_PATH')}/icon-192.png',
+                data: {{
+                    url: payload.data.url
+                }}
+            }};
+
+            self.registration.showNotification(title, options);
+        }});
+
+        self.addEventListener('notificationclick', function(event) {{
+            event.notification.close();
+
+            const urlToOpen = new URL(
+                event.notification.data?.url || "/",
+                self.location.origin
+            ).href;
+
+            event.waitUntil(
+                clients.matchAll({{
+                    type: "window",
+                    includeUncontrolled: true
+                }}).then(function(clientList) {{
+
+                    for (const client of clientList) {{
+                        if (client.url === urlToOpen && 'focus' in client) {{
+                            return client.focus();
+                        }}
+                    }}
+
+                    return clients.openWindow(urlToOpen);
+                }})
+            );
+        }});
+    """
+
+    return HttpResponse(js, content_type="application/javascript")
 

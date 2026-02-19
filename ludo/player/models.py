@@ -12,6 +12,7 @@ from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.db.models.signals import post_save, m2m_changed
 from django.dispatch import receiver
+from django.db.models import Q, Sum
 
 # Create your models here.
 
@@ -43,6 +44,9 @@ class Profil(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='account_profil', verbose_name = "profil")
     modifie_par = models.ForeignKey(User, models.SET_NULL, null=True, blank=True, related_name='modifie_profils', related_query_name="modifie_profil", verbose_name = "modifié par")
     invite_par = models.ForeignKey('self', models.SET_NULL, related_name="invitation_profils", related_query_name="invitation_profil", verbose_name="invité par", null=True, blank=True)
+    
+    solde = models.DecimalField('solde brut', max_digits=10, decimal_places=2, null=True, blank=True)
+    solde_retirable = models.DecimalField('solde retirable', max_digits=10, decimal_places=2, null=True, blank=True)
     
     class Meta:
         ordering = ['-date_creation']
@@ -86,9 +90,10 @@ class Profil(models.Model):
         return super(Profil, self).save(*args, **kwargs)        
 
 class Visiteur(models.Model):
-    visiteur_id = models.CharField(max_length=255)
+    visiteur_id = models.CharField(max_length=255, null=True, blank=True)
     profil = models.ForeignKey(Profil, models.SET_NULL, null=True, blank=True, related_name='profil_visiteurs', related_query_name="profil_visiteur", verbose_name = "profil")
-    last_notified_at = models.DateTimeField('date dernière notification', null=True, blank=True)
+    token = models.TextField(null=True, blank=True)
+    last_notified_at = models.DateTimeField('date dernière notification', null=True, blank=True, db_index=True)
 
     date_creation = models.DateTimeField('date création', auto_now_add=True)
     date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
@@ -103,7 +108,7 @@ class Visiteur(models.Model):
         verbose_name = "Visiteur"  
 
     def __str__(self):
-        return f"Visiteur {self.visiteur_id}"
+        return f"Visiteur {self.profil} {self.visiteur_id}"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -309,6 +314,26 @@ class Transaction(models.Model):
             if self.etat_suppression == True:
                 self.date_suppression = timezone.now()                             
         return super(Transaction, self).save(*args, **kwargs)        
+
+
+@receiver(post_save, sender=Transaction)
+def save_user_username(sender, instance, **kwargs):
+    total_transactions = Transaction.objects.filter(profil=instance.profil).filter(Q((Q(type=TypeTransaction.Retrait) | Q(type=TypeTransaction.Mise)), etat_suppression=False) 
+                                       | Q((Q(type=TypeTransaction.Depot) | Q(type=TypeTransaction.Gain)), etat_validation=True)).aggregate(
+                                           solde=Sum('montant'), depot=Sum('depot'), mise=Sum('mise'), gain=Sum('gain'), retrait=Sum('retrait')
+                                           )
+
+    solde = total_transactions["solde"] if total_transactions and total_transactions["solde"] else 0
+    total_depot = total_transactions["depot"] if total_transactions and total_transactions["depot"] else 0
+    total_mise = total_transactions["mise"] if total_transactions and total_transactions["mise"] else 0
+    total_gain = total_transactions["gain"] if total_transactions and total_transactions["gain"] else 0
+    total_retrait = total_transactions["retrait"] if total_transactions and total_transactions["retrait"] else 0
+
+    solde_retirable = (total_gain - total_retrait) if (total_depot - total_mise) >= 0 else ((total_gain - total_retrait) + (total_depot - total_mise))
+    
+    instance.profil.solde = solde
+    instance.profil.solde_retirable = solde_retirable
+    instance.profil.save()
 
 
 class Observation(models.Model):

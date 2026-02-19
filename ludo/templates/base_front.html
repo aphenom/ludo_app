@@ -1438,22 +1438,54 @@
     <script>
         (function () {
             // LISTE DES ASTUCES (modifie ici si besoin)
-            const tips = [
-            "Clique sur aide pour voir les instructions détaillées.",
-            "Tu as droit à un seul lancer de dé par tour.",
-            "Clique sur l’icône main pour lancer ton dé.",
-            "Tu as 15 secondes pour jouer ton tour.",
-            "Si tu ne joues pas, le système joue automatiquement.",
-            "Obtiens un 6 pour sortir un pion de ta base.",
-            "Clique sur un pion pour le déplacer après ton lancer.",
-            "Ton pion avance selon le chiffre obtenu au dé.",
-            "Si aucun pion ne peut bouger, ton tour passe.",
-            "Un pion capturé retourne directement à la base.",
-            "Le premier à rentrer tous ses pions gagne la partie.",
-            "Actualise la page à la fin de la partie.",
-            "Actualise la page si tu as du mal à bouger ton pion."
-            ];
-
+            {% if siege_social == 'RDC' %}
+                const tips = [
+                    "Clique sur aide pour voir les instructions détaillées.",
+                    "Fina na lisalisi mpo na komona malako ya sikisiki.",
+                    "Tu as droit à un seul lancer de dé par tour.",
+                    "Ozali na ndingisa kaka die roll moko na tour moko.",
+                    "Clique sur l’icône main pour lancer ton dé.",
+                    "Fina na elembo ya loboko mpo na kobalusa die na yo.",
+                    "Tu as 15 secondes pour jouer ton tour.",
+                    "Ozali na 15 secondes ya kozua tour na yo.",
+                    "Si tu ne joues pas, le système joue automatiquement.",
+                    "Soki obeti te, système ebetaka automatiquement.",
+                    "Obtiens un 6 pour sortir un pion de ta base.",
+                    "Rouler 6 mpo na kolongola pion na base na yo.",
+                    "Clique sur un pion pour le déplacer après ton lancer.",
+                    "Fina na pion moko po o déplacer yango après lancement na yo.",
+                    "Ton pion avance selon le chiffre obtenu au dé.",
+                    "Pion na yo azali kokende liboso selon nombre oyo ebalusami.",
+                    "Si aucun pion ne peut bouger, ton tour passe.",
+                    "Soki pion moko te akoki ko bouger, tour na yo eleki.",
+                    "Un pion capturé retourne directement à la base.",
+                    "Pion oyo akangami azongi directement na base.",
+                    "Le premier à rentrer tous ses pions gagne la partie.",
+                    "Moto ya liboso oyo akotia ba pion na bango nionso alongi lisano.",
+                    "Ezongisaka lokasa na nsuka ya lisano.",
+                    "Actualise la page si tu as du mal à bouger ton pion.",
+                    "Bózongisa lokasa na sika soki ozali na mokakatano ya kotambolisa pion na yo.",
+                    "Tapote ton pion avec insistance si tu n'arrives pas à le bouger.",
+                    "Beta pion na yo na molende soki okoki ko déplacer yango te."
+                ];
+            {% else %}
+                const tips = [
+                    "Clique sur aide pour voir les instructions détaillées.",
+                    "Tu as droit à un seul lancer de dé par tour.",
+                    "Clique sur l’icône main pour lancer ton dé.",
+                    "Tu as 15 secondes pour jouer ton tour.",
+                    "Si tu ne joues pas, le système joue automatiquement.",
+                    "Obtiens un 6 pour sortir un pion de ta base.",
+                    "Clique sur un pion pour le déplacer après ton lancer.",
+                    "Ton pion avance selon le chiffre obtenu au dé.",
+                    "Si aucun pion ne peut bouger, ton tour passe.",
+                    "Un pion capturé retourne directement à la base.",
+                    "Le premier à rentrer tous ses pions gagne la partie.",
+                    "Actualise la page à la fin de la partie.",
+                    "Actualise la page si tu as du mal à bouger ton pion.",
+                    "Tapote ton pion avec insistance si tu n'arrives pas à le bouger."
+                ];
+            {% endif %}
             // CONFIG : interval (ms)
             const ROTATE_INTERVAL = 4000; // 4 secondes
 
@@ -1575,7 +1607,67 @@
 
         })();
     </script>
-   {% endblock %}
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+        apiKey: "{{firebase_api_key}}",
+        authDomain: "{{firebase_domain}}",
+        projectId: "{{firebase_project_id}}",
+        messagingSenderId: "{{firebase_sender_id}}",
+        appId: "{{firebase_app_id}}"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+
+        const messaging = firebase.messaging();
+    </script>
+
+    <script>
+        navigator.serviceWorker.register("{% url 'firebase-messaging-sw' %}")
+        .then(function(registration) {
+
+            // Demande permission navigateur (API moderne)
+            return Notification.requestPermission()
+            .then(function(permission) {
+
+                if (permission !== "granted") {
+                    throw new Error("Permission non accordée");
+                }
+
+                return messaging.getToken({
+                    vapidKey: '{{firebase_vapid_key}}',
+                    serviceWorkerRegistration: registration
+                });
+            });
+
+        })
+        .then(function(token) {
+
+            if (token) {
+                fetch("{% url 'save-fcm-token' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({
+                        token: token
+                    })
+                });
+
+                console.log("Token enregistré :", token);
+            }
+
+        })
+        .catch(function(error) {
+            console.error("Erreur FCM :", error);
+        });
+    </script>
+
+    {% endblock %}
 
 </body>
 

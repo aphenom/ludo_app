@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.db.models import Q, Sum
 
 from core.models import Config, TauxCommission, TauxTransaction
-from player.models import HistoriqueNotification, Participation, Profil, Transaction, Partie
+from player.models import HistoriqueNotification, Participation, Profil, Transaction, Partie, Visiteur
 from .my_enum import Genre, TypeTransaction
 
 import requests
@@ -19,7 +19,14 @@ from asgiref.sync import async_to_sync # Importez cet utilitaire
 
 from decouple import config as env
 
+import firebase_admin
+from firebase_admin import credentials, messaging
 
+cred = credentials.Certificate(env("FIREBASE_SERVICE_ACCOUNT_PATH"))
+firebase_admin.initialize_app(cred)
+
+    
+    
 def ContextConfig(request):
     
     try:  
@@ -84,6 +91,14 @@ def ContextConfig(request):
     google_analytics = env('GOOGLE_ANALYTICS', '') 
     
     theme_color = env('THEME_COLOR', '') 
+    
+    firebase_api_key = env('FIREBASE_API_KEY', '') 
+    firebase_domain = env('FIREBASE_DOMAIN', '') 
+    firebase_project_id = env('FIREBASE_PROJECT_ID', '') 
+    firebase_sender_id = env('FIREBASE_SENDER_ID', '') 
+    firebase_app_id = env('FIREBASE_APP_ID', '') 
+    firebase_storage_bucket = env('FIREBASE_STORAGE_BUCKET', '') 
+    firebase_vapid_key = env('FIREBASE_VAPID_KEY', '') 
 
     return {
         'config' : config, 
@@ -106,7 +121,13 @@ def ContextConfig(request):
         'facebook_pixel_id' : facebook_pixel_id,
         'google_tag_manager' : google_tag_manager,
         'google_analytics' : google_analytics,
-        'theme_color' : theme_color
+        'theme_color' : theme_color,
+        'firebase_api_key' : firebase_api_key,
+        'firebase_domain' : firebase_domain,
+        'firebase_project_id' : firebase_project_id,
+        'firebase_sender_id' : firebase_sender_id,
+        'firebase_app_id' : firebase_app_id,
+        'firebase_vapid_key' : firebase_vapid_key,
         }      
     # return {'config' : config, 'costum_parallax' : costum_parallax, 'my_current_url':my_current_url, 'notification_messages':notification_messages, 'gtag':settings.GTAG}      
 
@@ -148,29 +169,56 @@ def DetermineFraisGenere(montant, taux_frais):
 # notification wonderpush
 WONDERPUSH_SECRET = CurrentConfig().notification_api_id if CurrentConfig() and CurrentConfig().notification_api_id else "YmM0MjAwMzE4ZjkxYWFmMjBiNGJkZTFjYWFkZDBjYmEzOTRlMGU0YmZiODEwNGU2MWEzMDY2M2ZlMGE2MjJiNQ"
 
-def send_notification_to_device(installation_id, title, message):
-    url = f"https://management-api.wonderpush.com/v1/deliveries?accessToken={WONDERPUSH_SECRET}"
-    headers = {
-        "accept": "text/plain",
-        'Content-Type': 'application/json',
-    }
+def send_notification_to_device(installation_id, profil_id, title, message, url):
+    
+    if profil_id:
+        try:  
+            visiteur = Visiteur.objects.filter(profil__pk=int(profil_id), token__isnull=False, etat_validation=True, 
+                                                            etat_suppression=False).order_by("-pk").first()
+            message = messaging.Message(
+                notification=messaging.Notification(
+                    title=title,
+                    body=message,
+                ),
+                data={
+                    "url": url
+                },
+                token=visiteur.token,
+            )
 
-    payload = {
-        "targetInstallationIds": [installation_id],
-        "notification": {
-            "alert": {
-                "title": title,
-                "text": message
+            response = messaging.send(message)
+            
+            return response
+        except:
+            pass
+    
+    if installation_id:
+        try:  
+            url = f"https://management-api.wonderpush.com/v1/deliveries?accessToken={WONDERPUSH_SECRET}"
+            headers = {
+                "accept": "text/plain",
+                'Content-Type': 'application/json',
             }
-        }
-    }
 
-    response = requests.post(url, json=payload, headers=headers)
-    
-    print(response.text)
-    
-    return response.json()
+            payload = {
+                "targetInstallationIds": [installation_id],
+                "notification": {
+                    "alert": {
+                        "title": title,
+                        "text": message
+                    }
+                }
+            }
 
+            response = requests.post(url, json=payload, headers=headers)
+            print(response.text)
+            
+            return response.json()
+        except:
+            pass
+        
+        return None
+    
 
 def send_state_mail(email, subject, state, message):
     

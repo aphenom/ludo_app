@@ -1,3 +1,4 @@
+from datetime import timedelta
 from celery import shared_task
 from celery.exceptions import SoftTimeLimitExceeded
 from selenium import webdriver
@@ -13,11 +14,15 @@ from selenium.common.exceptions import (
 from webdriver_manager.chrome import ChromeDriverManager
 import time
 
+from .my_enum import TypeTransaction
+
 from .utils import send_notification_to_device
 from player.models import Participation, Partie, Visiteur
 from django.template.defaultfilters import floatformat
 from django.contrib.humanize.templatetags.humanize import intcomma
 from django.utils import timezone
+from django.db.models import Q, Sum, Value, F
+from django.db.models.functions import Coalesce
 
 import logging
 import traceback
@@ -367,7 +372,7 @@ def dump_html(driver, element, label):
 
 
 @shared_task
-def notification_partie_disponible(partie_code, type='new'):
+def notification_partie_disponible(partie_code, url, type='new'):
     try:
         partie = (
             Partie.objects
@@ -404,19 +409,35 @@ def notification_partie_disponible(partie_code, type='new'):
         )
 
         # Visiteurs disponibles
-        visiteurs = Visiteur.objects.filter(
-                        etat_validation=True,
-                        etat_suppression=False
-                    ).exclude(
-                        profil_id__in=participations_en_cours
-                    ).order_by('last_notified_at', '-pk')
+        visiteurs = (
+            Visiteur.objects
+            .select_related('profil', 'profil__user')
+            .filter(
+                etat_validation=True,
+                etat_suppression=False,
+                profil__user__last_login__gte=timezone.now() - timedelta(days=7)
+            )
+            .exclude(
+                profil_id__in=participations_en_cours
+            )
+            .filter(
+                Q(last_notified_at__isnull=True) |
+                Q(last_notified_at__lte=timezone.now() - timedelta(hours=2))
+            )
+            .order_by(
+                '-profil__solde',              # 💰 priorité argent
+                '-profil__user__last_login',   # 🔥 activité
+                'last_notified_at'             # ⏳ anti-spam
+            )  # 🔥 batch limité
+        )
                             
+        print(visiteurs)
 
         # Batch
         if type == 'new':
-            visiteurs = visiteurs[:100]
+            visiteurs = visiteurs[:10]
         else:
-            visiteurs = visiteurs[100:200]
+            visiteurs = visiteurs[10:20]
 
         # Config sécurisée
         app_name = partie.config.app_name if partie.config else "Lucongo"
@@ -438,8 +459,10 @@ def notification_partie_disponible(partie_code, type='new'):
         for visiteur in visiteurs.iterator():
             send_notification_to_device(
                 visiteur.visiteur_id,
+                visiteur.profil.pk,
                 title,
-                body
+                body,
+                url
             )
             
             visiteur.last_notified_at = timezone.now()

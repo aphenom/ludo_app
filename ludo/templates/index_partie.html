@@ -43,9 +43,15 @@
                                 <h2 class="title">Partie Privée</h2>
                                     {% if partie.organise_par == profil %}
                                         {% if partie.places_disponibles > 1 %} 
-                                        <p>Bienvenue dans ta partie privée ! Invite tes amis en cliquant sur le bouton "<b style="color:var(--primary-color)">Partager</b>" ou en leur transmettant le code de la partie : <b style="color:var(--primary-color)">{{ partie.code }}</b> pour qu'ils te rejoignent.</p> 
+                                            <p>Bienvenue dans ta partie privée ! Invite tes amis en cliquant sur le bouton "<b style="color:var(--primary-color)">Partager</b>" ou en leur transmettant le code de la partie : <b style="color:var(--primary-color)">{{ partie.code }}</b> pour qu'ils te rejoignent.<br/>Seuls ceux à qui tu partages cette partie peuvent te rejoindre pour t'affronter !</p> 
+                                            {% if siege_social == 'RDC' %}
+                                            <p>Boyei malamu na esika na bino ya privé! Bengisa baninga na yo na kofinaka bouton "<b style="color:var(--primary-color)">Partager</b>" to na kotindelaka bango code ya lisano : <b style="color:var(--primary-color)">{{ partie.code }}</b> mpo básangana na yo.<br/>Kaka ba oyo okabolaka na bango jeu oyo nde bakoki kosangana na yo pona ko défier yo !</p> 
+                                            {% endif %} 
                                         {% else %} 
-                                        <p>Bienvenue dans ta partie privée ! Invite ton ami(e) en cliquant sur le bouton "<b style="color:var(--primary-color)">Partager</b>" ou en lui transmettant le code de la partie : <b style="color:var(--primary-color)">{{ partie.code }}</b> pour qu'il(elle) te rejoigne.</p>
+                                            <p>Bienvenue dans ta partie privée ! Invite ton ami(e) en cliquant sur le bouton "<b style="color:var(--primary-color)">Partager</b>" ou en lui transmettant le code de la partie : <b style="color:var(--primary-color)">{{ partie.code }}</b> pour qu'il(elle) te rejoigne.<br/>Seul(e) celui à qui tu partages cette partie peut te rejoindre pour t'affronter !</p>
+                                            {% if siege_social == 'RDC' %}
+                                            <p>Boyei malamu na esika na bino ya privé! Benga moninga na yo na kofinaka bouton "<b style="color:var(--primary-color)">Partager</b>" to na kotindeláká ye code mpo na lisano yango : <b style="color:var(--primary-color)">{{ partie.code }}</b> mpo ete akoki kosangana na yo.<br/>Kaka moto oyo okabolaka lisano oyo na ye nde akoki kosangana na yo mpo na kotelemela yo !</p>
+                                            {% endif %}
                                         {% endif %}
                                     {% endif %}
                                 {% endif %}
