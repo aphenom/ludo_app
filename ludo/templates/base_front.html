@@ -319,6 +319,44 @@
                                                     <p class="mt-2" tyle="text-align: center; font-weight: bold;">
                                                         Bonne chance et amuse-toi bien !
                                                     </p>
+
+                                                    {% if siege_social == 'RDC' %}
+                                                    <p class="mt-2">
+                                                        Boyei malamu na lisano na biso! Tala malako ya mokuse mpo na kososola mibeko mpe kobanda malamu:
+                                                    </p>
+
+                                                    <ol>
+                                                        <li class="mt-2">
+                                                        <strong>Kobwaka dé :</strong> Mosani moko na moko azali na ndingisa ya kobwaka dé mbala moko kaka na tour moko, ata soki azwi nini lokola résultat. <br/>Finya na icone ya curseur oyo ezali komonisa <strong>loboko oyo ezali kolakisa</strong> mpo na kobwaka dé na yo.
+                                                        </li>
+                                                        <li class="mt-2">
+                                                        <strong>Ntango ya tour :</strong> Ozali na <strong>secondes 15</strong> na tour moko mpo na kobwaka dé mpe kotambwisa pion na yo soki ekoki.
+                                                        <ul>
+                                                            <li><strong class="text-success">*</strong>Soki obeti te na ntango oyo epesami, système ekosala yango na ndenge automatique mpo na kopekisa kobukana ya lisano.</li>
+                                                        </ul>
+                                                        </li>
+                                                        <li class="mt-2">
+                                                        <strong>Kobimisa pion na base mpe kotambola :</strong> 
+                                                        <ul>
+                                                            <li class="mt-1">Mpo na kobimisa pion na yo na base mpe kobanda mobembo, osengeli kozwa <strong>6</strong> tango obwaki dé.</li>
+                                                            <li class="mt-1">Finya na pion oyo olingi kotambwisa mpo etambola kolanda motango oyo dé elakisi.</li>
+                                                            <li class="mt-1">Soki pion ebimi, ekotambola motango ya bisika oyo ekolakisa na kobwaka dé oyo elandi.</li>
+                                                            <li class="mt-1">Soki pion moko te ekoki kobima to kotambola, tour ekoleka automatique epai ya mosani oyo alandi.</li>
+                                                        </ul>                    
+                                                        </li>
+                                                        <li class="mt-2">
+                                                        <strong>Kokanga pion :</strong> Soki pion moko ekangami na esika moko na pion ya langi mosusu, ekozongisama na base mpe esengeli kobanda lisusu mobembo.
+                                                        </li>
+                                                        <li class="mt-2">
+                                                        <strong>Condition ya kolonga :</strong> Mosani ya liboso oyo akokómisa ba pion na ye nyonso kino na suka ya flèche oyo ekokani na langi ya eteni na ye, ye nde alongi lisano.
+                                                        </li>
+                                                    </ol>
+
+                                                    <p class="mt-2" tyle="text-align: center; font-weight: bold;">
+                                                        Tokosepela na yo mpe sepela na lisano!
+                                                    </p>
+                                                    {% endif %}
+
                                                 </div>
                                             </div>
                                         </div>
@@ -1453,20 +1491,21 @@
                     "Obtiens un 6 pour sortir un pion de ta base.",
                     "Rouler 6 mpo na kolongola pion na base na yo.",
                     "Clique sur un pion pour le déplacer après ton lancer.",
-                    "Fina na pion moko po o déplacer yango après lancement na yo.",
+                    "Finá na pion moko mpo na kotambolisa yango.",
                     "Ton pion avance selon le chiffre obtenu au dé.",
-                    "Pion na yo azali kokende liboso selon nombre oyo ebalusami.",
+                    "Pion na yo azali kokende liboso selon nombre.",
                     "Si aucun pion ne peut bouger, ton tour passe.",
                     "Soki pion moko te akoki ko bouger, tour na yo eleki.",
                     "Un pion capturé retourne directement à la base.",
                     "Pion oyo akangami azongi directement na base.",
                     "Le premier à rentrer tous ses pions gagne la partie.",
-                    "Moto ya liboso oyo akotia ba pion na bango nionso alongi lisano.",
+                    "Moto liboso akotia ba pion na bango nionso alongi.",
+                    "Actualise la page à la fin de la partie.",
                     "Ezongisaka lokasa na nsuka ya lisano.",
-                    "Actualise la page si tu as du mal à bouger ton pion.",
-                    "Bózongisa lokasa na sika soki ozali na mokakatano ya kotambolisa pion na yo.",
-                    "Tapote ton pion avec insistance si tu n'arrives pas à le bouger.",
-                    "Beta pion na yo na molende soki okoki ko déplacer yango te."
+                    "Actualise la page en cas de soucis.",
+                    "Bozongisa lokasa sika soki bokutani na mikakatano.",
+                    "Tapote ton pion avec insistance au besoin.",
+                    "Beta pion na yo makasi soki esengeli."
                 ];
             {% else %}
                 const tips = [
@@ -1482,8 +1521,8 @@
                     "Un pion capturé retourne directement à la base.",
                     "Le premier à rentrer tous ses pions gagne la partie.",
                     "Actualise la page à la fin de la partie.",
-                    "Actualise la page si tu as du mal à bouger ton pion.",
-                    "Tapote ton pion avec insistance si tu n'arrives pas à le bouger."
+                    "Actualise la page en cas de soucis.",
+                    "Tapote ton pion avec insistance au besoin."
                 ];
             {% endif %}
             // CONFIG : interval (ms)
