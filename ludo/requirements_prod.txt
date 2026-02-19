@@ -13,10 +13,10 @@ channels==4.1.0
 channels-redis==4.2.0
 charset-normalizer==3.3.2
 cinetpay-sdk==0.1.1
-click==8.3.1
-click-didyoumean==0.3.1
-click-plugins==1.1.1.2
-click-repl==0.3.0
+click>=8.3.1
+click-didyoumean>=0.3.1
+click-plugins>=1.1.1.2
+click-repl>=0.3.0
 colorama==0.4.6
 colorlog==6.10.1
 cryptography==46.0.5
