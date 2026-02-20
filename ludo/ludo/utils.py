@@ -185,7 +185,8 @@ def send_notification_to_device(installation_id, profil_id, title, message, url)
                     "alert": {
                         "title": title,
                         "text": message
-                    }
+                    },
+                    "targetUrl": url
                 }
             }
 
