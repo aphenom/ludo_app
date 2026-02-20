@@ -171,27 +171,6 @@ WONDERPUSH_SECRET = CurrentConfig().notification_api_id if CurrentConfig() and C
 
 def send_notification_to_device(installation_id, profil_id, title, message, url):
     
-    if profil_id:
-        try:  
-            visiteur = Visiteur.objects.filter(profil__pk=int(profil_id), token__isnull=False, etat_validation=True, 
-                                                            etat_suppression=False).order_by("-pk").first()
-            message = messaging.Message(
-                notification=messaging.Notification(
-                    title=title,
-                    body=message,
-                ),
-                data={
-                    "url": url
-                },
-                token=visiteur.token,
-            )
-
-            response = messaging.send(message)
-            
-            return response
-        except:
-            pass
-    
     if installation_id:
         try:  
             url = f"https://management-api.wonderpush.com/v1/deliveries?accessToken={WONDERPUSH_SECRET}"
@@ -216,7 +195,28 @@ def send_notification_to_device(installation_id, profil_id, title, message, url)
             return response.json()
         except:
             pass
-        
+
+        if profil_id:
+            try:  
+                visiteur = Visiteur.objects.filter(profil__pk=int(profil_id), token__isnull=False, etat_validation=True, 
+                                                                etat_suppression=False).order_by("-pk").first()
+                message = messaging.Message(
+                    notification=messaging.Notification(
+                        title=title,
+                        body=message,
+                    ),
+                    data={
+                        "url": url
+                    },
+                    token=visiteur.token,
+                )
+
+                response = messaging.send(message)
+                
+                return response
+            except:
+                pass
+            
         return None
     
 
