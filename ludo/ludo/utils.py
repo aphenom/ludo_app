@@ -171,7 +171,14 @@ WONDERPUSH_SECRET = CurrentConfig().notification_api_id if CurrentConfig() and C
 
 def send_notification_to_device(installation_id, profil_id, title, message, url):
     
+    visiteur = None
     if installation_id:
+        visiteur = Visiteur.objects.filter(visiteur_id=installation_id, etat_validation=True, 
+                                                        etat_suppression=False).order_by("-pk").first()
+    else: 
+        visiteur = Visiteur.objects.filter(visiteur_id__isnull=False, profil_id=int(profil_id),
+                                           etat_validation=True, etat_suppression=False).order_by("-pk").first()
+    if visiteur:
         try:  
             url = f"https://management-api.wonderpush.com/v1/deliveries?accessToken={WONDERPUSH_SECRET}"
             headers = {
@@ -180,7 +187,7 @@ def send_notification_to_device(installation_id, profil_id, title, message, url)
             }
 
             payload = {
-                "targetInstallationIds": [installation_id],
+                "targetInstallationIds": [visiteur.visiteur_id],
                 "notification": {
                     "alert": {
                         "title": title,
