@@ -231,7 +231,7 @@
                                                     </select>
                                                 </div>
                                                 <div class="single-area">
-                                                    <p>Solde Retirable</p>
+                                                    <p>Solde Retirable (Gains)</p>
                                                     <h6 class="m-0">{{ solde_retirable|floatformat:-2|intcomma }} {{ config.currency|default:'FCFA' }}</h6>
                                                     <small class="text-white italic"> <i> <i class="fa fa-info-circle" aria-hidden="true"></i> Montant que tu peux rétirer</i></small> 
                                                     <p class="text-warning">Le montant minimum de retrait est un multiple de {{ config.minimum_retrait|default:100|floatformat:-2|intcomma }}  {{ config.currency|default:'FCFA' }}.</p>
