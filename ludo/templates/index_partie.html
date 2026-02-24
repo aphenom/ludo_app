@@ -136,7 +136,7 @@
                                 <h5>{% if partie.nombre_participants > 2 %} {{ partie.nombre_participants }} joueurs {% else %} 1 contre 1 {% endif %}</h5>
                                   <div class="count-area mt-4 mb-4 text-center">
                                     {% if partie.visibilite == "Privée" %}<h6>Code : {{ partie.code }}</h6>{% endif %}
-                                    <h6>Mise / Joueur : {{ partie.montant_mise|floatformat:-2|intcomma }} FCFA</h6>
+                                    <h6>Mise / Joueur : {{ partie.montant_mise|floatformat:-2|intcomma }}  {{ config.currency|default:"FCFA" }}</h6>
                                     <div class="countdown mt-2 d-flex align-items-center justify-content-center d-none">
                                         <h6>
                                             <span class="days">00</span><span class="ref">D :</span>
