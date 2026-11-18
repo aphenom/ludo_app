@@ -1,2 +1,8 @@
 env/
+venv/
 .env
+__pycache__/
+*.pyc
+ludo/db.sqlite3
+ludo/staticfiles/
+ludo/media/

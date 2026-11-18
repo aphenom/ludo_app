@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Créer une partie{% endblock %}
+{% block content %}
+<div class="titre-page">{% url 'jeu:accueil' as h %}{% include "inc/retour.html" with href=h %}<h1>Créer une partie</h1></div>
+<form method="post" class="pile-12" id="f">
+  {% csrf_token %}
+  <h2>Nombre de joueurs</h2>
+  <div class="grille-3" role="radiogroup" aria-label="Nombre de joueurs">
+    {% for n in "234" %}
+    <label class="choix"><input type="radio" name="joueurs" value="{{ n }}" {% if n == "2" %}checked{% endif %}><span><span class="n">{{ n }}</span><small>{% if n == "2" %}1 contre 1{% else %}joueurs{% endif %}</small></span></label>
+    {% endfor %}
+  </div>
+  <h2>Mise par joueur</h2>
+  <div class="grille-3" role="radiogroup" aria-label="Mise">
+    {% for m in mises %}
+    <label class="choix"><input type="radio" name="mise" value="{{ m|stringformat:"d" }}" {% if m == mise_defaut %}checked{% endif %}><span>{{ m|nombre }}</span></label>
+    {% endfor %}
+  </div>
+  {% if types|length > 1 %}
+  <h2>Qui peut rejoindre&nbsp;?</h2>
+  <div class="segment" role="radiogroup" aria-label="Visibilité">
+    <label class="choix"><input type="radio" name="type" value="PRIVEE" checked><span>Sur invitation</span></label>
+    <label class="choix"><input type="radio" name="type" value="PUBLIQUE"><span>Tout le monde</span></label>
+  </div>
+  {% else %}<input type="hidden" name="type" value="{{ types.0 }}">{% endif %}
+  <div class="carte-2 pile">
+    <div class="ligne"><span class="l">Mises réunies</span><span class="v" id="total"></span></div>
+    <div class="ligne"><span class="l">Frais de la plateforme ({{ taux|floatformat:"-1" }} %)</span><span class="v" id="frais"></span></div>
+    <div class="sep"></div>
+    <div class="ligne"><span class="l">Le gagnant reçoit</span><span class="gros or" id="gain"></span></div>
+  </div>
+  <button class="btn btn-cta" type="submit" id="go">Créer et obtenir le lien</button>
+  <p class="petit muted centre">Ta mise est retenue maintenant. Si la partie n'est pas complète au bout de {{ config.delai_attente_min }} min, tout le monde est remboursé.</p>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var taux = {{ taux|stringformat:"s" }}, suffixe = "{{ devise_label }}";
+  function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ' ' + suffixe; }
+  function v(name) { var c = document.querySelector('input[name=' + name + ']:checked'); return c ? parseInt(c.value, 10) : 0; }
+  function maj() {
+    var total = v('mise') * v('joueurs'), frais = Math.floor(total * taux / 100);
+    document.getElementById('total').textContent = fmt(total);
+    document.getElementById('frais').textContent = '− ' + fmt(frais);
+    document.getElementById('gain').textContent = fmt(total - frais);
+  }
+  var f = document.getElementById('f'); f.addEventListener('change', maj); maj();
+  f.addEventListener('submit', function () { document.getElementById('go').disabled = true; });
+})();
+</script>
+{% endblock %}

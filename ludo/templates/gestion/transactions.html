@@ -1,0 +1,25 @@
+{% extends "gestion/base_gestion.html" %}{% load betludo %}
+{% block title %}Grand livre{% endblock %}
+{% block content %}
+<div class="entete"><h1>Grand livre</h1>
+  <a class="btn btn-s" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}export=csv">Exporter en CSV</a></div>
+<form class="filtres bloc" method="get">
+  <div><label for="q">Code, joueur, partie</label><input id="q" name="q" value="{{ request.GET.q }}"></div>
+  <div><label for="type">Type</label><select id="type" name="type"><option value="">Tous</option>{% for v, l in types %}<option value="{{ v }}" {% if request.GET.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="devise">Devise</label><select id="devise" name="devise"><option value="">Toutes</option>{% for v, l in devises %}<option value="{{ v }}" {% if request.GET.devise == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="du">Du</label><input id="du" type="date" name="du" value="{{ request.GET.du }}"></div>
+  <div><label for="au">Au</label><input id="au" type="date" name="au" value="{{ request.GET.au }}"></div>
+  <button class="btn btn-s" type="submit">Filtrer</button>
+</form>
+<div class="bloc table-boite"><table>
+  <thead><tr><th>Date</th><th>Code</th><th>Joueur</th><th>Type</th><th class="n">Montant</th><th class="n">Solde après</th><th>Partie</th><th>Description</th><th>Saisi par</th></tr></thead>
+  <tbody>{% for t in transactions %}
+  <tr><td>{{ t.date_creation|date:"d/m/Y H:i" }}</td><td>{{ t.code }}</td>
+    <td>{% if t.profil %}<a href="{% url 'gestion:joueur' t.profil.pk %}">{{ t.profil.pseudo }}</a>{% else %}<strong>PLATEFORME</strong>{% endif %}</td>
+    <td>{{ t.get_type_display }}</td><td class="n {% if t.montant >= 0 %}pos{% else %}neg{% endif %}">{{ t.montant|montant:t.devise }}</td>
+    <td class="n muted">{{ t.solde_apres|default_if_none:""|nombre }}</td>
+    <td>{% if t.partie %}<a href="{% url 'gestion:partie' t.partie.code %}">{{ t.partie.code }}</a>{% endif %}</td><td>{{ t.description }}</td><td>{{ t.auteur|default:"" }}</td></tr>
+  {% empty %}<tr><td colspan="9" class="muted">Aucun mouvement.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "gestion/pagination.html" with page=transactions %}
+{% endblock %}

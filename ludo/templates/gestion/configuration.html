@@ -1,0 +1,35 @@
+{% extends "gestion/base_gestion.html" %}
+{% block title %}Configuration{% endblock %}
+{% block head %}{{ form.media }}{% endblock %}
+{% block content %}
+<div class="entete"><h1>Configuration</h1></div>
+<form method="post" enctype="multipart/form-data" class="pile">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors }}</div>{% endif %}
+  {% for titre, champs in form.groupes %}
+  <section class="bloc" style="margin-bottom:16px">
+    <h2>{{ titre }}</h2>
+    {% if titre == 'Mode de jeu' %}<p class="muted" style="margin-top:-6px">L'argent réel n'est à activer qu'avec un agrément de l'autorité des jeux. Désactivé, toute la plateforme fonctionne en jetons virtuels (non convertibles).</p>{% endif %}
+    <div class="form-config">
+      {% for champ in champs %}
+      <div class="champ {% if champ.field.widget.attrs.class == 'tinymce' or champ.name in 'note_information faq about condition_term privacy_policy' %}large{% endif %}">
+        {% if champ.field.widget.input_type == 'checkbox' %}<label class="case">{{ champ }} {{ champ.label }}</label>
+        {% else %}<label for="{{ champ.id_for_label }}">{{ champ.label }}</label>{{ champ }}{% endif %}
+        {% if champ.help_text %}<span class="aide">{{ champ.help_text }}</span>{% endif %}
+        {% for e in champ.errors %}<span class="err">{{ e }}</span>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="bloc" style="margin-bottom:16px">
+    <h2>Paliers de mise proposés</h2>
+    {{ paliers.management_form }}
+    <div class="table-boite"><table><thead><tr><th>Montant</th><th>Actif</th><th>Contre l'ordinateur</th><th>Multijoueur</th><th>Supprimer</th></tr></thead><tbody>
+    {% for f in paliers %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}
+      <td>{{ f.montant }}{% for e in f.montant.errors %}<span class="err">{{ e }}</span>{% endfor %}</td><td>{{ f.actif }}</td><td>{{ f.pour_bot }}</td><td>{{ f.pour_multijoueur }}</td><td>{{ f.DELETE }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <button class="btn btn-p" type="submit">Enregistrer la configuration</button>
+</form>
+{% endblock %}

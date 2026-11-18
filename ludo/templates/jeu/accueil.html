@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Jouer{% endblock %}
+{% block content %}
+<div class="pile" style="gap:4px">
+  <span class="muted">Salut {{ profil.pseudo }}</span>
+  <h1>À quoi tu joues&nbsp;?</h1>
+</div>
+
+{% if bonus_dispo %}
+<form method="post" action="{% url 'player:bonus' %}" class="carte-2 rangee" style="justify-content:space-between">
+  {% csrf_token %}<input type="hidden" name="next" value="{% url 'jeu:accueil' %}">
+  <span><strong class="or">+{{ config.jetons_quotidiens|nombre }} jetons</strong><br><span class="petit muted">Ton bonus du jour t'attend</span></span>
+  <button class="btn btn-cta btn-petit" type="submit">Récupérer</button>
+</form>
+{% endif %}
+
+{% for p in mes_parties %}
+<a class="carte-2 rangee" style="text-decoration:none;color:inherit;justify-content:space-between" href="{% url 'jeu:salle' p.code %}">
+  <span><strong>Partie {{ p.code }}</strong><br><span class="petit muted">{{ p.get_statut_display }} · {{ p.places_prises }}/{{ p.nombre_joueurs }} joueurs</span></span>
+  <span class="btn btn-cta btn-petit">{% if p.statut == 'EN_COURS' %}Reprendre{% else %}Ouvrir{% endif %}</span>
+</a>
+{% endfor %}
+
+<a class="carte-mode {% if not config.activer_bot or not config.jeu_ouvert %}desactive{% endif %}" href="{% url 'jeu:bot' %}">
+  <span class="icone" style="background:var(--bleu)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></svg></span>
+  <span class="txt"><strong>Contre l'ordinateur</strong>
+    <span class="desc">Partie immédiate, tu choisis ta mise.</span>
+    <span class="plus-info">{% if config.activer_bot %}Gain : mise × {{ config.multiplicateur_bot|floatformat:"-2" }}{% else %}Bientôt disponible{% endif %}</span></span>
+</a>
+
+<a class="carte-mode {% if not config.activer_privee and not config.activer_publique or not config.jeu_ouvert %}desactive{% endif %}" href="{% url 'jeu:creer' %}">
+  <span class="icone" style="background:var(--rouge)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M19 8v6M16 11h6"/></svg></span>
+  <span class="txt"><strong>Créer une partie</strong>
+    <span class="desc">2 à 4 joueurs, ta mise, un lien à partager.</span>
+    <span class="plus-info">Le gagnant prend la cagnotte</span></span>
+</a>
+
+{% if config.activer_publique %}
+<section class="pile">
+  <h2>Parties ouvertes</h2>
+  <div class="liste-parties pile">
+    {% for p in parties_ouvertes %}
+    <div class="item">
+      <div class="txt"><strong>{% if p.nombre_joueurs == 2 %}1 contre 1{% else %}{{ p.nombre_joueurs }} joueurs{% endif %} · mise {{ p.mise|montant:p.devise }}</strong>
+        <span>{{ p.places_prises }}/{{ p.nombre_joueurs }} joueurs · par {{ p.createur.pseudo }}</span></div>
+      <span class="or" style="font-weight:700;font-size:14px">{{ p.gain_prevu|nombre }}</span>
+      <a class="btn btn-cta btn-petit" href="{% url 'jeu:salle' p.code %}">Voir</a>
+    </div>
+    {% empty %}
+    <p class="muted petit">Aucune partie ouverte pour l'instant. Crée la tienne&nbsp;!</p>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

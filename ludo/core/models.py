@@ -1,204 +1,158 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.utils import timezone
-from django.contrib.auth.models import User
 from tinymce.models import HTMLField
-from ludo.enum import TypeTransaction
-
-# Create your models here.
-class TauxTransaction(models.Model):
-
-    type = models.CharField(max_length=20, choices=TypeTransaction, null=True, blank=True, verbose_name = "type transaction")
-    taux = models.DecimalField('taux', max_digits=10, decimal_places=2, null=True, blank=True)
-    debut = models.DateTimeField('date début')
-    fin = models.DateTimeField('date fin', null=True, blank=True)
-
-    observation = models.TextField('observation', null=True, blank=True)
-
-    date_creation = models.DateTimeField('date création', auto_now_add=True)
-    date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
-    date_validation  = models.DateTimeField('date validation', null=True, blank=True)
-    date_suppression = models.DateTimeField('date suppression', null=True, blank=True)
-    
-    etat_validation = models.BooleanField('état validation', default=True)
-    etat_suppression = models.DateTimeField('état suppression', default=False, null=True, blank=True)
-    
-    modifie_par = models.ForeignKey(User, models.SET_NULL, null=True, blank=True, related_name='modifie_taux_transactions', related_query_name="modifie_taux_transaction", verbose_name = "modifié par")
-   
-    class Meta:
-        ordering = ['-debut']
-        verbose_name = "taux transaction"  
-        
-    def __str__(self):
-        return self.taux
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._init_etat_validation = self.etat_validation
-        self._init_etat_suppression = self.etat_suppression
-
-    def save(self, *args, **kwargs):
-        ''' On save, update timestamps '''
-        if self.etat_validation != self._init_etat_validation:
-            if self.etat_validation == True:
-                self.date_validation = timezone.now()
-        if self.etat_suppression != self._init_etat_suppression:
-            if self.etat_suppression == True:
-                self.date_suppression = timezone.now()   
-        return super(TauxTransaction, self).save(*args, **kwargs)        
 
 
-class TauxCommission(models.Model):
-
-    taux = models.DecimalField('taux', max_digits=10, decimal_places=2, null=True, blank=True)
-    debut = models.DateTimeField('date début')
-    fin = models.DateTimeField('date fin', null=True, blank=True)
-
-    observation = models.TextField('observation', null=True, blank=True)
-
-    date_creation = models.DateTimeField('date création', auto_now_add=True)
-    date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
-    date_validation  = models.DateTimeField('date validation', null=True, blank=True)
-    date_suppression = models.DateTimeField('date suppression', null=True, blank=True)
-    
-    etat_validation = models.BooleanField('état validation', default=True)
-    etat_suppression = models.DateTimeField('état suppression', default=False, null=True, blank=True)
-    
-    modifie_par = models.ForeignKey(User, models.SET_NULL, null=True, blank=True, related_name='modifie_taux_commissions', related_query_name="modifie_taux_commission", verbose_name = "modifié par")
-   
-    class Meta:
-        ordering = ['-debut']
-        verbose_name = "taux commission"  
-        
-    def __str__(self):
-        return self.taux
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._init_etat_validation = self.etat_validation
-        self._init_etat_suppression = self.etat_suppression
-
-    def save(self, *args, **kwargs):
-        ''' On save, update timestamps '''
-        if self.etat_validation != self._init_etat_validation:
-            if self.etat_validation == True:
-                self.date_validation = timezone.now()
-        if self.etat_suppression != self._init_etat_suppression:
-            if self.etat_suppression == True:
-                self.date_suppression = timezone.now()   
-        return super(TauxCommission, self).save(*args, **kwargs)        
+class Devise(models.TextChoices):
+    FCFA = 'XOF', 'FCFA (argent réel)'
+    JETON = 'JETON', 'Jetons (virtuel)'
 
 
-class Mise(models.Model):
-
-    montant = models.DecimalField('montant', max_digits=10, decimal_places=2, null=True, blank=True)
-    nombre_minimum = models.PositiveIntegerField('nombre minimum participants', null=True, blank=True)
-
-    observation = models.TextField('observation', null=True, blank=True)
-
-    date_creation = models.DateTimeField('date création', auto_now_add=True)
-    date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
-    date_validation  = models.DateTimeField('date validation', null=True, blank=True)
-    date_suppression = models.DateTimeField('date suppression', null=True, blank=True)
-    
-    etat_validation = models.BooleanField('état validation', default=True)
-    etat_suppression = models.DateTimeField('état suppression', default=False, null=True, blank=True)
-    
-    modifie_par = models.ForeignKey(User, models.SET_NULL, null=True, blank=True, related_name='modifie_mises', related_query_name="modifie_mise", verbose_name = "modifié par")
-   
-    class Meta:
-        ordering = ['montant', '-date_creation']
-        verbose_name = "mise"  
-        
-    def __str__(self):
-        return self.montant
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._init_etat_validation = self.etat_validation
-        self._init_etat_suppression = self.etat_suppression
-
-    def save(self, *args, **kwargs):
-        ''' On save, update timestamps '''
-        if self.etat_validation != self._init_etat_validation:
-            if self.etat_validation == True:
-                self.date_validation = timezone.now()
-        if self.etat_suppression != self._init_etat_suppression:
-            if self.etat_suppression == True:
-                self.date_suppression = timezone.now()   
-        return super(TauxCommission, self).save(*args, **kwargs)        
+class TypePartie(models.TextChoices):
+    BOT = 'BOT', "Contre l'ordinateur"
+    PRIVEE = 'PRIVEE', 'Privée (sur invitation)'
+    PUBLIQUE = 'PUBLIQUE', 'Publique'
 
 
 class Config(models.Model):
-    ''' Stock la configuration générale de la plateforme '''
-    app_name = models.CharField('nom plateforme', max_length=50)
-    slogan = models.CharField("slogan", max_length=100, null=True, blank=True)
-    email = models.EmailField("email", max_length=100, null=True, blank=True)
-    currency = models.CharField("monnaie", max_length=15, null=True, blank=True)
-    contact = models.CharField("contact", max_length=100, null=True, blank=True)
-    address = models.CharField("adresse", max_length=100, null=True, blank=True)
-    sms_api_url = models.CharField("SMS Base URL", max_length=100, null=True, blank=True)
-    sms_api_id = models.CharField("SMS API ID", max_length=100, null=True, blank=True)
-    sms_api_key = models.CharField("SMS API KEY", max_length=100, null=True, blank=True)
-    notification_api_url = models.CharField("Notification Base URL", max_length=100, null=True, blank=True)
-    notification_api_id = models.CharField("Notification API ID", max_length=100, null=True, blank=True)
-    notification_api_key = models.CharField("Notification API KEY", max_length=100, null=True, blank=True)
-    notification_api_url = models.CharField("Notification Base URL", max_length=100, null=True, blank=True)
-    sms_api_id = models.CharField("SMS API ID", max_length=100, null=True, blank=True)
-    sms_api_key = models.CharField("SMS API KEY", max_length=100, null=True, blank=True)
-    email_api_url = models.CharField("Email Base URL", max_length=100, null=True, blank=True)
-    email_api_id = models.CharField("Email API ID", max_length=100, null=True, blank=True)
-    email_api_key = models.CharField("Email API KEY", max_length=100, null=True, blank=True)
-    transaction_api_url = models.CharField("Paiement Base URL", max_length=100, null=True, blank=True)
-    transaction_api_id = models.CharField("Paiement API ID", max_length=100, null=True, blank=True)
-    transaction_api_key = models.CharField("Paiement API KEY", max_length=100, null=True, blank=True)
-    logo = models.ImageField(upload_to='uploaded_media/config/logos')
-    logo_symbol = models.ImageField(upload_to='uploaded_media/config/logo_symbols')
-    favicon = models.ImageField(upload_to='uploaded_media/config/favicons')
-    minimum_retrait = models.DecimalField('montant minimum de retrait', max_digits=10, decimal_places=2, null=True, blank=True)
-    minimum_depot = models.DecimalField('montant minimum de dépôt', max_digits=10, decimal_places=2, null=True, blank=True)
-    note_information = HTMLField("note d'information", null=True, blank=True)
-    faq = HTMLField("faq", null=True, blank=True)
-    about = HTMLField("a propos", null=True, blank=True)
-    privacy_policy = HTMLField("politique de confidentialité", null=True, blank=True)
-    condition_term = HTMLField("Conditions d'utilisation", null=True, blank=True)
+    """Configuration unique de la plateforme (une seule ligne, id=1)."""
 
-    delai_tour = models.PositiveIntegerField('délai tour (sec)', null=True, blank=True)
-    
-    etat_retrait = models.BooleanField('état retrait', default=True)
-    etat_validation_prealable_retrait = models.BooleanField('état validation prealable retrait', default=True)
-    etat_depot = models.BooleanField('état dépôt', default=True)
-    etat_partie = models.BooleanField('état partie', default=True)
+    # Identité
+    app_name = models.CharField('nom de la plateforme', max_length=50, default='BetLudo')
+    slogan = models.CharField('slogan', max_length=120, blank=True, default='Le ludo entre amis')
+    email = models.EmailField('email de contact', blank=True)
+    contact = models.CharField('téléphone de contact', max_length=50, blank=True)
+    address = models.CharField('adresse', max_length=200, blank=True)
+    societe = models.CharField('société exploitante', max_length=150, blank=True,
+                               help_text='Affiché aux joueurs (mentions légales).')
+    numero_agrement = models.CharField("numéro d'agrément", max_length=100, blank=True,
+                                       help_text="Agrément de l'autorité des jeux, requis pour l'argent réel.")
+    logo = models.ImageField(upload_to='config/', blank=True, null=True)
 
-    date_creation = models.DateTimeField('date création', auto_now_add=True)
-    date_modification = models.DateTimeField('date modification', null=True, blank=True, auto_now=True)
-    date_validation  = models.DateTimeField('date validation', null=True, blank=True)
-    date_suppression = models.DateTimeField('date suppression', null=True, blank=True)
-    
-    etat_validation = models.BooleanField('état validation', default=True)
-    etat_suppression = models.DateTimeField('état suppression', default=False, null=True, blank=True)
-    
-    modifie_par = models.ForeignKey(User, models.SET_NULL, null=True, blank=True, related_name='modifie_configs', related_query_name="modifie_config", verbose_name = "modifié par")
+    # Mode d'argent
+    mode_argent_reel = models.BooleanField(
+        'argent réel activé', default=False,
+        help_text="Désactivé : toutes les parties se jouent en jetons virtuels. "
+                  "Activé : mises, dépôts et retraits en FCFA. N'activez qu'avec un agrément valide.")
+    devise_affichage = models.CharField('symbole FCFA affiché', max_length=10, default='F')
 
-   
+    # Types de partie
+    activer_bot = models.BooleanField("mode contre l'ordinateur", default=True)
+    activer_privee = models.BooleanField('parties privées (lien)', default=True)
+    activer_publique = models.BooleanField('parties publiques', default=True)
+    jeu_ouvert = models.BooleanField('création de parties ouverte', default=True,
+                                     help_text='Coupe-circuit : interdit toute nouvelle partie.')
+
+    # Économie
+    taux_commission = models.DecimalField(
+        'commission sur la cagnotte (%)', max_digits=5, decimal_places=2, default=10,
+        validators=[MinValueValidator(0), MaxValueValidator(50)])
+    multiplicateur_bot = models.DecimalField(
+        "gain contre l'ordinateur (× mise)", max_digits=4, decimal_places=2, default=1.8,
+        validators=[MinValueValidator(1), MaxValueValidator(10)])
+    mise_min = models.PositiveIntegerField('mise minimum', default=200)
+    mise_max = models.PositiveIntegerField('mise maximum', default=25000)
+    mise_libre = models.BooleanField('mise libre', default=False,
+                                     help_text='Autorise tout montant entre min et max, en plus des paliers.')
+
+    # Jetons (mode virtuel)
+    jetons_bienvenue = models.PositiveIntegerField('jetons de bienvenue', default=5000)
+    jetons_quotidiens = models.PositiveIntegerField('bonus quotidien (jetons)', default=1000)
+    bonus_parrainage = models.PositiveIntegerField('bonus parrainage (jetons)', default=2000)
+
+    # Dépôts / retraits (mode réel)
+    etat_depot = models.BooleanField('dépôts ouverts', default=True)
+    etat_retrait = models.BooleanField('retraits ouverts', default=True)
+    minimum_depot = models.PositiveIntegerField('dépôt minimum', default=500)
+    minimum_retrait = models.PositiveIntegerField('retrait minimum', default=1000)
+    plafond_depot_jour = models.PositiveIntegerField('plafond de dépôt par jour et par joueur', default=100000)
+    frais_retrait_pct = models.DecimalField('frais de retrait (%)', max_digits=5, decimal_places=2, default=0)
+    fournisseur_paiement = models.CharField(
+        'fournisseur de paiement', max_length=20, default='manuel',
+        choices=[('manuel', 'Manuel (validation par un administrateur)'), ('cinetpay', 'CinetPay')])
+    transaction_api_url = models.CharField('URL API paiement', max_length=200, blank=True,
+                                           default='https://api-checkout.cinetpay.com/v2')
+    transaction_api_id = models.CharField('ID site (paiement)', max_length=100, blank=True)
+    transaction_api_key = models.CharField('clé API (paiement)', max_length=200, blank=True)
+    numero_depot_manuel = models.CharField(
+        'numéro Mobile Money de réception (mode manuel)', max_length=50, blank=True)
+
+    # Partie
+    delai_tour = models.PositiveIntegerField('délai par tour (s)', default=15,
+                                             validators=[MinValueValidator(5), MaxValueValidator(120)])
+    delai_attente_min = models.PositiveIntegerField("délai max d'attente des joueurs (min)", default=30)
+    rejouer_sur_six = models.BooleanField('rejouer après un 6', default=True)
+
+    # Jeu responsable
+    age_minimum = models.PositiveIntegerField('âge minimum', default=18)
+    message_jeu_responsable = models.CharField(
+        'message jeu responsable', max_length=255, blank=True,
+        default="Jouer comporte des risques. Ne misez que ce que vous pouvez vous permettre de perdre.")
+
+    # Notifications (optionnel)
+    sms_api_url = models.CharField('URL API SMS', max_length=200, blank=True)
+    sms_api_id = models.CharField('ID API SMS', max_length=100, blank=True)
+    sms_api_key = models.CharField('clé API SMS', max_length=200, blank=True)
+
+    # Contenus
+    note_information = HTMLField("bandeau d'information", blank=True)
+    faq = HTMLField('FAQ', blank=True)
+    about = HTMLField('à propos', blank=True)
+    privacy_policy = HTMLField('politique de confidentialité', blank=True)
+    condition_term = HTMLField("conditions d'utilisation", blank=True)
+
+    date_modification = models.DateTimeField(auto_now=True)
+    modifie_par = models.ForeignKey('auth.User', models.SET_NULL, null=True, blank=True,
+                                    related_name='+', verbose_name='modifié par')
+
     class Meta:
-        ordering = ['-date_creation']
-        verbose_name = "config"  
+        verbose_name = 'configuration'
+        verbose_name_plural = 'configuration'
 
     def __str__(self):
-        return self.app_name
+        return f'Configuration {self.app_name}'
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._init_etat_validation = self.etat_validation
-        self._init_etat_suppression = self.etat_suppression
+    def clean(self):
+        if self.mise_min > self.mise_max:
+            raise ValidationError({'mise_min': 'La mise minimum dépasse la mise maximum.'})
 
     def save(self, *args, **kwargs):
-        ''' On save, update timestamps '''
-        if self.etat_validation != self._init_etat_validation:
-            if self.etat_validation == True:
-                self.date_validation = timezone.now()
-        if self.etat_suppression != self._init_etat_suppression:
-            if self.etat_suppression == True:
-                self.date_suppression = timezone.now()   
-        return super(Config, self).save(*args, **kwargs)        
+        self.pk = 1
+        super().save(*args, **kwargs)
 
+    def delete(self, *args, **kwargs):
+        raise ValidationError('La configuration ne peut pas être supprimée.')
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def devise(self):
+        return Devise.FCFA if self.mode_argent_reel else Devise.JETON
+
+    def type_actif(self, type_partie):
+        return {
+            TypePartie.BOT: self.activer_bot,
+            TypePartie.PRIVEE: self.activer_privee,
+            TypePartie.PUBLIQUE: self.activer_publique,
+        }.get(type_partie, False) and self.jeu_ouvert
+
+
+class PalierMise(models.Model):
+    """Montants de mise proposés aux joueurs (boutons)."""
+
+    montant = models.PositiveIntegerField('montant', unique=True)
+    actif = models.BooleanField('actif', default=True)
+    pour_bot = models.BooleanField("proposé contre l'ordinateur", default=True)
+    pour_multijoueur = models.BooleanField('proposé en multijoueur', default=True)
+
+    class Meta:
+        ordering = ['montant']
+        verbose_name = 'palier de mise'
+        verbose_name_plural = 'paliers de mise'
+
+    def __str__(self):
+        return f'{self.montant:,}'.replace(',', ' ')

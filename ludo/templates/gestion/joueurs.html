@@ -1,0 +1,21 @@
+{% extends "gestion/base_gestion.html" %}{% load betludo %}
+{% block title %}Joueurs{% endblock %}
+{% block content %}
+<div class="entete"><h1>Joueurs</h1></div>
+<form class="filtres bloc" method="get">
+  <div><label for="q">Pseudo, téléphone, nom, code</label><input id="q" name="q" value="{{ request.GET.q }}"></div>
+  <div><label for="filtre">Filtre</label><select id="filtre" name="filtre"><option value="">Tous</option>
+    <option value="bloques" {% if request.GET.filtre == 'bloques' %}selected{% endif %}>Bloqués</option>
+    <option value="pause" {% if request.GET.filtre == 'pause' %}selected{% endif %}>En pause</option></select></div>
+  <button class="btn btn-s" type="submit">Chercher</button>
+</form>
+<div class="bloc table-boite"><table>
+  <thead><tr><th>Inscription</th><th>Pseudo</th><th>Téléphone</th><th>Pays</th><th class="n">Parties</th><th class="n">FCFA</th><th class="n">Jetons</th><th>État</th></tr></thead>
+  <tbody>{% for j in joueurs %}
+  <tr><td>{{ j.date_creation|date:"d/m/Y" }}</td><td><a href="{% url 'gestion:joueur' j.pk %}">{{ j.pseudo }}</a></td><td>{{ j.user.username }}</td><td>{{ j.pays_residence }}</td>
+    <td class="n">{{ j.n_parties }}</td><td class="n">{{ j.wallet.solde_fcfa|nombre }}</td><td class="n">{{ j.wallet.solde_jetons|nombre }}</td>
+    <td>{% if j.bloque %}<span class="badge ko">Bloqué</span>{% elif j.user.is_staff %}<span class="badge">Staff</span>{% else %}<span class="badge ok">Actif</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">Aucun joueur.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "gestion/pagination.html" with page=joueurs %}
+{% endblock %}

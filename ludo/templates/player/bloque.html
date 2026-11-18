@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Compte bloqué{% endblock %}
+{% block content %}
+<div class="carte pile centre"><h1>Compte bloqué</h1>
+<p class="muted">{% if motif %}{{ motif }}{% else %}Ton compte a été suspendu.{% endif %}</p>
+{% if config.contact or config.email %}<p class="muted">Contacte le support : {{ config.contact }} {{ config.email }}</p>{% endif %}</div>
+{% endblock %}

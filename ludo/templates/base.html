@@ -1,0 +1,78 @@
+<!doctype html>
+{% load static betludo %}
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120A33">
+  <title>{% block title %}{{ config.app_name }}{% endblock %} · {{ config.app_name }}</title>
+  <meta property="og:title" content="{% block og_titre %}{{ config.app_name }} – {{ config.slogan }}{% endblock %}">
+  <meta property="og:description" content="{% block og_desc %}Joue au ludo avec tes amis, en ligne.{% endblock %}">
+  <link rel="icon" href="{% static 'front/images/fav.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="{% static 'app/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<main class="app">
+  {% block entete %}
+  <header class="entete">
+    <a class="marque" href="{% url 'jeu:accueil' %}">
+      {% if config.logo %}<img src="{{ config.logo.url }}" alt="">{% else %}<span class="logo-lettre" aria-hidden="true">{{ config.app_name|first }}</span>{% endif %}
+      {{ config.app_name|upper }}
+    </a>
+    {% if user.is_authenticated %}
+      <a class="solde" href="{% url 'player:portefeuille' %}{% if config.mode_argent_reel %}?onglet=depot{% endif %}" aria-label="Mon solde">
+        {{ solde|montant }} <span class="plus" aria-hidden="true">+</span>
+      </a>
+    {% else %}
+      <a class="btn btn-cta btn-petit" href="{% url 'account_login' %}">Connexion</a>
+    {% endif %}
+  </header>
+  {% endblock %}
+
+  {% if messages %}
+  <div class="messages" role="status">
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if config.note_information %}{% block bandeau %}<div class="bandeau contenu-riche">{{ config.note_information|safe }}</div>{% endblock %}{% endif %}
+
+  {% block content %}{% endblock %}
+
+  {% block pied %}
+  <footer class="pied">
+    <p>{{ config.message_jeu_responsable }}{% if config.mode_argent_reel %} Réservé aux {{ config.age_minimum }} ans et plus.{% endif %}</p>
+    <p>
+      <a href="{% url 'player:page' 'faq' %}">FAQ</a> ·
+      <a href="{% url 'player:page' 'conditions' %}">Conditions</a> ·
+      <a href="{% url 'player:page' 'confidentialite' %}">Confidentialité</a>
+      {% if config.contact %} · Support : {{ config.contact }}{% endif %}
+    </p>
+    {% if config.societe %}<p>{{ config.societe }}{% if config.numero_agrement %} · Agrément n° {{ config.numero_agrement }}{% endif %}</p>{% endif %}
+    {% if user.is_staff %}<p><a href="{% url 'gestion:tdb' %}">Espace de gestion</a></p>{% endif %}
+  </footer>
+  {% endblock %}
+</main>
+
+{% if user.is_authenticated %}{% block nav %}
+<div class="nav-bas">
+  <nav aria-label="Navigation principale">
+    {% with u=request.resolver_match.url_name %}
+    <a href="{% url 'jeu:accueil' %}" class="{% if u == 'accueil' or u == 'bot' or u == 'creer' or u == 'salle' %}actif{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg>Jouer</a>
+    <a href="{% url 'jeu:historique' %}" class="{% if u == 'historique' or u == 'resultat' %}actif{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>Parties</a>
+    <a href="{% url 'player:portefeuille' %}" class="{% if u == 'portefeuille' %}actif{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20"/></svg>Portefeuille</a>
+    <a href="{% url 'player:profil' %}" class="{% if u == 'profil' %}actif{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Profil</a>
+    {% endwith %}
+  </nav>
+</div>
+{% endblock %}{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

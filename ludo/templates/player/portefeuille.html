@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Portefeuille{% endblock %}
+{% block content %}
+<h1>Portefeuille</h1>
+<div class="carte-2 pile" style="gap:4px">
+  <span class="petit muted">{% if config.mode_argent_reel %}Solde disponible{% else %}Tes jetons{% endif %}</span>
+  <span class="or" style="font-size:34px;font-weight:800">{{ solde|montant }}</span>
+  {% if not config.mode_argent_reel %}<span class="petit muted">Les jetons sont virtuels : ils servent à jouer et ne s'échangent pas contre de l'argent.</span>{% endif %}
+</div>
+
+{% if bonus_dispo %}
+<form method="post" action="{% url 'player:bonus' %}">{% csrf_token %}
+  <button class="btn btn-cta" type="submit">Récupérer mon bonus du jour · +{{ config.jetons_quotidiens|nombre }} jetons</button></form>
+{% endif %}
+
+<nav class="onglets" aria-label="Sections">
+  <a href="?onglet=historique" class="{% if onglet == 'historique' %}actif{% endif %}">Historique</a>
+  {% if config.mode_argent_reel %}
+  <a href="?onglet=depot" class="{% if onglet == 'depot' %}actif{% endif %}">Déposer</a>
+  <a href="?onglet=retrait" class="{% if onglet == 'retrait' %}actif{% endif %}">Retirer</a>
+  {% endif %}
+</nav>
+
+{% if onglet == 'depot' and config.mode_argent_reel %}
+  {% if config.etat_depot %}
+  <form method="post" action="{% url 'player:depot' %}" class="pile-12">{% csrf_token %}
+    {% include "inc/champ.html" with champ=depot_form.montant %}
+    {% include "inc/champ.html" with champ=depot_form.operateur %}
+    {% include "inc/champ.html" with champ=depot_form.numero %}
+    <p class="petit muted">Minimum {{ config.minimum_depot|montant:'XOF' }} · plafond {{ config.plafond_depot_jour|montant:'XOF' }} par jour.
+    {% if config.fournisseur_paiement == 'manuel' and config.numero_depot_manuel %}<br>Envoie le montant au <strong style="color:#fff">{{ config.numero_depot_manuel }}</strong> en indiquant la référence qui s'affichera : ton solde est crédité après vérification.{% endif %}</p>
+    <button class="btn btn-cta" type="submit">Déposer</button>
+  </form>
+  {% else %}<p class="carte muted">Les dépôts sont temporairement fermés.</p>{% endif %}
+{% elif onglet == 'retrait' and config.mode_argent_reel %}
+  {% if config.etat_retrait %}
+  <form method="post" action="{% url 'player:retrait' %}" class="pile-12">{% csrf_token %}
+    {% include "inc/champ.html" with champ=retrait_form.montant %}
+    {% include "inc/champ.html" with champ=retrait_form.operateur %}
+    {% include "inc/champ.html" with champ=retrait_form.numero %}
+    <p class="petit muted">Minimum {{ config.minimum_retrait|montant:'XOF' }}{% if config.frais_retrait_pct %} · frais {{ config.frais_retrait_pct|floatformat:"-2" }} %{% endif %}. Le montant est retenu dès la demande et rendu si le retrait est refusé.</p>
+    <button class="btn btn-cta" type="submit">Demander le retrait</button>
+  </form>
+  {% else %}<p class="carte muted">Les retraits sont temporairement fermés.</p>{% endif %}
+{% endif %}
+
+{% if config.mode_argent_reel and demandes and onglet != 'historique' %}
+<section class="pile"><h2>Mes demandes</h2>
+<table class="tableau">{% for d in demandes %}
+  <tr><td>{{ d.get_type_display }} · {{ d.get_operateur_display }}<br><span class="petit muted">{{ d.date_creation|date:"d/m H:i" }} · {{ d.reference }}</span></td>
+      <td class="m">{{ d.montant|montant:'XOF' }}<br><span class="badge {% if d.statut == 'VALIDEE' %}vert{% elif d.statut == 'EN_ATTENTE' %}or{% else %}rouge{% endif %}">{{ d.get_statut_display }}</span></td></tr>
+{% endfor %}</table></section>
+{% endif %}
+
+{% if onglet == 'historique' %}
+<table class="tableau">
+  {% for t in transactions %}
+  <tr><td>{{ t.get_type_display }}{% if t.partie %} · {{ t.partie.code }}{% endif %}<br><span class="petit muted">{{ t.date_creation|date:"d/m/Y H:i" }}</span></td>
+      <td class="m {% if t.montant > 0 %}pos{% else %}neg{% endif %}">{% if t.montant > 0 %}+{% endif %}{{ t.montant|montant:t.devise }}</td></tr>
+  {% empty %}<tr><td class="muted">Aucun mouvement pour l'instant.</td></tr>{% endfor %}
+</table>
+{% if transactions.has_other_pages %}
+<div class="rangee" style="justify-content:space-between">
+  {% if transactions.has_previous %}<a href="?onglet=historique&page={{ transactions.previous_page_number }}">← Plus récents</a>{% else %}<span></span>{% endif %}
+  {% if transactions.has_next %}<a href="?onglet=historique&page={{ transactions.next_page_number }}">Plus anciens →</a>{% endif %}
+</div>{% endif %}
+{% endif %}
+{% endblock %}

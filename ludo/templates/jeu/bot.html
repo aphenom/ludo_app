@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Contre l'ordinateur{% endblock %}
+{% block content %}
+<div class="titre-page">{% url 'jeu:accueil' as h %}{% include "inc/retour.html" with href=h %}<h1>Contre l'ordinateur</h1></div>
+<div class="vs">
+  <div class="j"><span class="avatar" style="background:var(--rouge)">{{ profil.initiale }}</span>Toi</div>
+  <strong class="muted" style="font-size:22px">VS</strong>
+  <div class="j"><span class="avatar" style="background:var(--vert)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0B3B22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></svg></span>BetBot</div>
+</div>
+<form method="post" class="pile-12" id="f">
+  {% csrf_token %}
+  <h2>Ta mise</h2>
+  <div class="grille-3" role="radiogroup" aria-label="Mise">
+    {% for m in mises %}
+    <label class="choix"><input type="radio" name="mise" value="{{ m|stringformat:"d" }}" {% if m == mise_defaut %}checked{% endif %}><span>{{ m|nombre }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="carte-2 pile">
+    <div class="ligne"><span class="l">Tu mises</span><span class="v" id="mise-txt"></span></div>
+    <div class="ligne"><span class="l">Si tu gagnes</span><span class="gros vert" id="gain-txt"></span></div>
+    <div class="sep"></div>
+    <p class="petit muted">Ton adversaire est un ordinateur. Le dé est tiré au hasard par le serveur, de la même façon pour vous deux, et chaque coup est enregistré.</p>
+  </div>
+  <button class="btn btn-cta" type="submit" id="go">Jouer</button>
+  <p class="petit muted centre">Solde : {{ solde|montant }} · la partie démarre tout de suite</p>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var mult = {{ config.multiplicateur_bot|stringformat:"s" }}, suffixe = "{{ devise_label }}";
+  function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ' ' + suffixe; }
+  function maj() {
+    var c = document.querySelector('input[name=mise]:checked'); if (!c) return;
+    var m = parseInt(c.value, 10);
+    document.getElementById('mise-txt').textContent = fmt(m);
+    document.getElementById('gain-txt').textContent = fmt(m * mult);
+    document.getElementById('go').textContent = 'Jouer ' + fmt(m);
+  }
+  document.getElementById('f').addEventListener('change', maj); maj();
+  document.getElementById('f').addEventListener('submit', function () { document.getElementById('go').disabled = true; });
+})();
+</script>
+{% endblock %}

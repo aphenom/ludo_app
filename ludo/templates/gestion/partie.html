@@ -1,0 +1,40 @@
+{% extends "gestion/base_gestion.html" %}{% load betludo gestion_tags %}
+{% block title %}Partie {{ p.code }}{% endblock %}
+{% block content %}
+<div class="entete"><h1>Partie {{ p.code }}</h1><span class="badge {% if p.statut == 'TERMINEE' %}ok{% elif p.statut == 'LITIGE' %}ko{% else %}att{% endif %}">{{ p.get_statut_display }}</span></div>
+<div class="kpis">
+  <div class="kpi"><span class="l">Type</span><span class="v" style="font-size:18px">{{ p.get_type_display }}</span><span class="s">{{ p.nombre_joueurs }} joueurs · {{ p.get_devise_display }}</span></div>
+  <div class="kpi"><span class="l">Mise</span><span class="v">{{ p.mise|montant:p.devise }}</span></div>
+  <div class="kpi"><span class="l">Gain du vainqueur</span><span class="v or">{{ p.gain_vainqueur|montant:p.devise }}</span><span class="s">commission {{ p.commission|nombre }}</span></div>
+  <div class="kpi"><span class="l">Durée</span><span class="v">{{ p.duree_s|duree }}</span><span class="s">{{ p.nb_coups }} coups</span></div>
+</div>
+{% if p.motif %}<div class="bloc alerte">{{ p.motif }}</div>{% endif %}
+<div class="grille">
+  <div class="bloc"><h3>Joueurs</h3><div class="table-boite"><table><thead><tr><th>Siège</th><th>Joueur</th><th>Couleur</th><th>Statut</th><th class="n">Coups auto</th></tr></thead><tbody>
+    {% for pa in participations %}<tr><td>{{ pa.siege }}</td><td>{% if pa.profil %}<a href="{% url 'gestion:joueur' pa.profil.pk %}">{{ pa.pseudo }}</a>{% else %}{{ pa.pseudo }} (ordinateur){% endif %}</td>
+      <td><span class="badge" style="background:{{ pa.hex }};color:#fff">{{ pa.couleur }}</span></td><td>{{ pa.get_statut_display }}</td><td class="n">{{ pa.coups_auto }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+  <div class="bloc"><h3>Actions</h3>
+    {% if p.statut == 'ATTENTE' or p.statut == 'EN_COURS' or p.statut == 'LITIGE' %}
+    <form method="post" action="{% url 'gestion:partie_action' p.code %}" style="display:flex;flex-direction:column;gap:10px">{% csrf_token %}
+      <div><label for="motif">Motif (journalisé)</label><input id="motif" name="motif" style="width:100%" placeholder="ex. serveur de jeu redémarré"></div>
+      <button class="btn btn-d" name="action" value="annuler" type="submit" onclick="return confirm('Annuler la partie et rembourser toutes les mises ?')">Annuler et rembourser</button>
+      {% if p.statut != 'ATTENTE' %}
+      <div style="display:flex;gap:8px;align-items:end"><div><label for="siege">Déclarer vainqueur</label>
+        <select id="siege" name="siege">{% for pa in participations %}<option value="{{ pa.siege|stringformat:"d" }}">{{ pa.pseudo }}</option>{% endfor %}</select></div>
+        <button class="btn btn-p" name="action" value="vainqueur" type="submit" onclick="return confirm('Verser le gain à ce joueur ?')">Valider</button></div>
+      {% endif %}
+      {% if p.statut == 'EN_COURS' %}<button class="btn btn-s" name="action" value="litige" type="submit">Marquer « à vérifier »</button>{% endif %}
+    </form>
+    {% else %}<p class="muted">Partie réglée : aucune action possible.</p>{% endif %}
+  </div>
+</div>
+<div class="bloc"><h3>Mouvements d'argent</h3><div class="table-boite"><table><thead><tr><th>Date</th><th>Joueur</th><th>Type</th><th class="n">Montant</th></tr></thead><tbody>
+  {% for t in transactions %}<tr><td>{{ t.date_creation|date:"d/m H:i:s" }}</td><td>{{ t.profil.pseudo|default:"PLATEFORME" }}</td><td>{{ t.get_type_display }}</td><td class="n {% if t.montant >= 0 %}pos{% else %}neg{% endif %}">{{ t.montant|montant:t.devise }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="bloc"><h3>Journal</h3><div class="table-boite"><table><tbody>
+  {% for e in evenements %}<tr><td>{{ e.date|date:"d/m H:i:s" }}</td><td>{{ e.type }}</td><td style="white-space:normal">{{ e.donnees }}</td><td>{{ e.auteur|default:"" }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if journal %}<details><summary>Journal des coups ({{ journal.donnees.coups|length }} entrées : [siège, dé, pion, de, vers, auto])</summary><pre>{{ journal.donnees.coups }}</pre></details>{% endif %}
+</div>
+{% endblock %}

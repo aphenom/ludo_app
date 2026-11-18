@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Partie {{ partie.code }}{% endblock %}
+{% block og_titre %}Rejoins ma partie de ludo sur {{ config.app_name }}{% endblock %}
+{% block og_desc %}{% if partie.nombre_joueurs == 2 %}1 contre 1{% else %}{{ partie.nombre_joueurs }} joueurs{% endif %} · mise {{ partie.mise|montant:partie.devise }} · le gagnant reçoit {{ gain|montant:partie.devise }}{% endblock %}
+{% block content %}
+<div class="titre-page">{% url 'jeu:accueil' as h %}{% include "inc/retour.html" with href=h %}
+  <div><h1>Partie de {{ partie.createur.pseudo }}</h1>
+  <span class="sous-titre">{% if partie.nombre_joueurs == 2 %}1 contre 1{% else %}{{ partie.nombre_joueurs }} joueurs{% endif %} · mise {{ partie.mise|montant:partie.devise }} · {{ partie.get_type_display }}</span></div>
+</div>
+
+<div class="carte-2 centre pile" style="gap:2px">
+  <span class="petit muted">Le gagnant reçoit</span>
+  <span class="or" style="font-size:34px;font-weight:800">{{ gain|montant:partie.devise }}</span>
+  <span class="petit muted" id="statut-txt">{% if partie.statut == 'ATTENTE' %}La partie démarre automatiquement dès que c'est complet{% else %}{{ partie.get_statut_display }}{% endif %}</span>
+</div>
+
+<div class="grille-2" id="places">
+  {% for pl in etat.places %}
+  <div class="place {% if not pl.pseudo %}libre{% endif %}" style="border-color:{% if pl.pseudo %}{{ pl.couleur }}{% else %}var(--bord-fort){% endif %}">
+    <span class="avatar" style="background:{% if pl.pseudo %}{{ pl.couleur }}{% else %}var(--bord){% endif %}">{% if pl.pseudo %}{{ pl.pseudo|first|upper }}{% else %}?{% endif %}</span>
+    <span><span class="nom">{% if pl.pseudo %}{{ pl.pseudo }}{% if pl.moi %} (toi){% endif %}{% else %}En attente…{% endif %}</span><br>
+    <span class="etat {% if pl.pseudo %}vert{% else %}muted{% endif %}">{% if pl.pseudo %}Prêt{% else %}Place libre{% endif %}</span></span>
+  </div>
+  {% endfor %}
+</div>
+
+{% if partie.statut == 'ATTENTE' %}
+  {% if moi %}
+  <section class="pile">
+    <h2>Invite tes amis</h2>
+    <div class="lien-copie"><span id="lien">{{ lien }}</span>
+      <button class="btn btn-2 btn-petit" type="button" id="copier">Copier</button></div>
+    <div class="grille-2">
+      <a class="btn btn-whatsapp" target="_blank" rel="noopener"
+         href="https://wa.me/?text={% filter urlencode %}Viens jouer au ludo avec moi sur {{ config.app_name }} ! Mise {{ partie.mise|montant:partie.devise }}, le gagnant reçoit {{ gain|montant:partie.devise }} : {{ lien }}{% endfilter %}">WhatsApp</a>
+      <button class="btn btn-2" type="button" id="partager">Partager</button>
+    </div>
+    <p class="petit muted">Code de la partie : <strong style="color:#fff;letter-spacing:2px">{{ partie.code }}</strong></p>
+  </section>
+  <form method="post" action="{% url 'jeu:quitter' partie.code %}" style="margin-top:auto">{% csrf_token %}
+    <button class="btn btn-contour" type="submit">Quitter et récupérer ma mise</button></form>
+  {% elif user.is_authenticated %}
+  <form method="post" action="{% url 'jeu:rejoindre' partie.code %}" class="pile">{% csrf_token %}
+    <button class="btn btn-cta" type="submit">Rejoindre · miser {{ partie.mise|montant:partie.devise }}</button>
+    <p class="petit muted centre">Ton solde : {{ solde|montant }}</p>
+  </form>
+  {% else %}
+  <div class="pile">
+    <a class="btn btn-cta" href="{% url 'account_signup' %}?next={{ request.path|urlencode }}">Créer un compte pour jouer</a>
+    <a class="btn btn-2" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">Se connecter</a>
+  </div>
+  {% endif %}
+{% elif partie.statut == 'EN_COURS' and moi %}
+  <a class="btn btn-cta" href="{% url 'jeu:jouer' partie.code %}">Rejoindre la partie en cours</a>
+{% else %}
+  <p class="carte centre muted">{{ partie.get_statut_display }}{% if partie.motif %} – {{ partie.motif }}{% endif %}</p>
+  <a class="btn btn-2" href="{% url 'jeu:accueil' %}">Retour à l'accueil</a>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if partie.statut == 'ATTENTE' %}
+<script>
+(function () {
+  var lien = document.getElementById('lien') ? document.getElementById('lien').textContent : '';
+  var b = document.getElementById('copier');
+  if (b) b.addEventListener('click', function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(lien) : Promise.reject()).then(function () { b.textContent = 'Copié'; },
+      function () { var r = document.createRange(); r.selectNodeContents(document.getElementById('lien'));
+        var s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); b.textContent = 'Copié'; });
+  });
+  var p = document.getElementById('partager');
+  if (p) { if (navigator.share) p.addEventListener('click', function () { navigator.share({ title: 'Partie de ludo', url: lien }); }); else p.style.display = 'none'; }
+  var dernier = '';
+  function tick() {
+    fetch("{% url 'jeu:etat' partie.code %}", { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (e) {
+      if (e.statut === 'EN_COURS' && e.inscrit) { window.location = "{% url 'jeu:jouer' partie.code %}"; return; }
+      var sig = JSON.stringify(e.places) + e.statut;
+      if (dernier && sig !== dernier) { window.location.reload(); return; }
+      dernier = sig;
+    }).catch(function () {});
+  }
+  tick(); setInterval(tick, 2500);
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Profil{% endblock %}
+{% block content %}
+<div class="rangee" style="gap:14px">
+  <span class="avatar" style="background:var(--rouge);width:64px;height:64px;font-size:26px">{{ profil.initiale }}</span>
+  <div><h1 style="font-size:22px">{{ profil.pseudo }}</h1><span class="muted petit">{{ nb_parties }} parties · {{ nb_victoires }} victoires</span></div>
+</div>
+
+<section class="carte-2 pile">
+  <h2>Invite tes amis</h2>
+  <p class="petit muted">{% if config.bonus_parrainage %}Tu reçois {{ config.bonus_parrainage|nombre }} jetons quand un ami inscrit avec ton lien termine sa première partie.{% else %}Partage ton lien d'inscription.{% endif %} Filleuls : {{ filleuls }}.</p>
+  <div class="lien-copie"><span>{{ lien_parrainage }}</span></div>
+  <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text={% filter urlencode %}Rejoins-moi sur {{ config.app_name }} pour jouer au ludo : {{ lien_parrainage }}{% endfilter %}">Partager sur WhatsApp</a>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="pile-12">{% csrf_token %}
+  <h2>Mes informations</h2>
+  {% for champ in form %}{% include "inc/champ.html" %}{% endfor %}
+  <button class="btn btn-cta" type="submit">Enregistrer</button>
+</form>
+
+<section class="pile">
+  <h2>Faire une pause</h2>
+  <p class="petit muted">Bloque toi-même l'accès aux parties pendant la durée choisie. Ton solde reste intact.</p>
+  <form method="post" action="{% url 'player:pause' %}" class="rangee">{% csrf_token %}
+    {{ pause_form.jours }}<button class="btn btn-2 btn-petit" type="submit">Activer</button></form>
+  {% if profil.auto_exclu_jusqua %}<p class="petit or">Pause en cours jusqu'au {{ profil.auto_exclu_jusqua|date:"d/m/Y H:i" }}.</p>{% endif %}
+</section>
+
+<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}
+  <button class="btn btn-contour" type="submit">Se déconnecter</button></form>
+{% endblock %}

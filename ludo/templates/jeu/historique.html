@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Mes parties{% endblock %}
+{% block content %}
+<h1>Mes parties</h1>
+<div class="liste-parties pile">
+  {% for pa in participations %}{% with p=pa.partie %}
+  <a class="item" style="text-decoration:none;color:inherit" href="{% if p.statut == 'ATTENTE' %}{% url 'jeu:salle' p.code %}{% else %}{% url 'jeu:resultat' p.code %}{% endif %}">
+    <span class="avatar" style="background:{{ pa.hex }};width:40px;height:40px;font-size:16px">{{ pa.pseudo|first|upper }}</span>
+    <span class="txt"><strong>{{ p.get_type_display }} · {{ p.nombre_joueurs }} j · mise {{ p.mise|montant:p.devise }}</strong>
+      <span>{{ p.date_creation|date:"d/m H:i" }} · {{ p.code }}</span></span>
+    {% if pa.statut == 'GAGNANT' %}<span class="badge vert">+{{ p.gain_vainqueur|nombre }}</span>
+    {% elif pa.statut == 'PERDANT' %}<span class="badge rouge">Perdu</span>
+    {% elif pa.statut == 'REMBOURSE' %}<span class="badge">Remboursé</span>
+    {% else %}<span class="badge or">{{ p.get_statut_display }}</span>{% endif %}
+  </a>
+  {% endwith %}{% empty %}
+  <p class="muted">Tu n'as pas encore joué. <a href="{% url 'jeu:accueil' %}">Lance ta première partie</a>.</p>
+  {% endfor %}
+</div>
+{% endblock %}

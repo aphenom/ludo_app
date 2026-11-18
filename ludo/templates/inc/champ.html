@@ -1,0 +1,10 @@
+<div class="champ">
+  {% if champ.field.widget.input_type == 'checkbox' %}
+    <label class="case">{{ champ }} <span>{{ champ.label }}</span></label>
+  {% else %}
+    <label for="{{ champ.id_for_label }}">{{ champ.label }}</label>
+    {{ champ }}
+  {% endif %}
+  {% if champ.help_text %}<span class="aide">{{ champ.help_text|safe }}</span>{% endif %}
+  {% if champ.errors %}<ul class="err">{% for e in champ.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>

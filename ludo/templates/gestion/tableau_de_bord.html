@@ -1,0 +1,113 @@
+{% extends "gestion/base_gestion.html" %}{% load static betludo gestion_tags %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+{% with f=d.finances j=d.joueurs p=d.parties %}
+<div class="entete">
+  <h1>Tableau de bord</h1>
+  <div class="periode">
+    <a href="?jours=1" class="{% if jours == 1 %}actif{% endif %}">24 h</a>
+    <a href="?jours=7" class="{% if jours == 7 %}actif{% endif %}">7 j</a>
+    <a href="?jours=30" class="{% if jours == 30 %}actif{% endif %}">30 j</a>
+    <a href="?jours=90" class="{% if jours == 90 %}actif{% endif %}">90 j</a>
+    <a href="?jours=365" class="{% if jours == 365 %}actif{% endif %}">1 an</a>
+  </div>
+</div>
+
+{% if p.litiges or f.depots_attente or f.retraits_attente %}
+<div class="bloc alerte">
+  <strong>À traiter :</strong>
+  {% if p.litiges %}<a href="{% url 'gestion:parties' %}?statut=LITIGE">{{ p.litiges }} partie(s) à vérifier</a> · {% endif %}
+  {% if f.depots_attente %}<a href="{% url 'gestion:paiements' %}">{{ f.depots_attente }} dépôt(s) en attente</a> · {% endif %}
+  {% if f.retraits_attente %}<a href="{% url 'gestion:paiements' %}">{{ f.retraits_attente|montant:'XOF' }} de retraits à payer</a>{% endif %}
+</div>
+{% endif %}
+
+<h2>Argent · {% if d.devise == 'XOF' %}FCFA{% else %}jetons{% endif %} · {{ jours }} derniers jours</h2>
+<div class="kpis">
+  <div class="kpi"><span class="l">Mises jouées</span><span class="v">{{ f.mises|montant:d.devise }}</span><span class="s">hors mises remboursées</span></div>
+  <div class="kpi"><span class="l">Résultat plateforme</span><span class="v {% if f.resultat >= 0 %}pos{% else %}neg{% endif %}">{{ f.resultat|montant:d.devise }}</span><span class="s">marge {{ f.marge|pct }}</span></div>
+  <div class="kpi"><span class="l">Commissions</span><span class="v">{{ f.commission|montant:d.devise }}</span><span class="s">parties multijoueur</span></div>
+  <div class="kpi"><span class="l">Résultat contre l'ordinateur</span><span class="v {% if f.resultat_bot >= 0 %}pos{% else %}neg{% endif %}">{{ f.resultat_bot|montant:d.devise }}</span><span class="s">bot gagne {{ p.bot_taux_victoire|pct }} des parties</span></div>
+  <div class="kpi"><span class="l">Gains versés</span><span class="v">{{ f.gains|montant:d.devise }}</span></div>
+  {% if d.devise == 'XOF' %}
+  <div class="kpi"><span class="l">Dépôts validés</span><span class="v">{{ f.depots|montant:'XOF' }}</span></div>
+  <div class="kpi"><span class="l">Retraits payés</span><span class="v">{{ f.retraits|montant:'XOF' }}</span></div>
+  {% else %}
+  <div class="kpi"><span class="l">Jetons offerts</span><span class="v">{{ f.bonus|montant:'JETON' }}</span><span class="s">bienvenue, quotidien, parrainage</span></div>
+  {% endif %}
+  <div class="kpi"><span class="l">Soldes des joueurs</span><span class="v">{{ f.soldes_joueurs|montant:d.devise }}</span><span class="s">dû aux joueurs (passif)</span></div>
+  <div class="kpi"><span class="l">Mises en jeu</span><span class="v">{{ f.mises_en_jeu|montant:d.devise }}</span><span class="s">parties non réglées</span></div>
+</div>
+
+<h2>Joueurs</h2>
+<div class="kpis">
+  <div class="kpi"><span class="l">Inscrits</span><span class="v">{{ j.total|nombre }}</span><span class="s">+{{ j.nouveaux }} sur la période</span></div>
+  <div class="kpi"><span class="l">Actifs 24 h / 7 j / 30 j</span><span class="v">{{ j.actifs_1 }} / {{ j.actifs_7 }} / {{ j.actifs_30 }}</span></div>
+  <div class="kpi"><span class="l">Rétention J7</span><span class="v">{% if j.retention_j7 is None %}—{% else %}{{ j.retention_j7|pct }}{% endif %}</span><span class="s">cohorte de {{ j.cohorte_j7 }} inscrits (J-14 à J-7)</span></div>
+  <div class="kpi"><span class="l">Ont déjà joué</span><span class="v">{{ j.conversion|pct }}</span><span class="s">des inscrits</span></div>
+  <div class="kpi"><span class="l">Parrainages</span><span class="v">{{ j.parrainages }}</span><span class="s">sur la période</span></div>
+  <div class="kpi"><span class="l">Bloqués / en pause</span><span class="v">{{ j.bloques }} / {{ j.en_pause }}</span></div>
+</div>
+
+<h2>Parties</h2>
+<div class="kpis">
+  <div class="kpi"><span class="l">Créées</span><span class="v">{{ p.total|nombre }}</span><span class="s">{{ p.en_attente }} en attente · {{ p.en_cours }} en cours</span></div>
+  <div class="kpi"><span class="l">Taux de remplissage</span><span class="v">{{ p.taux_remplissage|pct }}</span><span class="s">parties entre joueurs démarrées</span></div>
+  <div class="kpi"><span class="l">Durée moyenne</span><span class="v">{{ p.duree_moyenne|duree }}</span><span class="s">{{ p.coups_moyens|floatformat:0 }} coups</span></div>
+  <div class="kpi"><span class="l">Mise moyenne</span><span class="v">{{ p.mise_moyenne|floatformat:0|nombre }}</span></div>
+</div>
+
+<div class="grille">
+  <div class="bloc"><h3>Activité par jour</h3><div class="chart-boite"><canvas id="c-activite" aria-label="Parties et inscriptions par jour" role="img"></canvas></div></div>
+  <div class="bloc"><h3>Mises et résultat par jour</h3><div class="chart-boite"><canvas id="c-argent" aria-label="Mises et résultat par jour" role="img"></canvas></div></div>
+  <div class="bloc"><h3>Heures de jeu</h3><div class="chart-boite"><canvas id="c-heures" aria-label="Parties par heure de la journée" role="img"></canvas></div></div>
+  <div class="bloc"><h3>Par type de partie</h3>
+    <div class="table-boite"><table><thead><tr><th>Type</th><th class="n">Créées</th><th class="n">Terminées</th><th class="n">Annulées</th></tr></thead><tbody>
+    {% for t in p.par_type %}<tr><td>{{ t.label }}</td><td class="n">{{ t.total }}</td><td class="n">{{ t.terminees }}</td><td class="n">{{ t.annulees }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="muted">Taille des parties entre joueurs : {% for n, v in p.taille.items %}{{ n }} j : {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+</div>
+
+<div class="grille">
+  <div class="bloc"><h3>Plus gros joueurs (mises)</h3>
+    <div class="table-boite"><table><thead><tr><th>Joueur</th><th class="n">Parties</th><th class="n">Misé</th><th class="n">Gagné</th><th class="n">Net joueur</th></tr></thead><tbody>
+    {% for t in d.top %}<tr><td><a href="{% url 'gestion:joueur' t.profil.pk %}">{{ t.profil.pseudo }}</a></td><td class="n">{{ t.parties }}</td>
+      <td class="n">{{ t.mise|nombre }}</td><td class="n">{{ t.gain|nombre }}</td><td class="n {% if t.net >= 0 %}pos{% else %}neg{% endif %}">{{ t.net|nombre }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="muted">Pas encore de données.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="bloc {% if d.collusion %}alerte-rouge{% endif %}"><h3>Alertes : même groupe, même gagnant</h3>
+    {% for a in d.collusion %}
+      <p>{% for jr in a.joueurs %}<a href="{% url 'gestion:joueur' jr.pk %}">{{ jr.pseudo }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+      — {{ a.parties }} parties ensemble, <strong>{{ a.gagnant.pseudo }}</strong> gagne {{ a.taux|pct }}</p>
+    {% empty %}<p class="muted">Aucun groupe suspect (5 parties ou plus ensemble avec 80 % de victoires pour le même joueur).</p>{% endfor %}
+    <h3 style="margin-top:14px">Joueurs souvent absents (coups automatiques)</h3>
+    {% for pa in d.absents %}<p><a href="{% url 'gestion:joueur' pa.profil.pk %}">{{ pa.pseudo }}</a> · {{ pa.coups_auto }} coups auto · partie <a href="{% url 'gestion:partie' pa.partie.code %}">{{ pa.partie.code }}</a></p>
+    {% empty %}<p class="muted">Rien à signaler.</p>{% endfor %}
+  </div>
+</div>
+
+{% if d.finances_autre.mises or d.finances_autre.soldes_joueurs %}
+<div class="bloc"><h3>{% if d.devise == 'XOF' %}Jetons virtuels{% else %}Argent réel (historique){% endif %}</h3>
+  <p class="muted">Mises {{ d.finances_autre.mises|montant:d.finances_autre.devise }} · résultat {{ d.finances_autre.resultat|montant:d.finances_autre.devise }} · soldes joueurs {{ d.finances_autre.soldes_joueurs|montant:d.finances_autre.devise }}</p></div>
+{% endif %}
+{% endwith %}
+{{ d.series|json_script:"series" }}{{ d.heures|json_script:"heures" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'gestion/chart.umd.js' %}"></script>
+<script>
+(function () {
+  var s = JSON.parse(document.getElementById('series').textContent), h = JSON.parse(document.getElementById('heures').textContent);
+  Chart.defaults.color = '#C9C0EE'; Chart.defaults.locale = 'fr-FR'; Chart.defaults.borderColor = 'rgba(255,255,255,.08)'; Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  var opts = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } } };
+  new Chart(document.getElementById('c-activite'), { type: 'bar', data: { labels: s.labels, datasets: [
+    { label: 'Parties', data: s.parties, backgroundColor: '#5AA0FF', borderRadius: 4 },
+    { label: 'Inscriptions', data: s.inscriptions, backgroundColor: '#FFC83D', borderRadius: 4 }] }, options: opts });
+  new Chart(document.getElementById('c-argent'), { type: 'line', data: { labels: s.labels, datasets: [
+    { label: 'Mises', data: s.mises, borderColor: '#5AA0FF', backgroundColor: '#5AA0FF', tension: .3, pointRadius: 0 },
+    { label: 'Résultat plateforme', data: s.resultat, borderColor: '#A3FF12', backgroundColor: '#A3FF12', tension: .3, pointRadius: 0 }] }, options: opts });
+  new Chart(document.getElementById('c-heures'), { type: 'bar', data: { labels: h.map(function (_, i) { return i + 'h'; }), datasets: [
+    { label: 'Parties créées', data: h, backgroundColor: '#3EE08A', borderRadius: 4 }] }, options: Object.assign({}, opts, { plugins: { legend: { display: false } } }) });
+})();
+</script>
+{% endblock %}

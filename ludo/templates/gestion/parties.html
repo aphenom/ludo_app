@@ -1,0 +1,21 @@
+{% extends "gestion/base_gestion.html" %}{% load betludo %}
+{% block title %}Parties{% endblock %}
+{% block content %}
+<div class="entete"><h1>Parties</h1></div>
+<form class="filtres bloc" method="get">
+  <div><label for="q">Code ou joueur</label><input id="q" name="q" value="{{ request.GET.q }}"></div>
+  <div><label for="statut">Statut</label><select id="statut" name="statut"><option value="">Tous</option>{% for v, l in statuts %}<option value="{{ v }}" {% if request.GET.statut == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="type">Type</label><select id="type" name="type"><option value="">Tous</option>{% for v, l in types %}<option value="{{ v }}" {% if request.GET.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <button class="btn btn-s" type="submit">Filtrer</button>
+</form>
+<div class="bloc table-boite"><table>
+  <thead><tr><th>Date</th><th>Code</th><th>Type</th><th class="n">Joueurs</th><th class="n">Mise</th><th class="n">Gain</th><th>Statut</th><th>Vainqueur</th></tr></thead>
+  <tbody>{% for p in parties %}
+  <tr><td>{{ p.date_creation|date:"d/m/Y H:i" }}</td><td><a href="{% url 'gestion:partie' p.code %}">{{ p.code }}</a></td><td>{{ p.get_type_display }}</td>
+    <td class="n">{{ p.n }}/{{ p.nombre_joueurs }}</td><td class="n">{{ p.mise|montant:p.devise }}</td><td class="n">{{ p.gain_vainqueur|nombre }}</td>
+    <td><span class="badge {% if p.statut == 'TERMINEE' %}ok{% elif p.statut == 'LITIGE' %}ko{% elif p.statut == 'ANNULEE' %}{% else %}att{% endif %}">{{ p.get_statut_display }}</span></td>
+    <td>{{ p.vainqueur.pseudo|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="muted">Aucune partie.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "gestion/pagination.html" with page=parties %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Déconnexion{% endblock %}
+{% block content %}
+<h1>Se déconnecter ?</h1>
+<form method="post" action="{% url 'account_logout' %}" class="pile">{% csrf_token %}
+  <button class="btn btn-cta" type="submit">Oui, me déconnecter</button>
+  <a class="btn btn-contour" href="{% url 'jeu:accueil' %}">Annuler</a></form>
+{% endblock %}
