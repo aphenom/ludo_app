@@ -92,6 +92,7 @@ def creer_partie(profil, type_partie, mise, nombre_joueurs=2):
             taux_commission=0 if type_partie == TypePartie.BOT else config.taux_commission,
             multiplicateur_bot=config.multiplicateur_bot if type_partie == TypePartie.BOT else 0,
             createur=profil, delai_tour=config.delai_tour, rejouer_sur_six=config.rejouer_sur_six,
+            sortie_sur_un=config.sortie_sur_un, barrages=config.barrages,
             expire_le=timezone.now() + timedelta(minutes=config.delai_attente_min))
         Participation.objects.create(partie=partie, profil=profil, pseudo=profil.pseudo, siege=0,
                                      couleur=COULEURS[nombre_joueurs][0])
@@ -246,6 +247,7 @@ def url_jeu(partie, participation):
     jeton = creer_jeton({
         'p': partie.code, 's': participation.siege, 'u': participation.profil_id,
         'roster': roster, 't': partie.type, 'd': partie.delai_tour, 'r6': partie.rejouer_sur_six,
+        's1': partie.sortie_sur_un, 'bar': partie.barrages,
         'gain': partie.gain_vainqueur, 'mise': partie.mise,
         'cur': config.devise_affichage if partie.devise == 'XOF' else 'jetons',
         'ret': settings.SITE_PUBLIC_URL.rstrip('/') + reverse('jeu:resultat', args=[partie.code]),

@@ -120,6 +120,17 @@ class PartieTests(TestCase):
         self.assertIsNone(lire_jeton(jeton[:-2] + 'xx'))
         self.assertIsNone(lire_jeton(creer_jeton({'p': 1}, ttl=-5)))
 
+    def test_regles_figees_a_la_creation(self):
+        config = Config.get()
+        config.sortie_sur_un, config.barrages = False, True
+        config.save()
+        p = services.creer_partie(self.a, TypePartie.BOT, 1000)
+        config.sortie_sur_un, config.barrages = True, False
+        config.save()
+        data = lire_jeton(services.url_jeu(p, p.participations.get(siege=0)).split('t=')[1])
+        self.assertEqual((data['s1'], data['bar']), (False, True))  # la partie garde ses règles
+        self.assertIn('sortie sur 6 uniquement', p.regles)
+
     def test_api_evenement_signee(self):
         p = services.creer_partie(self.a, TypePartie.BOT, 1000)
         corps = json.dumps({'event': 'fin', 'code': p.code, 'gagnant': 0, 'coups': 50, 'duree': 300,

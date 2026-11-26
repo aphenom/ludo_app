@@ -22,9 +22,11 @@ Joueur ──► Django (ce dépôt) ──── lien signé ────► Se
 | Création de parties ouverte | Coupe-circuit qui bloque toute nouvelle partie. |
 | Paliers de mise, min/max, mise libre | Montants proposés aux joueurs. |
 | Délai par tour, rejouer après un 6, délai d'attente | Règles de partie. |
+| Sortir un pion avec un 1 | Activé (par défaut) : un pion sort de sa base sur un 6 ou un 1. Désactivé : uniquement sur un 6. |
+| Barrages | Activé (par défaut) : deux pions d'une même couleur sur une case forment un barrage que les adversaires ne peuvent ni franchir ni capturer. |
 | Dépôts/retraits, plafonds, frais, fournisseur | `manuel` (un administrateur valide) ou `cinetpay`. |
 
-Quand on change de mode, les parties déjà créées gardent leur devise. Les nouvelles parties utilisent le nouveau mode.
+Quand on change de mode ou de règles, les parties déjà créées gardent leur devise et leurs règles. Les nouvelles parties utilisent le nouveau mode.
 
 ## Flux d'argent
 

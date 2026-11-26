@@ -14,6 +14,8 @@
   <span class="petit muted" id="statut-txt">{% if partie.statut == 'ATTENTE' %}La partie démarre automatiquement dès que c'est complet{% else %}{{ partie.get_statut_display }}{% endif %}</span>
 </div>
 
+<p class="petit muted centre">Règles : {{ partie.regles }}.</p>
+
 <div class="grille-2" id="places">
   {% for pl in etat.places %}
   <div class="place {% if not pl.pseudo %}libre{% endif %}" style="border-color:{% if pl.pseudo %}{{ pl.couleur }}{% else %}var(--bord-fort){% endif %}">

@@ -83,6 +83,13 @@ class Config(models.Model):
                                              validators=[MinValueValidator(5), MaxValueValidator(120)])
     delai_attente_min = models.PositiveIntegerField("délai max d'attente des joueurs (min)", default=30)
     rejouer_sur_six = models.BooleanField('rejouer après un 6', default=True)
+    sortie_sur_un = models.BooleanField(
+        'sortir un pion avec un 1', default=True,
+        help_text='Activé : un pion sort de sa base sur un 6 ou un 1. Désactivé : uniquement sur un 6.')
+    barrages = models.BooleanField(
+        'barrages', default=True,
+        help_text="Deux pions d'une même couleur sur une case forment un barrage : les adversaires ne peuvent "
+                  "ni le franchir ni s'y poser (et donc pas le capturer).")
 
     # Jeu responsable
     age_minimum = models.PositiveIntegerField('âge minimum', default=18)

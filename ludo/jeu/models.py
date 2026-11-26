@@ -45,6 +45,8 @@ class Partie(models.Model):
     vainqueur = models.ForeignKey('Participation', models.SET_NULL, null=True, blank=True, related_name='+')
     delai_tour = models.PositiveSmallIntegerField(default=15)
     rejouer_sur_six = models.BooleanField(default=True)
+    sortie_sur_un = models.BooleanField('sortie sur un 1', default=True)
+    barrages = models.BooleanField(default=True)
     nb_coups = models.PositiveIntegerField(default=0)
     duree_s = models.PositiveIntegerField('durée (s)', default=0)
     motif = models.CharField("motif (annulation / litige)", max_length=255, blank=True)
@@ -74,6 +76,15 @@ class Partie(models.Model):
     @property
     def expiree(self):
         return self.statut == StatutPartie.ATTENTE and self.expire_le and self.expire_le < timezone.now()
+
+    @property
+    def regles(self):
+        """Résumé lisible des règles de la partie."""
+        r = ['sortie sur 6 ou 1' if self.sortie_sur_un else 'sortie sur 6 uniquement']
+        if self.rejouer_sur_six:
+            r.append('on rejoue après un 6')
+        r.append('barrages activés' if self.barrages else 'sans barrages')
+        return ' · '.join(r)
 
     def gain_prevu(self):
         """Gain du vainqueur tel qu'affiché avant le démarrage."""

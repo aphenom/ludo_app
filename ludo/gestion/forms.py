@@ -13,7 +13,7 @@ GROUPES_CONFIG = [
                                           'frais_retrait_pct', 'fournisseur_paiement', 'numero_depot_manuel',
                                           'transaction_api_url', 'transaction_api_id', 'transaction_api_key',
                                           ]),
-    ('Règles de partie', ['delai_tour', 'delai_attente_min', 'rejouer_sur_six']),
+    ('Règles de partie', ['delai_tour', 'delai_attente_min', 'rejouer_sur_six', 'sortie_sur_un', 'barrages']),
     ('Jeu responsable', ['age_minimum', 'message_jeu_responsable']),
     ('Identité et contact', ['app_name', 'slogan', 'email', 'contact', 'address', 'logo']),
     ('SMS (optionnel)', ['sms_api_url', 'sms_api_id', 'sms_api_key']),

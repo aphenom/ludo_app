@@ -29,6 +29,7 @@
     <div class="sep"></div>
     <div class="ligne"><span class="l">Le gagnant reçoit</span><span class="gros or" id="gain"></span></div>
   </div>
+  <p class="petit muted">Règles : {% if config.sortie_sur_un %}sortie sur 6 ou 1{% else %}sortie sur 6 uniquement{% endif %}{% if config.rejouer_sur_six %} · on rejoue après un 6{% endif %} · {% if config.barrages %}barrages activés (2 pions d'une couleur bloquent le passage){% else %}sans barrages{% endif %}.</p>
   <button class="btn btn-cta" type="submit" id="go">Créer et obtenir le lien</button>
   <p class="petit muted centre">Ta mise est retenue maintenant. Si la partie n'est pas complète au bout de {{ config.delai_attente_min }} min, tout le monde est remboursé.</p>
 </form>

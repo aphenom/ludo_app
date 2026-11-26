@@ -20,6 +20,7 @@
     <div class="ligne"><span class="l">Si tu gagnes</span><span class="gros vert" id="gain-txt"></span></div>
     <div class="sep"></div>
     <p class="petit muted">Ton adversaire est un ordinateur. Le dé est tiré au hasard par le serveur, de la même façon pour vous deux, et chaque coup est enregistré.</p>
+    <p class="petit muted">Règles : {% if config.sortie_sur_un %}sortie sur 6 ou 1{% else %}sortie sur 6 uniquement{% endif %}{% if config.rejouer_sur_six %} · on rejoue après un 6{% endif %} · {% if config.barrages %}barrages activés (2 pions d'une couleur bloquent le passage){% else %}sans barrages{% endif %}.</p>
   </div>
   <button class="btn btn-cta" type="submit" id="go">Jouer</button>
   <p class="petit muted centre">Solde : {{ solde|montant }} · la partie démarre tout de suite</p>
