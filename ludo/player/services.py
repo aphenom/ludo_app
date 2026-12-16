@@ -91,6 +91,8 @@ def verser_bonus_parrainage(filleul):
         f.save(update_fields=['bonus_parrainage_verse'])
         mouvement(parrain, Devise.JETON, config.bonus_parrainage, TypeTransaction.BONUS,
                   f'Parrainage de {f.pseudo}')
+        from alertes import evenements
+        evenements.parrainage_verse(parrain, f, config.bonus_parrainage)
 
 
 # --- Dépôts / retraits -----------------------------------------------------------------
@@ -127,6 +129,8 @@ def valider_depot(demande, auteur=None, reference_externe=''):
         d.save()
         mouvement(d.profil, Devise.FCFA, d.montant, TypeTransaction.DEPOT,
                   f'Dépôt {d.get_operateur_display()} {d.reference}', demande=d, auteur=auteur)
+        from alertes import evenements
+        evenements.depot_valide(d)
         return d
 
 
@@ -144,6 +148,9 @@ def rejeter_demande(demande, auteur=None, commentaire='', statut=StatutDemande.R
             # Le montant avait été retenu à la demande : on le rend.
             mouvement(d.profil, Devise.FCFA, d.montant + d.frais, TypeTransaction.RETRAIT_ANNULE,
                       f'Retrait {d.reference} non effectué', demande=d, auteur=auteur)
+        if d.type == DemandePaiement.RETRAIT or d.fournisseur == 'manuel':
+            from alertes import evenements
+            evenements.demande_refusee(d)
         return d
 
 
@@ -173,4 +180,6 @@ def valider_retrait(demande, auteur=None, reference_externe=''):
         d.date_traitement = timezone.now()
         d.reference_externe = reference_externe
         d.save()
+        from alertes import evenements
+        evenements.retrait_paye(d)
         return d

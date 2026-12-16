@@ -9,6 +9,7 @@ from django.db import transaction as db_transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from alertes import evenements
 from core.models import Config, PalierMise, TypePartie
 from core.signing import creer_jeton
 from player.models import Profil, TypeTransaction
@@ -134,6 +135,7 @@ def rejoindre_partie(profil, code):
         _log(partie, 'inscription', {'joueur': profil.pseudo})
         if partie.places_prises >= partie.nombre_joueurs:
             _demarrer(partie)
+        evenements.joueur_rejoint(partie, profil)
     return partie
 
 
@@ -176,6 +178,7 @@ def annuler_partie(partie, motif, auteur=None):
         p.date_fin = timezone.now()
         p.save()
         _log(p, 'annulation', {'motif': motif}, auteur)
+        evenements.partie_annulee(p)
         return p
 
 
@@ -218,6 +221,7 @@ def terminer_partie(partie, siege_gagnant, infos=None, auteur=None):
         _log(p, 'fin', {k: v for k, v in infos.items() if k != 'journal'}, auteur)
         if infos.get('journal'):
             _log(p, 'journal', {'coups': infos['journal']})
+        evenements.partie_terminee(p)
     for part in p.participations.filter(est_bot=False).select_related('profil'):
         verser_bonus_parrainage(part.profil)
     return p

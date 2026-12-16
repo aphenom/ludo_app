@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+{% include "inc/retour.html" %}
+<h1>Notifications</h1>
+<div class="carte carte-push" data-push-reglage hidden>
+  <div style="flex:1"><strong>Notifications sur ce téléphone</strong><br>
+  <span class="petit muted" data-push-msg>Sois prévenu quand ta partie commence, quand tu gagnes et quand ton dépôt arrive.</span></div>
+  <button class="btn btn-cta btn-petit" type="button" data-push-oui>Activer</button>
+</div>
+{% if items %}
+<ul class="notif-liste">
+  {% for n in items %}
+  <li><a href="{% url 'alertes:ouvrir' n.id %}" class="{% if n.id in non_lues_ids %}non-lue{% endif %}">
+    <span class="ico" aria-hidden="true">{{ n.icone }}</span>
+    <span style="flex:1"><strong>{{ n.title }}</strong><span class="petit muted">{{ n.body }}</span></span>
+    <span class="petit muted" style="white-space:nowrap">{{ n.ago }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="carte muted">Aucune notification pour l'instant. Lance une partie !</p>
+{% endif %}
+<form method="post" action="{% url 'alertes:rappels' %}" class="carte ligne" style="justify-content:space-between">{% csrf_token %}
+  <span><strong>Rappels</strong><br><span class="petit muted">Partie qui attend des joueurs{% if not config.mode_argent_reel %}, bonus du jour{% endif %}. Un par jour au maximum.</span></span>
+  {% if rappels_actifs %}<button class="btn btn-2 btn-petit" name="actif" value="0">Couper</button>
+  {% else %}<button class="btn btn-cta btn-petit" name="actif" value="1">Réactiver</button>{% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var carte = document.querySelector('[data-push-reglage]');
+  if (!carte || !window.betludoPushSupporte || !window.betludoPushSupporte()) return;
+  if (Notification.permission === 'granted') return;
+  carte.hidden = false;
+  carte.querySelector('[data-push-oui]').addEventListener('click', function (e) {
+    e.currentTarget.disabled = true;
+    window.betludoActiverPush().then(function (res) {
+      carte.querySelector('[data-push-msg]').textContent = res === 'granted' ? 'C’est activé sur ce téléphone.'
+        : res === 'unconfigured' ? 'Les notifications ne sont pas encore configurées sur le serveur.'
+        : 'Notifications refusées : tu peux changer d’avis dans les réglages du navigateur.';
+      if (res === 'granted') carte.classList.add('ok');
+    });
+  });
+})();
+</script>
+{% endblock %}

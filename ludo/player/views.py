@@ -1,3 +1,5 @@
+import json
+import logging
 from datetime import timedelta
 
 from django.contrib import messages
@@ -54,7 +56,7 @@ def depot(request):
     try:
         d = creer_depot(request.profil, form.cleaned_data['montant'], form.cleaned_data['numero'],
                         form.cleaned_data['operateur'])
-        url = initier_depot(d)
+        url = initier_depot(d, request)
     except OperationRefusee as e:
         messages.error(request, str(e))
         return redirect('/portefeuille/?onglet=depot')
@@ -101,7 +103,7 @@ def profil(request):
     return render(request, 'player/profil.html', {
         'form': form, 'pause_form': PauseForm(),
         'nb_parties': stats.count(), 'nb_victoires': stats.filter(statut='GAGNANT').count(),
-        'lien_parrainage': request.build_absolute_uri(f'/accounts/signup/?ref={profil.code}'),
+        'lien_parrainage': request.build_absolute_uri(f'/connexion/?ref={profil.code}'),
         'filleuls': profil.filleuls.count(),
     })
 
@@ -127,6 +129,52 @@ def cinetpay_notification(request):
     reference = request.POST.get('cpm_trans_id') or request.POST.get('transaction_id')
     if reference:
         verifier_depot_cinetpay(reference)
+    return HttpResponse('ok')
+
+
+@joueur_requis
+def jeko_retour(request):
+    """Retour du joueur après le paiement Jèko. Le webhook reste la source de vérité ;
+    ici on interroge Jèko si la confirmation n'est pas encore arrivée."""
+    from . import jeko
+    from .models import DemandePaiement
+    d = DemandePaiement.objects.filter(fournisseur='jeko', reference=request.GET.get('ref', ''),
+                                       type=DemandePaiement.DEPOT).select_related('profil').first()
+    if not d or d.profil_id != request.profil.id:
+        return redirect('player:portefeuille')
+    if d.statut == 'EN_ATTENTE':
+        try:
+            jeko.rafraichir(d)
+        except jeko.JekoError:
+            pass
+        d.refresh_from_db()
+    if d.statut == 'VALIDEE':
+        from core.templatetags.betludo import montant
+        messages.success(request, f"Paiement reçu, merci ! {montant(d.montant, 'XOF')} ont été ajoutés à ton solde.")
+    elif d.statut == 'ECHOUEE' or (request.GET.get('echec') and d.statut == 'EN_ATTENTE'):
+        jeko.echec(d, 'paiement abandonné ou refusé')
+        messages.error(request, "Le paiement n'a pas abouti. Aucun montant n'a été prélevé : tu peux réessayer.")
+    else:
+        messages.info(request, 'Paiement en cours de confirmation : ton solde sera crédité dans quelques '
+                               'instants et tu recevras une notification.')
+    return redirect('/portefeuille/?onglet=depot')
+
+
+@csrf_exempt
+@require_POST
+def jeko_webhook(request):
+    """Notification signée de Jèko. Répond 200 vite ; 400 si la signature est fausse
+    (après 15 refus de suite, Jèko désactive le webhook sans prévenir)."""
+    from . import jeko
+    log = logging.getLogger('betludo')
+    if not jeko.signature_valide(request.body, request.headers.get('Jeko-Signature', '')):
+        log.warning('Webhook Jèko refusé : signature invalide ou JEKO_WEBHOOK_SECRET absent')
+        return HttpResponse(status=400)
+    try:
+        corps = json.loads(request.body or b'{}')
+    except ValueError:
+        return HttpResponse(status=400)
+    log.info('Webhook Jèko : %s', jeko.traiter_webhook(request.headers.get('Jeko-Event', ''), corps))
     return HttpResponse('ok')
 
 

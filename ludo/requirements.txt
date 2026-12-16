@@ -5,6 +5,7 @@ django-phonenumber-field==8.0.0
 phonenumbers==8.13.45
 python-decouple==3.8
 requests==2.32.3
+cryptography>=42  # notifications Web Push (chiffrement RFC 8291, signature VAPID)
 pillow==10.4.0
 mysqlclient==2.2.4
 gunicorn==23.0.0

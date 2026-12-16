@@ -232,3 +232,64 @@ def paiement_action(request, pk):
         messages.success(request, f'Demande {d.reference} rejetée' +
                          (' : montant rendu au joueur.' if d.type == DemandePaiement.RETRAIT else '.'))
     return redirect('gestion:paiements')
+
+
+@staff
+def notifications(request):
+    """Diffusion d'une notification à un groupe de joueurs + état des canaux (push, SMS)."""
+    from datetime import timedelta
+
+    from django.conf import settings as reglages
+    from django.contrib.auth.models import User
+
+    from alertes import push
+    from alertes.models import Diffusion, Notification, PushDevice
+    from player import jeko
+    from player.models import SmsEnvoi
+    from player.sms import provider
+
+    from .forms import DiffusionForm
+    config = Config.get()
+    if request.method == 'POST':
+        form = DiffusionForm(request.POST)
+        if form.is_valid():
+            cible = form.cleaned_data['cible']
+            il_y_a_7j = timezone.now() - timedelta(days=7)
+            users = User.objects.filter(is_active=True, is_staff=False, profil__isnull=False, profil__bloque=False)
+            if cible == 'actifs':
+                users = users.filter(last_login__gte=il_y_a_7j)
+            elif cible == 'inactifs':
+                users = users.filter(Q(last_login__lt=il_y_a_7j) | Q(last_login__isnull=True))
+            elif cible == 'jamais':
+                users = users.filter(profil__participations__isnull=True)
+            # Jeu responsable : jamais de relance vers un joueur en pause de jeu.
+            users = users.exclude(profil__auto_exclu_jusqua__gt=timezone.now()).distinct()
+            if cible == 'inactifs' and config.mode_argent_reel:
+                messages.error(request, "En mode argent réel, pas de relance des joueurs inactifs (jeu responsable).")
+                return redirect('gestion:notifications')
+            liste = list(users)
+            n = push.notify(liste, form.cleaned_data['titre'], form.cleaned_data['message'],
+                            url=form.cleaned_data['lien'] or '/', kind='annonce')
+            Diffusion.objects.create(cible=cible, title=form.cleaned_data['titre'], body=form.cleaned_data['message'],
+                                     url=form.cleaned_data['lien'] or '/', destinataires=n, auteur=request.user)
+            messages.success(request, f'Notification envoyée à {n} joueur(s).')
+            return redirect('gestion:notifications')
+    else:
+        form = DiffusionForm()
+    il_y_a_30j = timezone.now() - timedelta(days=30)
+    return render(request, 'gestion/notifications.html', {
+        'section': 'notifications', 'form': form,
+        'diffusions': Diffusion.objects.select_related('auteur')[:20],
+        'canaux': {
+            'webpush': push.webpush_configured(), 'fcm': push.fcm_configured(),
+            'appareils': PushDevice.objects.filter(active=True).count(),
+            'joueurs_abonnes': PushDevice.objects.filter(active=True).values('user').distinct().count(),
+            'notifs_30j': Notification.objects.filter(created_at__gte=il_y_a_30j).count(),
+            'lues_30j': Notification.objects.filter(created_at__gte=il_y_a_30j, read_at__isnull=False).count(),
+            'sms': provider(), 'sms_30j': SmsEnvoi.objects.filter(created_at__gte=il_y_a_30j).count(),
+            'sms_echecs_30j': SmsEnvoi.objects.filter(created_at__gte=il_y_a_30j, status='failed').count(),
+            'jeko': jeko.actif(), 'jeko_webhook': bool(reglages.JEKO_WEBHOOK_SECRET),
+            'fournisseur': {'manuel': 'Manuel (validation par l\'équipe)', 'jeko': 'Jèko',
+                            'cinetpay': 'CinetPay'}.get(config.fournisseur_paiement, config.fournisseur_paiement),
+        },
+    })

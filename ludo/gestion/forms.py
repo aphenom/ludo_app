@@ -16,7 +16,6 @@ GROUPES_CONFIG = [
     ('Règles de partie', ['delai_tour', 'delai_attente_min', 'rejouer_sur_six', 'sortie_sur_un', 'barrages']),
     ('Jeu responsable', ['age_minimum', 'message_jeu_responsable']),
     ('Identité et contact', ['app_name', 'slogan', 'email', 'contact', 'address', 'logo']),
-    ('SMS (optionnel)', ['sms_api_url', 'sms_api_id', 'sms_api_key']),
     ('Contenus', ['note_information', 'faq', 'about', 'condition_term', 'privacy_policy']),
 ]
 
@@ -27,7 +26,6 @@ class ConfigForm(forms.ModelForm):
         fields = [c for _, champs in GROUPES_CONFIG for c in champs]
         widgets = {
             'transaction_api_key': forms.PasswordInput(render_value=True),
-            'sms_api_key': forms.PasswordInput(render_value=True),
         }
 
     def groupes(self):
@@ -52,3 +50,20 @@ class BlocageForm(forms.Form):
 class TraitementForm(forms.Form):
     reference_externe = forms.CharField(label='Référence opérateur', max_length=100, required=False)
     commentaire = forms.CharField(max_length=200, required=False)
+
+
+class DiffusionForm(forms.Form):
+    CIBLES = [('tous', 'Tous les joueurs'), ('actifs', 'Actifs ces 7 derniers jours'),
+              ('inactifs', 'Inactifs depuis 7 jours ou plus (mode jetons uniquement)'),
+              ('jamais', "Inscrits n'ayant jamais joué")]
+    cible = forms.ChoiceField(label='Destinataires', choices=CIBLES)
+    titre = forms.CharField(label='Titre', max_length=60)
+    message = forms.CharField(label='Message', max_length=180, widget=forms.Textarea(attrs={'rows': 3}))
+    lien = forms.CharField(label='Lien ouvert au toucher', max_length=200, required=False, initial='/',
+                           help_text='Chemin du site, ex. /jouer/creer/')
+
+    def clean_lien(self):
+        lien = self.cleaned_data.get('lien') or '/'
+        if not lien.startswith('/') or lien.startswith('//'):
+            raise forms.ValidationError('Indiquez un chemin du site qui commence par /.')
+        return lien

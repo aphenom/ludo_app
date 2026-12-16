@@ -162,3 +162,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); bo
            margin: 12px auto 0; box-shadow: 0 0 0 10px var(--surface), 0 0 60px 10px rgba(255, 200, 61, .3); }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (min-width: 700px) { .app { padding-top: 24px; } }
+
+/* Connexion par code SMS */
+.code-otp { font-size: 28px; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Notifications : cloche, centre de notifications, carte d'activation */
+.cloche { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+  border-radius: 50%; background: var(--surface-2); color: #fff; text-decoration: none; }
+.cloche svg { width: 20px; height: 20px; }
+.cloche .pastille { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: #FF3D71; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+  box-shadow: 0 0 0 2px var(--fond, #120A2A); animation: pastille-pop .35s ease-out; }
+@keyframes pastille-pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.notif-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notif-liste a { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2);
+  color: inherit; text-decoration: none; align-items: flex-start; }
+.notif-liste a.non-lue { background: linear-gradient(90deg, rgba(155, 92, 255, .28), var(--surface-2)); }
+.notif-liste .ico { font-size: 20px; line-height: 1; }
+.notif-liste strong { display: block; }
+.carte-push { display: flex; gap: 12px; align-items: flex-start; }
+.carte-push.ok { outline: 2px solid #3DDC84; }

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Connexion{% endblock %}
 {% block content %}
-<h1>Connexion</h1>
+<h1>Connexion par mot de passe</h1>
+<p class="muted">Réservée à l'équipe et aux anciens comptes. Joueurs : <a href="{% url 'player:connexion' %}">connexion par code SMS</a>.</p>
 <form method="post" action="{% url 'account_login' %}" class="pile-12">{% csrf_token %}
   {% if form.non_field_errors %}<div class="msg error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
   {% include "inc/champ.html" with champ=form.login %}
@@ -10,8 +11,7 @@
   {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
   <button class="btn btn-cta" type="submit">Se connecter</button>
 </form>
-<p class="petit muted">Mot de passe oublié ? Contacte le support{% if config.contact %} au {{ config.contact }}{% endif %}.</p>
-<p class="muted">Pas encore de compte ? <a href="{% url 'account_signup' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode }}{% endif %}">Inscris-toi</a></p>
+<p class="petit muted">Mot de passe oublié ? Utilise la <a href="{% url 'player:connexion' %}">connexion par code SMS</a>.</p>
 {% load socialaccount %}{% get_providers as providers %}{% if providers %}
 <div class="pile">{% for p in providers %}<a class="btn btn-2" href="{% provider_login_url p.id process='login' %}">Continuer avec {{ p.name }}</a>{% endfor %}</div>
 {% endif %}

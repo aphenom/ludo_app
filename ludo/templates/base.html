@@ -9,12 +9,14 @@
   <meta property="og:title" content="{% block og_titre %}{{ config.app_name }} – {{ config.slogan }}{% endblock %}">
   <meta property="og:description" content="{% block og_desc %}Joue au ludo avec tes amis, en ligne.{% endblock %}">
   <link rel="icon" href="{% static 'front/images/fav.png' %}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="{% static 'app/icons/icon-192.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="{% static 'app/app.css' %}">
   {% block head %}{% endblock %}
 </head>
-<body>
+<body data-auth="{% if user.is_authenticated %}1{% else %}0{% endif %}">
 <main class="app">
   {% block entete %}
   <header class="entete">
@@ -23,11 +25,17 @@
       {{ config.app_name|upper }}
     </a>
     {% if user.is_authenticated %}
+      <span class="ligne" style="gap:8px">
+      <a class="cloche" href="{% url 'alertes:centre' %}" aria-label="Notifications{% if notifs_non_lues %} : {{ notifs_non_lues }} non lue{{ notifs_non_lues|pluralize }}{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span class="pastille" data-pastille {% if not notifs_non_lues %}hidden{% endif %}>{{ notifs_non_lues }}</span>
+      </a>
       <a class="solde" href="{% url 'player:portefeuille' %}{% if config.mode_argent_reel %}?onglet=depot{% endif %}" aria-label="Mon solde">
         {{ solde|montant }} <span class="plus" aria-hidden="true">+</span>
       </a>
+      </span>
     {% else %}
-      <a class="btn btn-cta btn-petit" href="{% url 'account_login' %}">Connexion</a>
+      <a class="btn btn-cta btn-petit" href="{% url 'player:connexion' %}">Connexion</a>
     {% endif %}
   </header>
   {% endblock %}
@@ -39,6 +47,19 @@
   {% endif %}
 
   {% if config.note_information %}{% block bandeau %}<div class="bandeau contenu-riche">{{ config.note_information|safe }}</div>{% endblock %}{% endif %}
+
+  {% if user.is_authenticated and push_actif and request.resolver_match.url_name == 'accueil' %}
+  <div class="carte carte-push" data-push-card hidden>
+    <span style="font-size:22px" aria-hidden="true">🔔</span>
+    <div style="flex:1"><strong data-push-msg>Ne rate pas le départ de tes parties</strong><br>
+      <span class="petit muted">Une alerte quand tes amis te rejoignent, quand tu gagnes et quand ton dépôt arrive.</span>
+      <div class="ligne" style="margin-top:10px;gap:8px">
+        <button type="button" class="btn btn-cta btn-petit" data-push-yes>Activer</button>
+        <button type="button" class="btn btn-2 btn-petit" data-push-no>Plus tard</button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   {% block content %}{% endblock %}
 
@@ -73,6 +94,7 @@
   </nav>
 </div>
 {% endblock %}{% endif %}
+<script src="{% static 'app/push.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

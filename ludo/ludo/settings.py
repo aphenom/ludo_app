@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'player',
     'jeu',
     'gestion',
+    'alertes',
 ]
 
 MIDDLEWARE = [
@@ -75,6 +76,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.plateforme',
+                'alertes.context_processors.notifications',
             ],
         },
     },
@@ -157,7 +159,7 @@ ACCOUNT_LOGOUT_ON_GET = False
 ACCOUNT_SESSION_REMEMBER = True
 SOCIALACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_ADAPTER = 'player.adapters.SocialAdapter'
-LOGIN_URL = '/accounts/login/'
+LOGIN_URL = '/connexion/'  # connexion par téléphone + code SMS ; /accounts/login/ reste pour l'équipe
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
@@ -189,3 +191,40 @@ LOGGING = {
         'betludo': {'handlers': ['console'], 'level': config('LOG_LEVEL', default='INFO')},
     },
 }
+
+
+# --- Connexion par code SMS (repris de MaxQuiz) --------------------------------------
+# SMS_PROVIDER=console : le code est seulement écrit dans les journaux (développement).
+# SMS_PROVIDER=orange : API SMS d'Orange (https://developer.orange.com/apis/sms).
+SMS_PROVIDER = config('SMS_PROVIDER', default='console')
+ORANGE_CLIENT_ID = config('ORANGE_CLIENT_ID', default='')
+ORANGE_CLIENT_SECRET = config('ORANGE_CLIENT_SECRET', default='')
+ORANGE_SMS_SENDER_NUMBER = config('ORANGE_SMS_SENDER_NUMBER', default='2250000')
+ORANGE_SMS_SENDER_NAME = config('ORANGE_SMS_SENDER_NAME', default='')
+SMS_NOM_OPERATEURS = config('SMS_NOM_OPERATEURS', default='orange')
+# Affiche le code à l'écran (tests uniquement, jamais pour le public).
+OTP_AFFICHER_CODE = config('OTP_AFFICHER_CODE', default=False, cast=bool)
+# Numéros de test, code fixe sans SMS : 0700000000:123456,0700000001:654321
+OTP_NUMEROS_TEST = {
+    p.split(':')[0].strip(): p.split(':')[1].strip()
+    for p in config('OTP_NUMEROS_TEST', default='').split(',') if ':' in p
+}
+
+# --- Paiement Jèko (Wave, Orange Money, MTN, Moov, Djamo) ---------------------------
+JEKO_API_URL = config('JEKO_API_URL', default='https://api.jeko.africa')
+JEKO_API_KEY = config('JEKO_API_KEY', default='')
+JEKO_API_KEY_ID = config('JEKO_API_KEY_ID', default='')
+JEKO_STORE_ID = config('JEKO_STORE_ID', default='')
+JEKO_WEBHOOK_SECRET = config('JEKO_WEBHOOK_SECRET', default='')
+
+# --- Notifications push (Web Push VAPID + Firebase pour un APK WebView) -------------
+VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
+VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
+VAPID_SUBJECT = config('VAPID_SUBJECT', default='mailto:contact@example.com')
+FCM_SERVICE_ACCOUNT_JSON = config('FCM_SERVICE_ACCOUNT_JSON', default='')
+PUSH_SYNC = config('PUSH_SYNC', default=False, cast=bool)
+# Application Android (TWA) : nom du paquet et empreinte(s) SHA-256 du certificat
+ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='')
+ANDROID_SHA256_FINGERPRINTS = config('ANDROID_SHA256_FINGERPRINTS', default='')
+# Jeton pour lancer les rappels depuis un service externe (cron-job.org) : /cron/rappels/?token=...
+CRON_TOKEN = config('CRON_TOKEN', default='')

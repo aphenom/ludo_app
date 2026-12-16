@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Créer mon compte{% endblock %}
+{% block content %}
+<h1>Bienvenue !</h1>
+<p class="muted">Numéro vérifié : <strong style="color:#fff">{{ telephone }}</strong>. Choisis ton pseudo pour commencer.</p>
+{% if not config.mode_argent_reel and config.jetons_bienvenue %}<p class="vert" style="font-weight:600">{{ config.jetons_bienvenue }} jetons offerts dès maintenant.</p>{% endif %}
+<form method="post" class="pile-12">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="msg error">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+  {% for champ in form %}{% include "inc/champ.html" %}{% endfor %}
+  <p class="petit muted"><a href="{% url 'player:page' 'conditions' %}">Lire les conditions d'utilisation</a></p>
+  <button class="btn btn-cta" type="submit">C'est parti</button>
+</form>
+{% endblock %}

@@ -14,10 +14,11 @@
   {% empty %}<tr><td colspan="6" class="muted">Aucun retrait en attente.</td></tr>{% endfor %}</tbody></table></div></div>
 
 <div class="bloc"><h2>Dépôts en attente ({{ depots|length }})</h2>
-  <p class="muted">Mode manuel : validez seulement après avoir vu l'argent arriver sur le numéro de réception.</p>
+  <p class="muted">Mode manuel : validez seulement après avoir vu l'argent arriver sur le numéro de réception.
+  Jèko : les dépôts sont crédités automatiquement à la confirmation ; ceux qui restent ici sont en cours de paiement ou portent une remarque (montant différent) à vérifier dans votre espace Jèko.</p>
   <div class="table-boite"><table><thead><tr><th>Date</th><th>Référence</th><th>Joueur</th><th class="n">Montant</th><th>Numéro</th><th>Fournisseur</th><th>Action</th></tr></thead><tbody>
   {% for d in depots %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.reference }}</td><td><a href="{% url 'gestion:joueur' d.profil.pk %}">{{ d.profil.pseudo }}</a></td>
-    <td class="n">{{ d.montant|montant:'XOF' }}</td><td>{{ d.get_operateur_display }} {{ d.numero }}</td><td>{{ d.fournisseur }}</td>
+    <td class="n">{{ d.montant|montant:'XOF' }}</td><td>{{ d.get_operateur_display }} {{ d.numero }}</td><td>{{ d.fournisseur }}{% if d.commentaire %}<br><span class="muted">{{ d.commentaire }}</span>{% endif %}</td>
     <td><form method="post" action="{% url 'gestion:paiement_action' d.pk %}" class="filtres">{% csrf_token %}
       <input name="reference_externe" placeholder="Réf. opérateur" aria-label="Référence opérateur">
       <button class="btn btn-p" name="action" value="valider" onclick="return confirm('Créditer le joueur ?')">Reçu</button><button class="btn btn-d" name="action" value="rejeter">Rejeter</button></form></td></tr>

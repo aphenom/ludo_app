@@ -8,7 +8,7 @@
 </section>
 <img src="{% static 'front/images/betludo-4-opponents.png' %}" alt="" style="border-radius:20px">
 <div class="pile">
-  <a class="btn btn-cta" href="{% url 'account_signup' %}{% if request.GET.ref %}?ref={{ request.GET.ref }}{% endif %}">Créer mon compte{% if not config.mode_argent_reel and config.jetons_bienvenue %} · {{ config.jetons_bienvenue|nombre }} jetons offerts{% endif %}</a>
-  <a class="btn btn-2" href="{% url 'account_login' %}">J'ai déjà un compte</a>
+  <a class="btn btn-cta" href="{% url 'player:connexion' %}{% if request.GET.ref %}?ref={{ request.GET.ref }}{% endif %}">Créer mon compte{% if not config.mode_argent_reel and config.jetons_bienvenue %} · {{ config.jetons_bienvenue|nombre }} jetons offerts{% endif %}</a>
+  <a class="btn btn-2" href="{% url 'player:connexion' %}">J'ai déjà un compte</a>
 </div>
 {% endblock %}

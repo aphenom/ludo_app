@@ -28,8 +28,9 @@
     {% include "inc/champ.html" with champ=depot_form.operateur %}
     {% include "inc/champ.html" with champ=depot_form.numero %}
     <p class="petit muted">Minimum {{ config.minimum_depot|montant:'XOF' }} · plafond {{ config.plafond_depot_jour|montant:'XOF' }} par jour.
-    {% if config.fournisseur_paiement == 'manuel' and config.numero_depot_manuel %}<br>Envoie le montant au <strong style="color:#fff">{{ config.numero_depot_manuel }}</strong> en indiquant la référence qui s'affichera : ton solde est crédité après vérification.{% endif %}</p>
-    <button class="btn btn-cta" type="submit">Déposer</button>
+    {% if config.fournisseur_paiement == 'manuel' and config.numero_depot_manuel %}<br>Envoie le montant au <strong style="color:#fff">{{ config.numero_depot_manuel }}</strong> en indiquant la référence qui s'affichera : ton solde est crédité après vérification.{% endif %}
+    {% if config.fournisseur_paiement == 'jeko' %}<br>Tu vas être redirigé vers Jèko pour payer avec Wave, Orange Money, MTN ou Moov. Ton solde est crédité automatiquement dès la confirmation.{% endif %}</p>
+    <button class="btn btn-cta" type="submit">{% if config.fournisseur_paiement == 'manuel' %}Déposer{% else %}Payer maintenant{% endif %}</button>
   </form>
   {% else %}<p class="carte muted">Les dépôts sont temporairement fermés.</p>{% endif %}
 {% elif onglet == 'retrait' and config.mode_argent_reel %}

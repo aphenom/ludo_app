@@ -2,6 +2,7 @@
 
 - « manuel » : le joueur envoie l'argent au numéro de réception affiché ; un administrateur
   valide le dépôt dans l'espace de gestion après l'avoir vu arriver.
+- « jeko » : paiement en ligne Jèko (Wave, Orange Money, MTN, Moov), voir player/jeko.py.
 - « cinetpay » : paiement en ligne CinetPay (API v2 checkout). Le webhook de notification
   est vérifié en rappelant l'API /payment/check : on ne fait jamais confiance au contenu
   du webhook lui-même.
@@ -26,9 +27,15 @@ class ErreurPaiement(Exception):
     pass
 
 
-def initier_depot(demande: DemandePaiement):
+def initier_depot(demande: DemandePaiement, request=None):
     """Renvoie l'URL vers laquelle rediriger le joueur, ou None en mode manuel."""
     config = Config.get()
+    if demande.fournisseur == 'jeko':
+        from . import jeko
+        try:
+            return jeko.demarrer(demande, request)
+        except jeko.JekoError as exc:
+            raise ErreurPaiement(str(exc)) from exc
     if demande.fournisseur != 'cinetpay':
         return None
     base = (config.transaction_api_url or 'https://api-checkout.cinetpay.com/v2').rstrip('/')
@@ -53,7 +60,7 @@ def initier_depot(demande: DemandePaiement):
     url = (data.get('data') or {}).get('payment_url')
     if data.get('code') != '201' or not url:
         raise ErreurPaiement(data.get('message') or 'Paiement refusé par le fournisseur.')
-    demande.url_paiement = url
+    demande.url_paiement = url[:500]
     demande.save(update_fields=['url_paiement'])
     return url
 

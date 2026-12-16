@@ -66,7 +66,7 @@ cp .env.example .env          # puis remplir les valeurs
 python manage.py migrate      # crée aussi la configuration et les paliers par défaut
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
-python manage.py test         # 20 tests : argent, parties, pages, inscription
+python manage.py test         # 59 tests : argent, parties, pages, connexion SMS, Jèko, notifications
 ```
 
 En développement, mettre `DB_ENGINE=sqlite` et `DEBUG=True` dans `.env`, puis lancer `python manage.py runserver`.
@@ -75,11 +75,15 @@ En développement, mettre `DB_ENGINE=sqlite` et `DEBUG=True` dans `.env`, puis l
 
 ```cron
 */5 * * * * cd /chemin/ludo_app/ludo && env/bin/python manage.py verifier_parties
+*/5 * * * * cd /chemin/ludo_app/ludo && env/bin/python manage.py envoyer_rappels
+*/10 * * * * cd /chemin/ludo_app/ludo && env/bin/python manage.py jeko_verifier
 ```
 
 Cette tâche :
 - rembourse les parties restées incomplètes au-delà du délai d'attente ;
 - passe en « à vérifier » les parties démarrées sans résultat après 3 h, par exemple après une panne du serveur de jeu.
+
+`envoyer_rappels` envoie au plus un rappel par joueur et par jour, entre 9 h et 21 h (voir « Notifications »). `jeko_verifier` met à jour les dépôts Jèko restés en attente (utile seulement avec Jèko).
 
 ### Production (exemple)
 
@@ -99,15 +103,33 @@ location / {
 - `GAME_SHARED_SECRET` doit être identique dans les deux `.env`.
 - L'URL `https://<plateforme>/api/jeu/evenement/` doit être joignable depuis le serveur de jeu.
 
-### Connexion des joueurs
+### Connexion des joueurs (code SMS, repris de MaxQuiz)
 
-- Inscription et connexion par **numéro de téléphone** et mot de passe. Le numéro est normalisé : `07 01 02 03 04` devient `2250701020304`.
-- Connexion Facebook possible : créer une « Social application » Facebook dans `/admin/`.
-- Mot de passe oublié : il n'y a pas d'e-mail, c'est le support qui réinitialise depuis `/admin/`.
+- `/connexion/` : le joueur saisit son numéro et reçoit un **code à 6 chiffres par SMS**. Pas de mot de passe. Le numéro est normalisé : `07 01 02 03 04` devient `2250701020304`.
+- Premier passage : on lui demande seulement son pseudo, son pays, un éventuel code de parrainage et la confirmation d'âge. Le lien de parrainage est `/connexion/?ref=CODE` (les anciens liens `/accounts/signup/?ref=` y redirigent).
+- Sécurité : code valable 10 minutes, 5 essais, 3 codes par numéro toutes les 15 minutes, 10 codes par adresse IP et par heure.
+- Envoi par l'API SMS d'Orange (`SMS_PROVIDER=orange` et clés dans `.env`). Sans réglage, le code est écrit dans les journaux du serveur. `OTP_NUMEROS_TEST` donne des numéros à code fixe, sans SMS.
+- L'équipe se connecte toujours avec identifiant et mot de passe sur `/accounts/login/`. Facebook reste possible (« Social application » dans `/admin/`).
 
-### CinetPay (facultatif)
+### Paiement Jèko (repris de MaxQuiz)
 
-Renseigner l'ID du site et la clé API dans la configuration, puis choisir le fournisseur « CinetPay ». Côté CinetPay, l'URL de notification est `https://<plateforme>/paiement/cinetpay/notification/`. Chaque notification est revérifiée auprès de l'API CinetPay avant de créditer le joueur.
+1. Mettre les clés `JEKO_*` dans `.env`, puis choisir « Jèko » dans Gestion › Configuration › Fournisseur de paiement.
+2. Côté Jèko, déclarer le webhook `https://<plateforme>/paiement/jeko/webhook/` (événement `TRANSACTION_COMPLETED`) et copier son secret dans `JEKO_WEBHOOK_SECRET`.
+3. Le joueur choisit montant et opérateur (Wave, Orange Money, MTN, Moov), paie sur la page Jèko et revient sur `/paiement/jeko/retour/`.
+
+Le webhook signé (HMAC-SHA256) est la source de vérité ; le retour du joueur et `jeko_verifier` interrogent aussi Jèko, car un paiement échoué n'envoie pas de webhook. Le solde n'est crédité qu'une fois, et seulement si le montant reçu est exactement le montant demandé (Jèko compte en centimes) ; sinon la demande reste dans Gestion › Dépôts avec une remarque. À valider avec un compte Jèko de test avant la mise en production.
+
+### Notifications et application installable (repris de MaxQuiz)
+
+- **Centre de notifications** (cloche en haut à droite) : partie qui démarre, joueur qui rejoint, victoire ou défaite, partie annulée et mise rendue, dépôt reçu, retrait envoyé ou refusé, bonus de parrainage.
+- **Push sur le téléphone** (Web Push, sans service payant) : `python manage.py generer_cles_vapid` une seule fois, puis copier les clés dans `.env`. Le joueur accepte depuis la carte « Activer » ou sa page Notifications. Test : `python manage.py tester_push 0701020304`.
+- **Application installable** : manifeste, icônes et service worker (page hors connexion). Une APK TWA peut l'emballer : renseigner `ANDROID_PACKAGE_NAME` et `ANDROID_SHA256_FINGERPRINTS` pour `/.well-known/assetlinks.json`. Une APK WebView peut transmettre son jeton Firebase avec `window.betludoJetonFcm(jeton)`.
+- **Rappels** : au plus un par jour, entre 9 h et 21 h. Ils concernent la partie créée qui attend encore des joueurs, et le bonus du jour en mode jetons. Ils s'arrêtent après 3 rappels ignorés et le joueur peut les couper. Il n'y a aucune relance en mode argent réel ni pendant une pause de jeu.
+- **Gestion › Notifications** : état des canaux (push, SMS, Jèko) et envoi d'une annonce à un groupe de joueurs. Les joueurs en pause sont exclus, et la relance des inactifs est refusée en argent réel.
+
+### CinetPay (facultatif, remplacé de préférence par Jèko)
+
+Renseigner l'ID du site et la clé API CinetPay dans la configuration, puis choisir le fournisseur « CinetPay ». Côté CinetPay, l'URL de notification est `https://<plateforme>/paiement/cinetpay/notification/`. Chaque notification est revérifiée auprès de l'API CinetPay avant de créditer le joueur.
 
 À valider en environnement de test CinetPay avant la mise en production.
 

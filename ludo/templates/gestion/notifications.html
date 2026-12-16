@@ -1,0 +1,31 @@
+{% extends "gestion/base_gestion.html" %}{% load betludo %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="entete"><h1>Notifications, SMS et paiement en ligne</h1></div>
+<div class="grille">
+  <div class="bloc"><h2>Canaux</h2>
+    <table class="canaux"><tbody>
+      <tr><td>Web Push (navigateur, appli installée)</td><td>{% if canaux.webpush %}<span class="badge ok">configuré</span>{% else %}<span class="badge ko">clés VAPID absentes</span>{% endif %}</td></tr>
+      <tr><td>Firebase (APK WebView)</td><td>{% if canaux.fcm %}<span class="badge ok">configuré</span>{% else %}<span class="muted">non utilisé</span>{% endif %}</td></tr>
+      <tr><td>Appareils abonnés</td><td class="n">{{ canaux.appareils|nombre }} ({{ canaux.joueurs_abonnes|nombre }} joueurs)</td></tr>
+      <tr><td>Notifications (30 j) · lues</td><td class="n">{{ canaux.notifs_30j|nombre }} · {{ canaux.lues_30j|nombre }}</td></tr>
+      <tr><td>SMS (codes de connexion)</td><td>{% if canaux.sms == 'orange' %}<span class="badge ok">Orange</span>{% else %}<span class="badge ko">{{ canaux.sms }} (codes dans les journaux)</span>{% endif %}</td></tr>
+      <tr><td>SMS envoyés (30 j) · échecs</td><td class="n">{{ canaux.sms_30j|nombre }} · {{ canaux.sms_echecs_30j|nombre }}</td></tr>
+      <tr><td>Paiement des dépôts</td><td>{{ canaux.fournisseur }}</td></tr>
+      <tr><td>Jèko</td><td>{% if canaux.jeko %}<span class="badge ok">clés présentes</span>{% else %}<span class="muted">non configuré</span>{% endif %}{% if canaux.jeko and not canaux.jeko_webhook %} <span class="badge ko">secret du webhook absent</span>{% endif %}</td></tr>
+    </tbody></table>
+    <p class="muted">Les clés se règlent dans le fichier <code>.env</code> du serveur (voir README).</p>
+  </div>
+  <div class="bloc"><h2>Envoyer une notification</h2>
+    <form method="post" class="pile">{% csrf_token %}
+      {% for champ in form %}<div class="champ"><label for="{{ champ.id_for_label }}">{{ champ.label }}</label>{{ champ }}
+        {% if champ.help_text %}<span class="aide">{{ champ.help_text }}</span>{% endif %}{% for e in champ.errors %}<span class="err">{{ e }}</span>{% endfor %}</div>{% endfor %}
+      <p class="muted">Arrive dans le centre de notifications de chaque joueur et, s'il a accepté, sur son téléphone. Les joueurs en pause de jeu sont exclus.</p>
+      <button class="btn btn-p" onclick="return confirm('Envoyer cette notification ?')">Envoyer</button>
+    </form>
+  </div>
+</div>
+<div class="bloc"><h2>Dernières diffusions</h2><div class="table-boite"><table><thead><tr><th>Date</th><th>Titre</th><th>Destinataires</th><th class="n">Joueurs</th><th>Par</th></tr></thead><tbody>
+  {% for d in diffusions %}<tr><td>{{ d.created_at|date:"d/m H:i" }}</td><td><strong>{{ d.title }}</strong><br><span class="muted">{{ d.body }}</span></td><td>{{ d.get_cible_display }}</td><td class="n">{{ d.destinataires|nombre }}</td><td>{{ d.auteur|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">Aucune diffusion pour l'instant.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -24,7 +24,7 @@ class PagesTests(TestCase):
                     reverse('jeu:salle', args=[self.multi.code]), reverse('jeu:etat', args=[self.multi.code]),
                     reverse('jeu:resultat', args=[self.bot.code]), reverse('jeu:historique'),
                     reverse('player:portefeuille'), '/portefeuille/?onglet=depot', '/portefeuille/?onglet=retrait',
-                    reverse('player:profil'), reverse('player:page', args=['faq'])]:
+                    reverse('player:profil'), reverse('player:page', args=['faq']), reverse('alertes:centre')]:
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)
         r = self.client.get(reverse('jeu:jouer', args=[self.bot.code]))
@@ -49,22 +49,40 @@ class PagesTests(TestCase):
         self.assertTrue(r['Location'].startswith('http://localhost:8080/?t='))
 
     def test_visiteur(self):
-        for url in [reverse('jeu:accueil'), reverse('account_login'), reverse('account_signup'),
-                    reverse('jeu:salle', args=[self.multi.code])]:
+        for url in [reverse('jeu:accueil'), reverse('account_login'), reverse('player:connexion'),
+                    reverse('jeu:salle', args=[self.multi.code]), '/manifest.webmanifest', '/sw.js', '/hors-ligne/']:
             self.assertEqual(self.client.get(url).status_code, 200, url)
+        r = self.client.get('/accounts/signup/?ref=' + self.a.code)
+        self.assertRedirects(r, '/connexion/?ref=' + self.a.code, fetch_redirect_response=False)
 
-    def test_inscription_par_telephone(self):
-        r = self.client.post(reverse('account_signup') + '?ref=' + self.a.code, {
-            'username': '07 01 02 03 04', 'password1': 'Ludo2026!', 'password2': 'Ludo2026!', 'pseudo': 'Nouvo',
-            'pays_residence': 'CI', 'majeur': 'on', 'code_parrain': self.a.code})
+    @override_settings(DEBUG=False, OTP_AFFICHER_CODE=False, SMS_PROVIDER='console', OTP_NUMEROS_TEST={})
+    def test_inscription_par_code_sms(self):
+        from player.models import CodeConnexion
+        self.client.get(reverse('player:connexion') + '?ref=' + self.a.code)
+        r = self.client.post(reverse('player:connexion'), {'telephone': '07 01 02 03 04'})
+        self.assertRedirects(r, reverse('player:connexion_code'), fetch_redirect_response=False)
+        code = CodeConnexion.objects.get(telephone='2250701020304').code
+        self.assertNotContains(self.client.get(reverse('player:connexion_code')), code)  # jamais affiché en production
+        r = self.client.post(reverse('player:connexion_code'), {'code': code})
+        self.assertRedirects(r, reverse('player:connexion_inscription'), fetch_redirect_response=False)
+        r = self.client.get(reverse('player:connexion_inscription'))
+        self.assertContains(r, self.a.code)  # code de parrainage prérempli
+        r = self.client.post(reverse('player:connexion_inscription'), {
+            'pseudo': 'Nouvo', 'pays_residence': 'CI', 'majeur': 'on', 'code_parrain': self.a.code})
         self.assertEqual(r.status_code, 302, r.content[:2000])
         u = User.objects.get(username='2250701020304')
+        self.assertFalse(u.has_usable_password())
         self.assertEqual(u.profil.pseudo, 'Nouvo')
+        self.assertEqual(str(u.profil.contact), '+2250701020304')
         self.assertEqual(u.profil.invite_par, self.a)
         self.assertEqual(u.profil.wallet.solde_jetons, Config.get().jetons_bienvenue)
+        # Reconnexion : directement connecté, sans repasser par l'inscription
         self.client.logout()
-        r = self.client.post(reverse('account_login'), {'login': '0701020304', 'password': 'Ludo2026!'})
-        self.assertEqual(r.status_code, 302)
+        self.client.post(reverse('player:connexion'), {'telephone': '+225 0701020304'})
+        code = CodeConnexion.objects.filter(telephone='2250701020304').first().code
+        r = self.client.post(reverse('player:connexion_code'), {'code': code})
+        self.assertRedirects(r, reverse('jeu:accueil'), fetch_redirect_response=False)
+        self.assertEqual(int(self.client.session['_auth_user_id']), u.pk)
 
     def test_pages_gestion(self):
         self.client.force_login(self.admin)
@@ -73,6 +91,7 @@ class PagesTests(TestCase):
                     reverse('gestion:partie', args=[self.multi.code]), reverse('gestion:joueurs'),
                     reverse('gestion:joueur', args=[self.a.pk]), reverse('gestion:transactions'),
                     reverse('gestion:transactions') + '?export=csv', reverse('gestion:paiements'),
+                    reverse('gestion:notifications'),
                     reverse('admin:index')]:
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)

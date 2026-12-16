@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Hors connexion{% endblock %}
+{% block content %}
+<div class="carte pile-12" style="text-align:center">
+  <div style="font-size:48px">📡</div>
+  <h1>Pas de connexion</h1>
+  <p class="muted">Vérifie ta connexion internet puis réessaie. Tes parties et ton solde sont en sécurité.</p>
+  <button class="btn btn-cta" onclick="location.reload()">Réessayer</button>
+</div>
+{% endblock %}

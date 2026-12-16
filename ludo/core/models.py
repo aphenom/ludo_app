@@ -70,11 +70,13 @@ class Config(models.Model):
     frais_retrait_pct = models.DecimalField('frais de retrait (%)', max_digits=5, decimal_places=2, default=0)
     fournisseur_paiement = models.CharField(
         'fournisseur de paiement', max_length=20, default='manuel',
-        choices=[('manuel', 'Manuel (validation par un administrateur)'), ('cinetpay', 'CinetPay')])
-    transaction_api_url = models.CharField('URL API paiement', max_length=200, blank=True,
+        choices=[('manuel', 'Manuel (validation par un administrateur)'),
+                 ('jeko', 'Jèko (Wave, Orange Money, MTN, Moov) – clés dans le fichier .env'),
+                 ('cinetpay', 'CinetPay')])
+    transaction_api_url = models.CharField('URL API CinetPay', max_length=200, blank=True,
                                            default='https://api-checkout.cinetpay.com/v2')
-    transaction_api_id = models.CharField('ID site (paiement)', max_length=100, blank=True)
-    transaction_api_key = models.CharField('clé API (paiement)', max_length=200, blank=True)
+    transaction_api_id = models.CharField('ID site CinetPay', max_length=100, blank=True)
+    transaction_api_key = models.CharField('clé API CinetPay', max_length=200, blank=True)
     numero_depot_manuel = models.CharField(
         'numéro Mobile Money de réception (mode manuel)', max_length=50, blank=True)
 
@@ -96,11 +98,6 @@ class Config(models.Model):
     message_jeu_responsable = models.CharField(
         'message jeu responsable', max_length=255, blank=True,
         default="Jouer comporte des risques. Ne misez que ce que vous pouvez vous permettre de perdre.")
-
-    # Notifications (optionnel)
-    sms_api_url = models.CharField('URL API SMS', max_length=200, blank=True)
-    sms_api_id = models.CharField('ID API SMS', max_length=100, blank=True)
-    sms_api_key = models.CharField('clé API SMS', max_length=200, blank=True)
 
     # Contenus
     note_information = HTMLField("bandeau d'information", blank=True)

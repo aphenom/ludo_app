@@ -156,7 +156,7 @@ class DemandePaiement(models.Model):
     statut = models.CharField(max_length=12, choices=StatutDemande.choices, default=StatutDemande.EN_ATTENTE)
     fournisseur = models.CharField(max_length=20, default='manuel')
     reference_externe = models.CharField('référence opérateur', max_length=100, blank=True)
-    url_paiement = models.URLField(blank=True)
+    url_paiement = models.URLField(max_length=500, blank=True)
     commentaire = models.CharField(max_length=255, blank=True)
     traitee_par = models.ForeignKey(User, models.SET_NULL, null=True, blank=True, related_name='+')
     date_creation = models.DateTimeField(auto_now_add=True)
@@ -174,3 +174,45 @@ class DemandePaiement(models.Model):
         if not self.reference:
             self.reference = ('D' if self.type == self.DEPOT else 'R') + secrets.token_hex(7).upper()
         super().save(*args, **kwargs)
+
+
+class CodeConnexion(models.Model):
+    """Code de connexion à usage unique envoyé par SMS (repris de MaxQuiz)."""
+
+    telephone = models.CharField(max_length=20, db_index=True)
+    code = models.CharField(max_length=6)
+    date_creation = models.DateTimeField(auto_now_add=True)
+    utilise = models.BooleanField(default=False)
+    tentatives = models.PositiveSmallIntegerField(default=0)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'code de connexion (SMS)'
+        verbose_name_plural = 'codes de connexion (SMS)'
+        ordering = ['-date_creation']
+
+    def __str__(self):
+        return f'{self.telephone} · {self.date_creation:%d/%m %H:%M}'
+
+
+class SmsEnvoi(models.Model):
+    """SMS envoyé (code de connexion…) et son statut chez le prestataire."""
+
+    OPERATEURS_SMS = [('orange', 'Orange'), ('mtn', 'MTN'), ('moov', 'Moov'), ('autre', 'Autre')]
+    phone = models.CharField('numéro', max_length=20)
+    operateur = models.CharField('opérateur', max_length=8, choices=OPERATEURS_SMS, default='autre')
+    kind = models.CharField('type', max_length=12, default='otp')
+    provider = models.CharField('prestataire', max_length=12, default='orange')
+    sender_name = models.CharField("nom d'expéditeur utilisé", max_length=11, blank=True, default='')
+    resource_id = models.CharField('identifiant chez le prestataire', max_length=120, blank=True, default='')
+    status = models.CharField('statut', max_length=24, default='sent')
+    error = models.CharField('erreur', max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'SMS envoyé'
+        verbose_name_plural = 'SMS envoyés'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.phone} · {self.status}'
