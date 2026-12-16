@@ -424,3 +424,106 @@ class DiffusionTests(TestCase):
         r = self.client.post(reverse('gestion:notifications'), {'cible': 'tous', 'titre': 'x', 'message': 'y',
                                                                 'lien': 'https://pirate.example'})
         self.assertContains(r, 'commence par /')
+
+
+# --- Connexion par WhatsApp ---------------------------------------------------------------
+WA = dict(WHATSAPP_NUMERO='2250700000000', WHATSAPP_APP_SECRET='appsecret', WHATSAPP_VERIFY_TOKEN='verif',
+          WHATSAPP_TOKEN='', WHATSAPP_PHONE_NUMBER_ID='', DEBUG=False, OTP_AFFICHER_CODE=False, OTP_NUMEROS_TEST={})
+
+
+def message_wa(expediteur, texte):
+    return {'object': 'whatsapp_business_account', 'entry': [{'id': '1', 'changes': [{'field': 'messages', 'value': {
+        'messaging_product': 'whatsapp', 'contacts': [{'wa_id': expediteur}],
+        'messages': [{'from': expediteur, 'id': 'wamid.1', 'type': 'text', 'text': {'body': texte}}]}}]}]}
+
+
+@override_settings(**WA)
+class ConnexionWhatsAppTests(TestCase):
+    def _webhook(self, corps, secret=b'appsecret'):
+        brut = json.dumps(corps).encode()
+        sig = 'sha256=' + hmac.new(secret, brut, hashlib.sha256).hexdigest()
+        return self.client.post('/whatsapp/webhook/', brut, content_type='application/json', HTTP_X_HUB_SIGNATURE_256=sig)
+
+    def _demarrer(self):
+        from player.models import DemandeWhatsApp
+        self.client.post(reverse('player:connexion_whatsapp'))
+        r = self.client.get(reverse('player:connexion_whatsapp'))
+        d = DemandeWhatsApp.objects.get()
+        self.assertContains(r, 'https://wa.me/2250700000000?text=')
+        self.assertContains(r, d.code)
+        return d
+
+    def test_bouton_affiche_seulement_si_configure(self):
+        self.assertContains(self.client.get(reverse('player:connexion')), 'Continuer avec WhatsApp')
+        with override_settings(WHATSAPP_NUMERO=''):
+            self.assertNotContains(self.client.get(reverse('player:connexion')), 'Continuer avec WhatsApp')
+            self.assertEqual(self.client.post(reverse('player:connexion_whatsapp')).status_code, 404)
+
+    def test_verification_du_webhook(self):
+        r = self.client.get('/whatsapp/webhook/?hub.mode=subscribe&hub.verify_token=verif&hub.challenge=42')
+        self.assertEqual(r.content, b'42')
+        r = self.client.get('/whatsapp/webhook/?hub.mode=subscribe&hub.verify_token=faux&hub.challenge=42')
+        self.assertEqual(r.status_code, 403)
+
+    def test_nouveau_joueur(self):
+        d = self._demarrer()
+        etat = reverse('player:connexion_whatsapp_etat')
+        self.assertEqual(self.client.get(etat).json(), {'attente': True})
+        self.assertEqual(self._webhook(message_wa('2250701020304', f'Code de connexion BetLudo : {d.code}')).status_code, 200)
+        self.assertEqual(self.client.get(etat).json()['url'], reverse('player:connexion_inscription'))
+        r = self.client.post(reverse('player:connexion_inscription'), {'pseudo': 'Awa', 'pays_residence': 'CI', 'majeur': 'on'})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(User.objects.get(username='2250701020304').profil.pseudo, 'Awa')
+        self.assertEqual(self.client.get(etat).json(), {'expire': True})  # usage unique
+
+    def test_joueur_existant_et_code_en_minuscules(self):
+        u = User.objects.create_user('2250701020304')
+        d = self._demarrer()
+        self._webhook(message_wa('2250701020304', d.code.lower()))
+        self.assertEqual(self.client.get(reverse('player:connexion_whatsapp_etat')).json()['url'], reverse('jeu:accueil'))
+        self.assertEqual(int(self.client.session['_auth_user_id']), u.pk)
+
+    def test_signature_fausse_refusee(self):
+        d = self._demarrer()
+        self.assertEqual(self._webhook(message_wa('2250701020304', d.code), secret=b'autre').status_code, 403)
+        self.assertEqual(self.client.get(reverse('player:connexion_whatsapp_etat')).json(), {'attente': True})
+
+    def test_code_expire(self):
+        from player.models import DemandeWhatsApp
+        d = self._demarrer()
+        DemandeWhatsApp.objects.update(date_creation=timezone.now() - timedelta(minutes=11))
+        self._webhook(message_wa('2250701020304', d.code))
+        self.assertFalse(DemandeWhatsApp.objects.get().telephone)
+        self.assertEqual(self.client.get(reverse('player:connexion_whatsapp_etat')).json(), {'expire': True})
+
+    def test_un_code_ne_sert_qu_une_fois(self):
+        from player.models import DemandeWhatsApp
+        d = self._demarrer()
+        self._webhook(message_wa('2250701020304', d.code))
+        self._webhook(message_wa('2250509080706', d.code))  # un autre numéro renvoie le même code
+        self.assertEqual(DemandeWhatsApp.objects.get().telephone, '2250701020304')
+
+    @override_settings(WHATSAPP_TOKEN='tok', WHATSAPP_PHONE_NUMBER_ID='123', WHATSAPP_REPONSE=True)
+    def test_reponse_de_confirmation(self):
+        d = self._demarrer()
+        with mock.patch('player.whatsapp._envoyer', return_value={}) as envoi:
+            self._webhook(message_wa('2250701020304', d.code))
+        self.assertEqual(envoi.call_args.args[0]['to'], '2250701020304')
+        self.assertEqual(envoi.call_args.args[0]['type'], 'text')
+
+    @override_settings(WHATSAPP_TOKEN='tok', WHATSAPP_PHONE_NUMBER_ID='123', WHATSAPP_MODELE_CODE='code_connexion',
+                       CONNEXION_CODE_PAR='whatsapp', SMS_PROVIDER='console')
+    def test_code_par_whatsapp_puis_sms_en_secours(self):
+        from player.whatsapp import WhatsAppError
+        with mock.patch('player.whatsapp._envoyer', return_value={}) as envoi:
+            self.client.post(reverse('player:connexion'), {'telephone': '0701020304'})
+        corps = envoi.call_args.args[0]
+        self.assertEqual((corps['type'], corps['template']['name']), ('template', 'code_connexion'))
+        self.assertEqual(corps['template']['components'][0]['parameters'][0]['text'],
+                         CodeConnexion.objects.get().code)
+        self.assertContains(self.client.get(reverse('player:connexion_code')), 'sur WhatsApp')
+        with mock.patch('player.whatsapp._envoyer', side_effect=WhatsAppError('HTTP 500')), \
+                mock.patch('player.sms.envoyer_code') as sms:
+            self.client.post(reverse('player:connexion_code'), {'renvoyer': '1'})
+        sms.assert_called_once()
+        self.assertContains(self.client.get(reverse('player:connexion_code')), 'par SMS')

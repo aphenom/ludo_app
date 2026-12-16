@@ -2,7 +2,7 @@
 {% block title %}Code de connexion{% endblock %}
 {% block content %}
 <h1>Entre ton code</h1>
-<p class="muted">Code envoyé par SMS au <strong style="color:#fff">{{ telephone }}</strong>. Il est valable 10 minutes.</p>
+<p class="muted">Code envoyé {% if canal == 'whatsapp' %}sur WhatsApp{% else %}par SMS{% endif %} au <strong style="color:#fff">{{ telephone }}</strong>. Il est valable 10 minutes.</p>
 {% if code_dev %}<div class="msg info">Mode test : ton code est <strong>{{ code_dev }}</strong></div>{% endif %}
 <form method="post" class="pile-12">{% csrf_token %}
   {% if erreur %}<div class="msg error">{{ erreur }}</div>{% endif %}
@@ -15,6 +15,7 @@
 </form>
 <form method="post" class="ligne" style="margin-top:12px">{% csrf_token %}
   <button class="btn btn-2 btn-petit" name="renvoyer" value="1" type="submit">Renvoyer un code</button>
+  {% if canal == 'whatsapp' %}<button class="btn btn-2 btn-petit" name="renvoyer" value="sms" type="submit">Par SMS</button>{% endif %}
   <a class="btn btn-2 btn-petit" href="{% url 'player:connexion' %}">Changer de numéro</a>
 </form>
 {% endblock %}

@@ -178,6 +178,31 @@ def jeko_webhook(request):
     return HttpResponse('ok')
 
 
+@csrf_exempt
+def whatsapp_webhook(request):
+    """Webhook de l'API WhatsApp Cloud : vérification (GET) puis messages reçus (POST, signés)."""
+    from django.conf import settings as reglages
+
+    from . import whatsapp
+    log = logging.getLogger('betludo')
+    if request.method == 'GET':
+        if (request.GET.get('hub.mode') == 'subscribe' and reglages.WHATSAPP_VERIFY_TOKEN
+                and request.GET.get('hub.verify_token') == reglages.WHATSAPP_VERIFY_TOKEN):
+            return HttpResponse(request.GET.get('hub.challenge', ''))
+        return HttpResponse(status=403)
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+    if not whatsapp.signature_valide(request.body, request.headers.get('X-Hub-Signature-256', '')):
+        log.warning('Webhook WhatsApp refusé : signature invalide')
+        return HttpResponse(status=403)
+    try:
+        corps = json.loads(request.body or b'{}')
+    except ValueError:
+        return HttpResponse(status=400)
+    log.info('Webhook WhatsApp : %s', whatsapp.traiter_webhook(corps))
+    return HttpResponse('ok')
+
+
 def page(request, slug):
     config = Config.get()
     pages = {

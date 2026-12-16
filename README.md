@@ -66,7 +66,7 @@ cp .env.example .env          # puis remplir les valeurs
 python manage.py migrate      # crée aussi la configuration et les paliers par défaut
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
-python manage.py test         # 59 tests : argent, parties, pages, connexion SMS, Jèko, notifications
+python manage.py test         # 68 tests : argent, parties, pages, connexion SMS, Jèko, notifications
 ```
 
 En développement, mettre `DB_ENGINE=sqlite` et `DEBUG=True` dans `.env`, puis lancer `python manage.py runserver`.
@@ -110,6 +110,25 @@ location / {
 - Sécurité : code valable 10 minutes, 5 essais, 3 codes par numéro toutes les 15 minutes, 10 codes par adresse IP et par heure.
 - Envoi par l'API SMS d'Orange (`SMS_PROVIDER=orange` et clés dans `.env`). Sans réglage, le code est écrit dans les journaux du serveur. `OTP_NUMEROS_TEST` donne des numéros à code fixe, sans SMS.
 - L'équipe se connecte toujours avec identifiant et mot de passe sur `/accounts/login/`. Facebook reste possible (« Social application » dans `/admin/`).
+
+### Connexion par WhatsApp
+
+Le bouton « Continuer avec WhatsApp » apparaît dès que `WHATSAPP_NUMERO` et `WHATSAPP_APP_SECRET` sont remplis.
+
+1. WhatsApp s'ouvre avec un message déjà écrit, par exemple « Code de connexion BetLudo : BL-7K3Q9P », adressé au numéro de la plateforme.
+2. Le joueur appuie sur Envoyer.
+3. Meta transmet le message au webhook `/whatsapp/webhook/`, avec le numéro de l'expéditeur garanti par WhatsApp. La page d'attente connecte alors le joueur, ou l'envoie s'inscrire s'il est nouveau.
+
+Les messages reçus ne sont pas facturés par Meta. La réponse « tu es connecté » (`WHATSAPP_REPONSE`) est un message de service : chaque numéro en a 1 000 gratuits par mois, les suivants sont payants. Mettre `WHATSAPP_REPONSE=False` pour ne rien payer du tout.
+
+Le code n'est valable que 10 minutes et sert une seule fois. Chaque adresse IP est limitée à 20 demandes par heure.
+
+Mise en place chez Meta :
+- créer une application de type Business sur developers.facebook.com, ajouter le produit WhatsApp et un numéro dédié ;
+- déclarer le webhook `https://<plateforme>/whatsapp/webhook/` avec le jeton `WHATSAPP_VERIFY_TOKEN`, puis s'abonner au champ `messages` ;
+- copier la clé secrète de l'application dans `WHATSAPP_APP_SECRET` ; pour la réponse, renseigner aussi `WHATSAPP_TOKEN` (jeton permanent d'un utilisateur système) et `WHATSAPP_PHONE_NUMBER_ID`.
+
+Variante payante : `CONNEXION_CODE_PAR=whatsapp` envoie le code à 6 chiffres dans un modèle « authentification » approuvé par Meta (`WHATSAPP_MODELE_CODE`), facturé par message. Si l'envoi échoue, le SMS prend le relais, et le joueur peut toujours demander « Par SMS ».
 
 ### Paiement Jèko (repris de MaxQuiz)
 

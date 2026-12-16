@@ -1,4 +1,9 @@
-"""Connexion des joueurs par numéro de téléphone + code reçu par SMS (repris de MaxQuiz).
+"""Connexion des joueurs par numéro de téléphone, sans mot de passe (repris de MaxQuiz).
+
+Deux chemins :
+- WhatsApp (player/whatsapp.py) : le joueur envoie un message pré-rempli au numéro de la
+  plateforme ; WhatsApp garantit son numéro. Gratuit côté Meta pour les messages reçus.
+- Code à 6 chiffres reçu par SMS, ou par WhatsApp si CONNEXION_CODE_PAR=whatsapp :
 
 1. /connexion/ : le joueur saisit son numéro ; on lui envoie un code à 6 chiffres ;
 2. /connexion/code/ : il saisit le code (10 minutes, 5 essais) ;
@@ -50,15 +55,24 @@ def _trop_de_codes(tel, ip):
         ip=ip, date_creation__gte=maintenant - timedelta(hours=1)).count() >= CODES_PAR_IP_HEURE
 
 
-def envoyer_code(tel, ip=None):
-    """Crée et envoie un code. Numéro de test : code fixe, jamais de SMS. Lève SmsError."""
+def envoyer_code(tel, ip=None, canal=None):
+    """Crée et envoie un code ; renvoie (code, canal utilisé). Numéro de test : code fixe,
+    jamais de message. WhatsApp en échec : le SMS prend le relais. Lève SmsError."""
+    from . import whatsapp
     fixe = numeros_test().get(tel)
     code = fixe or f'{secrets.randbelow(1_000_000):06d}'
     CodeConnexion.objects.create(telephone=tel, code=code, ip=ip)
-    if not fixe:
-        from .sms import envoyer_code as sms
-        sms(tel, code)
-    return code
+    if fixe:
+        return code, 'test'
+    if canal != 'sms' and whatsapp.code_par_whatsapp():
+        try:
+            whatsapp.envoyer_code(tel, code)
+            return code, 'whatsapp'
+        except whatsapp.WhatsAppError:
+            pass
+    from .sms import envoyer_code as sms
+    sms(tel, code)
+    return code, 'sms'
 
 
 def verifier_code(tel, saisi):
@@ -110,14 +124,18 @@ def connexion(request):
         else:
             from .sms import SmsError
             try:
-                code = envoyer_code(tel, ip)
+                code, canal = envoyer_code(tel, ip)
             except SmsError:
                 erreur = "Le SMS n'a pas pu partir. Réessaie dans un instant, ou contacte le support si ça continue."
             else:
                 request.session['otp_tel'] = tel
+                request.session['otp_canal'] = canal
                 request.session['otp_dev'] = code if _afficher_code() else ''
                 return redirect('player:connexion_code')
-    return render(request, 'account/connexion.html', {'erreur': erreur, 'saisie': saisie})
+    from . import whatsapp
+    return render(request, 'account/connexion.html', {
+        'erreur': erreur, 'saisie': saisie, 'whatsapp_lien': whatsapp.lien_actif(),
+        'code_par_whatsapp': whatsapp.code_par_whatsapp()})
 
 
 def _affichage(tel):
@@ -138,9 +156,10 @@ def connexion_code(request):
             else:
                 from .sms import SmsError
                 try:
-                    code = envoyer_code(tel, _ip(request))
+                    code, canal = envoyer_code(tel, _ip(request), canal=request.POST.get('renvoyer'))
+                    request.session['otp_canal'] = canal
                     request.session['otp_dev'] = code if _afficher_code() else ''
-                    messages.success(request, 'Nouveau code envoyé.')
+                    messages.success(request, 'Nouveau code envoyé par SMS.' if canal == 'sms' else 'Nouveau code envoyé.')
                 except SmsError:
                     erreur = "Le SMS n'a pas pu partir. Réessaie dans un instant."
         else:
@@ -148,17 +167,78 @@ def connexion_code(request):
             if not erreur:
                 request.session.pop('otp_tel', None)
                 request.session.pop('otp_dev', None)
-                user = User.objects.filter(username=tel).first()
-                if user:
-                    if not user.is_active:
-                        messages.error(request, 'Ce compte est désactivé. Contacte le support.')
-                        return redirect('player:connexion')
-                    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-                    return redirect(request.session.pop('otp_next', '') or 'jeu:accueil')
-                request.session['otp_verifie'] = {'tel': tel, 't': timezone.now().timestamp()}
-                return redirect('player:connexion_inscription')
+                return redirect(numero_verifie(request, tel))
     return render(request, 'account/connexion_code.html', {
-        'telephone': _affichage(tel), 'erreur': erreur, 'code_dev': request.session.get('otp_dev') or ''})
+        'telephone': _affichage(tel), 'erreur': erreur, 'code_dev': request.session.get('otp_dev') or '',
+        'canal': request.session.get('otp_canal', 'sms')})
+
+
+def numero_verifie(request, tel):
+    """Le numéro est prouvé (code ou WhatsApp) : connecte le joueur ou l'envoie s'inscrire.
+    Renvoie l'adresse où aller."""
+    from django.urls import reverse
+    user = User.objects.filter(username=tel).first()
+    if user:
+        if not user.is_active:
+            messages.error(request, 'Ce compte est désactivé. Contacte le support.')
+            return reverse('player:connexion')
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        return request.session.pop('otp_next', '') or reverse('jeu:accueil')
+    request.session['otp_verifie'] = {'tel': tel, 't': timezone.now().timestamp()}
+    return reverse('player:connexion_inscription')
+
+
+# --- Connexion par lien WhatsApp ----------------------------------------------------------
+DEMANDES_WA_PAR_IP_HEURE = 20
+
+
+def connexion_whatsapp(request):
+    """POST : crée une demande et affiche le bouton qui ouvre WhatsApp ; la page attend ensuite
+    que le message arrive (vérification toutes les 2 secondes)."""
+    from django.http import Http404
+
+    from . import whatsapp
+    from .models import DemandeWhatsApp
+    if not whatsapp.lien_actif():
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect('jeu:accueil')
+    if request.method == 'POST':
+        ip = _ip(request)
+        if ip and DemandeWhatsApp.objects.filter(ip=ip, date_creation__gte=timezone.now() - timedelta(hours=1)
+                                                 ).count() >= DEMANDES_WA_PAR_IP_HEURE:
+            messages.error(request, 'Trop de tentatives. Réessaie dans une heure ou reçois un code par SMS.')
+            return redirect('player:connexion')
+        for _ in range(5):
+            code = whatsapp.nouveau_code()
+            if not DemandeWhatsApp.objects.filter(code=code).exists():
+                break
+        d = DemandeWhatsApp.objects.create(code=code, ip=ip)
+        request.session['wa_demande'] = d.pk
+        return redirect('player:connexion_whatsapp')
+    d = DemandeWhatsApp.objects.filter(pk=request.session.get('wa_demande'), utilisee=False).first()
+    if not d or d.date_creation < timezone.now() - timedelta(minutes=whatsapp.VALIDITE_MIN):
+        return redirect('player:connexion')
+    return render(request, 'account/connexion_whatsapp.html', {
+        'code': d.code, 'lien': whatsapp.lien_wa_me(d.code), 'message': whatsapp.texte_message(d.code),
+        'numero': _affichage(settings.WHATSAPP_NUMERO), 'numero_brut': settings.WHATSAPP_NUMERO})
+
+
+def connexion_whatsapp_etat(request):
+    """Interrogé par la page d'attente : {'attente': true} ou {'url': adresse où aller}."""
+    from django.http import JsonResponse
+
+    from . import whatsapp
+    from .models import DemandeWhatsApp
+    d = DemandeWhatsApp.objects.filter(pk=request.session.get('wa_demande'), utilisee=False).first()
+    if not d or d.date_creation < timezone.now() - timedelta(minutes=whatsapp.VALIDITE_MIN):
+        return JsonResponse({'expire': True})
+    if not d.telephone:
+        return JsonResponse({'attente': True})
+    if DemandeWhatsApp.objects.filter(pk=d.pk, utilisee=False).update(utilisee=True) != 1:
+        return JsonResponse({'expire': True})
+    request.session.pop('wa_demande', None)
+    return JsonResponse({'url': numero_verifie(request, d.telephone)})
 
 
 def connexion_inscription(request):

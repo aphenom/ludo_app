@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Connexion avec WhatsApp{% endblock %}
+{% block content %}
+<h1>Envoie le message</h1>
+<ol class="etapes">
+  <li>Touche le bouton : WhatsApp s'ouvre avec le message déjà écrit.</li>
+  <li>Appuie sur <strong>Envoyer</strong>, sans changer le texte.</li>
+  <li>Reviens ici : tu seras connecté tout seul.</li>
+</ol>
+<a class="btn btn-whatsapp" href="{{ lien }}" target="_blank" rel="noopener" data-ouvrir>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>
+  Ouvrir WhatsApp
+</a>
+<div class="carte attente-wa" role="status" aria-live="polite">
+  <span class="point-pulse" aria-hidden="true"></span>
+  <span data-etat>En attente de ton message…</span>
+</div>
+<details class="petit muted">
+  <summary>WhatsApp ne s'ouvre pas ?</summary>
+  <p>Envoie ce message au <strong style="color:#fff">{{ numero }}</strong> depuis WhatsApp :</p>
+  <p class="code-wa">{{ message }}</p>
+  <p><a href="{{ lien }}" target="_blank" rel="noopener">Ouvrir WhatsApp Web</a></p>
+</details>
+<p style="margin-top:16px"><a class="petit" href="{% url 'player:connexion' %}">Recevoir plutôt un code par SMS</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var etat = document.querySelector('[data-etat]');
+  var fini = false;
+  function verifier() {
+    if (fini) return;
+    fetch('{% url "player:connexion_whatsapp_etat" %}', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.url) { fini = true; etat.textContent = 'Message reçu ! Connexion…'; location.href = d.url; }
+        else if (d.expire) { fini = true; etat.textContent = 'Délai dépassé. Recommence la connexion.';
+          setTimeout(function () { location.href = '{% url "player:connexion" %}'; }, 2500); }
+      }).catch(function () {});
+  }
+  setInterval(verifier, 2000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) verifier(); });
+  // Sur téléphone, le lien « whatsapp:// » ouvre l'application sans quitter cette page d'attente
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    var bouton = document.querySelector('[data-ouvrir]');
+    bouton.href = 'whatsapp://send?phone={{ numero_brut }}&text=' + encodeURIComponent('{{ message|escapejs }}');
+    bouton.removeAttribute('target');
+  }
+})();
+</script>
+{% endblock %}

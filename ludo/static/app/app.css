@@ -182,3 +182,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); bo
 .notif-liste strong { display: block; }
 .carte-push { display: flex; gap: 12px; align-items: flex-start; }
 .carte-push.ok { outline: 2px solid #3DDC84; }
+
+/* Connexion WhatsApp */
+.btn-whatsapp { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  background: #25D366; color: #06301A; font-weight: 800; text-decoration: none; }
+.btn-whatsapp svg { width: 24px; height: 24px; }
+.separateur { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; color: var(--texte-2); font-size: 13px; }
+.separateur::before, .separateur::after { content: ''; flex: 1; height: 1px; background: var(--bord); }
+.etapes { padding-left: 20px; color: var(--texte-2); line-height: 1.7; }
+.attente-wa { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+.point-pulse { width: 12px; height: 12px; border-radius: 50%; background: #25D366; animation: pulse-wa 1.4s infinite; }
+@keyframes pulse-wa { 0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .6); } 100% { box-shadow: 0 0 0 14px rgba(37, 211, 102, 0); } }
+.code-wa { background: var(--surface-2); padding: 10px 12px; border-radius: 10px; color: #fff; font-family: monospace; user-select: all; }

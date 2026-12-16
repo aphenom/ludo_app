@@ -216,3 +216,22 @@ class SmsEnvoi(models.Model):
 
     def __str__(self):
         return f'{self.phone} · {self.status}'
+
+
+class DemandeWhatsApp(models.Model):
+    """Connexion par lien WhatsApp : le navigateur attend que le code arrive par WhatsApp."""
+
+    code = models.CharField(max_length=12, unique=True)
+    telephone = models.CharField('numéro confirmé par WhatsApp', max_length=20, blank=True, default='')
+    date_creation = models.DateTimeField(auto_now_add=True, db_index=True)
+    date_validation = models.DateTimeField(null=True, blank=True)
+    utilisee = models.BooleanField(default=False)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'connexion par WhatsApp'
+        verbose_name_plural = 'connexions par WhatsApp'
+        ordering = ['-date_creation']
+
+    def __str__(self):
+        return f'{self.code} · {self.telephone or "en attente"}'

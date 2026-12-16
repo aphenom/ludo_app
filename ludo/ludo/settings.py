@@ -228,3 +228,19 @@ ANDROID_PACKAGE_NAME = config('ANDROID_PACKAGE_NAME', default='')
 ANDROID_SHA256_FINGERPRINTS = config('ANDROID_SHA256_FINGERPRINTS', default='')
 # Jeton pour lancer les rappels depuis un service externe (cron-job.org) : /cron/rappels/?token=...
 CRON_TOKEN = config('CRON_TOKEN', default='')
+
+# --- Connexion par WhatsApp (API WhatsApp Cloud de Meta) ----------------------------
+# Lien WhatsApp (gratuit) : le joueur envoie un message pré-rempli à ce numéro ; le webhook
+# reconnaît son numéro et le connecte. Actif dès que WHATSAPP_NUMERO et WHATSAPP_APP_SECRET sont remplis.
+WHATSAPP_NUMERO = config('WHATSAPP_NUMERO', default='')            # ex. 2250700000000
+WHATSAPP_APP_SECRET = config('WHATSAPP_APP_SECRET', default='')    # vérifie la signature des webhooks
+WHATSAPP_VERIFY_TOKEN = config('WHATSAPP_VERIFY_TOKEN', default='')  # jeton choisi lors de la déclaration du webhook
+# Envoi de messages (réponse de confirmation, code par modèle d'authentification)
+WHATSAPP_TOKEN = config('WHATSAPP_TOKEN', default='')
+WHATSAPP_PHONE_NUMBER_ID = config('WHATSAPP_PHONE_NUMBER_ID', default='')
+WHATSAPP_API_VERSION = config('WHATSAPP_API_VERSION', default='v23.0')
+WHATSAPP_REPONSE = config('WHATSAPP_REPONSE', default=True, cast=bool)  # « Tu es connecté » après le message
+WHATSAPP_MODELE_CODE = config('WHATSAPP_MODELE_CODE', default='')   # modèle d'authentification approuvé par Meta
+WHATSAPP_MODELE_LANGUE = config('WHATSAPP_MODELE_LANGUE', default='fr')
+# Canal du code à 6 chiffres : sms ou whatsapp (modèle payant par message, SMS en secours)
+CONNEXION_CODE_PAR = config('CONNEXION_CODE_PAR', default='sms')
