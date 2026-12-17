@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from core.models import Config, TypePartie
 from jeu import services
-from jeu.tests import joueur
+from jeu.tests import joueur, sans_fidelite
 
 
 @override_settings(GAME_SHARED_SECRET='test-secret')
@@ -12,6 +12,7 @@ class PagesTests(TestCase):
     """Chaque page s'affiche (joueur et administrateur), dans les deux modes d'argent."""
 
     def setUp(self):
+        sans_fidelite()
         self.a, self.b = joueur('awa'), joueur('koffi')
         self.admin = User.objects.create_user('admin', password='x', is_staff=True, is_superuser=True)
         self.bot = services.creer_partie(self.a, TypePartie.BOT, 1000)
@@ -91,7 +92,7 @@ class PagesTests(TestCase):
                     reverse('gestion:partie', args=[self.multi.code]), reverse('gestion:joueurs'),
                     reverse('gestion:joueur', args=[self.a.pk]), reverse('gestion:transactions'),
                     reverse('gestion:transactions') + '?export=csv', reverse('gestion:paiements'),
-                    reverse('gestion:notifications'),
+                    reverse('gestion:notifications'), reverse('gestion:fidelite'),
                     reverse('admin:index')]:
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)

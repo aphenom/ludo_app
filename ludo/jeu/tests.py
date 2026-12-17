@@ -29,6 +29,11 @@ def joueur(nom, jetons=10000, fcfa=0):
     return p
 
 
+def sans_fidelite():
+    """Désactive défi, série et missions pour les tests qui vérifient des soldes exacts."""
+    Config.objects.update(defi_actif=False, serie_active=False, missions_actives=False)
+
+
 def solde(p, devise=Devise.JETON):
     p.wallet.refresh_from_db()
     return p.wallet.solde(devise)
@@ -41,6 +46,7 @@ def resultat_plateforme(devise=Devise.JETON):
 @override_settings(GAME_SHARED_SECRET='test-secret')
 class PartieTests(TestCase):
     def setUp(self):
+        sans_fidelite()
         self.a, self.b, self.c = joueur('awa'), joueur('koffi'), joueur('yao')
 
     def test_partie_multijoueur_complete(self):
@@ -146,6 +152,7 @@ class PartieTests(TestCase):
 
 class PaiementTests(TestCase):
     def setUp(self):
+        sans_fidelite()
         c = Config.get()
         c.mode_argent_reel = True
         c.save()

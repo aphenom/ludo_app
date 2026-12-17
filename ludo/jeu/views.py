@@ -31,6 +31,8 @@ def accueil(request):
                                                         statut__in=[StatutPartie.ATTENTE, StatutPartie.EN_COURS])
                                   .distinct().order_by('-date_creation')[:5])
             ctx['bonus_dispo'] = not config.mode_argent_reel and bonus_quotidien_disponible(profil)
+            from engagement.views import pour_accueil
+            ctx.update(pour_accueil(profil))
         return render(request, 'jeu/accueil.html', ctx)
     return render(request, 'jeu/landing.html', ctx)
 
@@ -166,8 +168,18 @@ def resultat(request, code):
     moi = partie.participations.filter(profil=request.profil).first()
     if not moi:
         raise Http404
-    return render(request, 'jeu/resultat.html', {'partie': partie, 'moi': moi,
-                                                 'participations': partie.participations.all()})
+    ctx = {'partie': partie, 'moi': moi, 'participations': partie.participations.all()}
+    if partie.defi:
+        from engagement import services as eng
+        essai = getattr(partie, 'essai_defi', None)
+        if essai:
+            lignes = eng.classement(essai.defi)
+            ctx.update(essai=essai, defi_rang=next((l['rang'] for l in lignes if l['profil_id'] == request.profil.pk), None),
+                       defi_total=len(lignes), defi_restants=max(0, essai.defi.essais - eng.essais_joues(essai.defi, request.profil)),
+                       defi_ouvert=eng.etat_defi(essai.defi) == 'ouvert',
+                       meilleur=essai.defi.essais_joues.filter(profil=request.profil, score__isnull=False)
+                       .order_by('-score').values_list('score', flat=True).first())
+    return render(request, 'jeu/resultat.html', ctx)
 
 
 @joueur_requis
@@ -199,6 +211,7 @@ def api_evenement(request):
             return HttpResponseBadRequest('siège inconnu')
         partie = services.terminer_partie(partie, siege, {
             'coups': data.get('coups'), 'duree': data.get('duree'), 'auto': data.get('auto'),
+            'stats': data.get('stats') if isinstance(data.get('stats'), dict) else {},
             'journal': data.get('journal'), 'source': 'serveur de jeu'})
     elif evenement == 'debut':
         partie.evenements.create(type='premier_coup', donnees={'connectes': data.get('connectes')})

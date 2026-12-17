@@ -66,7 +66,7 @@ cp .env.example .env          # puis remplir les valeurs
 python manage.py migrate      # crée aussi la configuration et les paliers par défaut
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
-python manage.py test         # 68 tests : argent, parties, pages, connexion SMS, Jèko, notifications
+python manage.py test         # 81 tests : argent, parties, pages, connexion SMS, Jèko, notifications
 ```
 
 En développement, mettre `DB_ENGINE=sqlite` et `DEBUG=True` dans `.env`, puis lancer `python manage.py runserver`.
@@ -110,6 +110,27 @@ location / {
 - Sécurité : code valable 10 minutes, 5 essais, 3 codes par numéro toutes les 15 minutes, 10 codes par adresse IP et par heure.
 - Envoi par l'API SMS d'Orange (`SMS_PROVIDER=orange` et clés dans `.env`). Sans réglage, le code est écrit dans les journaux du serveur. `OTP_NUMEROS_TEST` donne des numéros à code fixe, sans SMS.
 - L'équipe se connecte toujours avec identifiant et mot de passe sur `/accounts/login/`. Facebook reste possible (« Social application » dans `/admin/`).
+
+### Défi du jour, série 🔥 et mission du jour
+
+Tout se règle dans Gestion › Configuration › « Défi du jour, série et missions ». Le suivi est dans Gestion › Défi & fidélité.
+
+- **Défi du jour** : parties **gratuites** contre l'ordinateur (3 essais par défaut), de 12 h à 22 h par défaut. Chaque partie est notée :
+  - victoire : 1 000 points ;
+  - pion arrivé : 150 points ;
+  - capture : 100 points ;
+  - rapidité, en cas de victoire : jusqu'à 400 points.
+
+  Les coups joués automatiquement pendant l'absence du joueur retirent des points. C'est le meilleur essai qui compte. Le classement est en direct sur `/defi/` et sur l'accueil.
+
+  Le défi est clôturé 20 minutes après l'heure de fin par la tâche `envoyer_rappels`. Les jetons sont alors versés aux premiers (réglage « jetons gagnés par rang ») et chaque participant reçoit son rang en notification. L'ouverture est annoncée, et cette annonce compte comme le rappel du jour.
+- **Série de jours** : un jour compte dès qu'une partie est terminée. Un jour manqué est toléré par semaine. Des jetons sont donnés aux paliers (3, 7, 14 et 30 jours par défaut).
+- **Mission du jour** : une mission par joueur et par jour, par exemple terminer 2 parties, capturer 3 pions, ramener 6 pions, gagner contre l'ordinateur, jouer le défi ou jouer avec des amis. Elle rapporte des jetons une fois réussie.
+- **Jeu responsable** :
+  - la série et les missions n'existent qu'en mode jetons ;
+  - en argent réel, le défi reste gratuit mais ne verse aucun jeton. Seul un lot de sponsor (texte) peut être annoncé, et l'équipe le remet ;
+  - un joueur en pause de jeu ne peut pas jouer le défi.
+- Le serveur de jeu envoie désormais, en fin de partie, les captures, les pions arrivés et les coups de chaque joueur. Il faut donc mettre à jour mern-ludo en même temps.
 
 ### Connexion par WhatsApp
 

@@ -1,3 +1,4 @@
+import datetime
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -92,6 +93,25 @@ class Config(models.Model):
         'barrages', default=True,
         help_text="Deux pions d'une même couleur sur une case forment un barrage : les adversaires ne peuvent "
                   "ni le franchir ni s'y poser (et donc pas le capturer).")
+
+    # Défi du jour, série et missions (fidélité)
+    defi_actif = models.BooleanField('défi du jour', default=True,
+                                     help_text="Partie gratuite contre l'ordinateur, notée, avec classement du jour.")
+    defi_heure_debut = models.TimeField('ouverture du défi', default=datetime.time(12, 0))
+    defi_heure_fin = models.TimeField('clôture du défi', default=datetime.time(22, 0))
+    defi_essais = models.PositiveSmallIntegerField('essais par joueur et par jour', default=3)
+    defi_gains = models.CharField(
+        'jetons gagnés par rang', max_length=100, default='3000,1500,750,300,300',
+        help_text="Du 1er au dernier rang récompensé, séparés par des virgules. Versés en mode jetons uniquement.")
+    defi_lot = models.CharField('lot à gagner (texte affiché)', max_length=150, blank=True,
+                                help_text="Ex. « Un forfait internet offert par … ». Remis par l'équipe.")
+    defi_sponsor = models.CharField('sponsor du défi', max_length=80, blank=True)
+    serie_active = models.BooleanField('série de jours 🔥', default=True,
+                                       help_text='Mode jetons uniquement. Un jour manqué toléré par semaine.')
+    serie_paliers = models.CharField('récompenses de série (jours:jetons)', max_length=100,
+                                     default='3:500,7:1500,14:3000,30:7000')
+    missions_actives = models.BooleanField('mission du jour', default=True, help_text='Mode jetons uniquement.')
+    mission_recompense = models.PositiveIntegerField('jetons par mission réussie', default=500)
 
     # Jeu responsable
     age_minimum = models.PositiveIntegerField('âge minimum', default=18)

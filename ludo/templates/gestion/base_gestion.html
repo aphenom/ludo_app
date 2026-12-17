@@ -17,6 +17,7 @@
     <a class="lien {% if section == 'joueurs' %}actif{% endif %}" href="{% url 'gestion:joueurs' %}">Joueurs</a>
     <a class="lien {% if section == 'paiements' %}actif{% endif %}" href="{% url 'gestion:paiements' %}">Dépôts &amp; retraits {% if c.paiements %}<span class="pastille">{{ c.paiements }}</span>{% endif %}</a>
     <a class="lien {% if section == 'transactions' %}actif{% endif %}" href="{% url 'gestion:transactions' %}">Grand livre</a>
+    <a class="lien {% if section == 'fidelite' %}actif{% endif %}" href="{% url 'gestion:fidelite' %}">Défi &amp; fidélité</a>
     <a class="lien {% if section == 'notifications' %}actif{% endif %}" href="{% url 'gestion:notifications' %}">Notifications</a>
     <a class="lien {% if section == 'config' %}actif{% endif %}" href="{% url 'gestion:configuration' %}">Configuration</a>
     <a class="lien" href="{% url 'admin:index' %}">Admin technique</a>

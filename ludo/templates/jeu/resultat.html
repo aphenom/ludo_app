@@ -1,7 +1,35 @@
 {% extends "base.html" %}{% load betludo %}
 {% block title %}Résultat {{ partie.code }}{% endblock %}
 {% block content %}
-{% if partie.statut == 'TERMINEE' %}
+{% if partie.defi and essai %}
+  <div class="centre pile" style="gap:6px;padding-top:12px">
+    <span class="badge-defi" style="align-self:center">🏁 Défi du jour</span>
+    {% if essai.score is not None %}
+      <span class="{% if essai.victoire %}vert{% else %}muted{% endif %}" style="font-weight:700">{% if essai.victoire %}Victoire !{% else %}Perdu, mais ça compte{% endif %}</span>
+      <span class="score-defi">{{ essai.score|nombre }} pts</span>
+      <span class="muted">{% if meilleur and meilleur > essai.score %}Ton meilleur : {{ meilleur|nombre }} pts · {% endif %}{% if defi_rang %}{{ defi_rang|rang }} sur {{ defi_total }}{% endif %}</span>
+    {% else %}
+      <span class="muted">Score en cours de calcul…</span>
+    {% endif %}
+  </div>
+  {% if essai.score is not None %}
+  <div class="carte detail-score">
+    <span>Victoire</span><span>{{ essai.details.victoire }}</span>
+    <span>Pions arrivés ({{ essai.details.nb_arrives }})</span><span>{{ essai.details.arrives }}</span>
+    <span>Captures ({{ essai.details.nb_captures }})</span><span>{{ essai.details.captures }}</span>
+    <span>Rapidité ({{ essai.details.nb_coups }} coups)</span><span>{{ essai.details.vitesse }}</span>
+    {% if essai.details.penalite_auto %}<span>Coups joués en ton absence ({{ essai.details.nb_auto }})</span><span>{{ essai.details.penalite_auto }}</span>{% endif %}
+  </div>
+  {% endif %}
+  <div class="pile" style="margin-top:auto">
+    {% if defi_ouvert and defi_restants %}
+    <form method="post" action="{% url 'engagement:defi_jouer' %}">{% csrf_token %}
+      <button class="btn btn-cta" type="submit">Rejouer · {{ defi_restants }} essai{{ defi_restants|pluralize }} restant{{ defi_restants|pluralize }}</button></form>
+    {% endif %}
+    <a class="btn {% if defi_ouvert and defi_restants %}btn-contour{% else %}btn-cta{% endif %}" href="{% url 'engagement:defi' %}">Voir le classement</a>
+    <a class="btn btn-contour" href="{% url 'jeu:accueil' %}">Accueil</a>
+  </div>
+{% elif partie.statut == 'TERMINEE' %}
   {% if moi.statut == 'GAGNANT' %}
   <div class="trophee"><svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#FFC83D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></div>
   <div class="centre pile" style="gap:4px"><span class="vert" style="font-weight:700">Victoire&nbsp;!</span>
@@ -25,7 +53,7 @@
 {% else %}
   <div class="carte centre pile"><h2>{{ partie.get_statut_display }}</h2><p class="muted">{{ partie.motif }}</p></div>
 {% endif %}
-<div class="pile" style="margin-top:auto">
+{% if not partie.defi %}<div class="pile" style="margin-top:auto">
   {% if partie.est_bot %}
   <form method="post" action="{% url 'jeu:bot' %}">{% csrf_token %}<input type="hidden" name="mise" value="{{ partie.mise|stringformat:"d" }}">
     <button class="btn btn-cta" type="submit">Revanche · {{ partie.mise|montant:partie.devise }}</button></form>
@@ -33,5 +61,5 @@
   <a class="btn btn-cta" href="{% url 'jeu:creer' %}">Nouvelle partie</a>
   {% endif %}
   <a class="btn btn-contour" href="{% url 'jeu:accueil' %}">Accueil</a>
-</div>
+</div>{% endif %}
 {% endblock %}

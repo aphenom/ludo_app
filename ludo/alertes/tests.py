@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from core.models import Config, Devise, TypePartie
 from jeu import services
-from jeu.tests import joueur, solde
+from jeu.tests import joueur, sans_fidelite, solde
 from player import jeko
 from player.models import CodeConnexion, DemandePaiement, StatutDemande
 from player.services import creer_depot
@@ -240,6 +240,7 @@ class JekoTests(TestCase):
 @override_settings(PUSH_SYNC=True, GAME_SHARED_SECRET='test-secret')
 class PushTests(TestCase):
     def setUp(self):
+        sans_fidelite()
         self.a, self.b = joueur('awa'), joueur('koffi')
 
     def test_vecteur_rfc8291(self):
@@ -368,6 +369,7 @@ class PushTests(TestCase):
 @override_settings(PUSH_SYNC=True)
 class RappelsTests(TestCase):
     def setUp(self):
+        sans_fidelite()
         self.a = joueur('awa')
         self.a.user.last_login = timezone.now() - timedelta(days=1)
         self.a.user.save()

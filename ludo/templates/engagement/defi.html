@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% load betludo %}
+{% block title %}Défi du jour{% endblock %}
+{% block content %}
+{% include "inc/retour.html" %}
+<div class="pile" style="gap:4px">
+  <span class="badge-defi" style="align-self:flex-start">🏁 Défi du {{ jour|date:"l j F" }}</span>
+  <h1>{% if d.lot %}À gagner : {{ d.lot }}{% elif gains_jetons %}{{ d.gains.0|nombre }} jetons pour le 1er{% else %}Défi du jour{% endif %}</h1>
+  {% if d.sponsor %}<span class="petit muted">Offert par {{ d.sponsor }}</span>{% endif %}
+</div>
+
+{% if not d %}
+  <p class="carte muted">Pas de défi ce jour-là.</p>
+{% else %}
+  {% if aujourdhui %}
+  <div class="carte pile-12">
+    {% if etat == 'ouvert' %}
+      <p class="muted" style="margin:0">Parties gratuites contre l'ordinateur jusqu'à <strong style="color:#fff">{{ d.fin|time:"H\hi" }}</strong>. Ton meilleur score compte.</p>
+      {% if restants %}
+      <form method="post" action="{% url 'engagement:defi_jouer' %}">{% csrf_token %}
+        <button class="btn btn-cta" type="submit">Jouer · essai {{ prochain_essai }}/{{ d.essais }}</button>
+      </form>
+      {% else %}
+      <p class="vert" style="margin:0;font-weight:600">Tu as joué tes {{ d.essais }} essais. Résultats à {{ d.fin|time:"H\hi" }} !</p>
+      {% endif %}
+    {% elif etat == 'bientot' %}
+      <p style="margin:0">Le défi ouvre à <strong>{{ d.debut|time:"H\hi" }}</strong>. {{ d.essais }} essais gratuits.</p>
+    {% else %}
+      <p style="margin:0">Défi terminé.{% if not d.cloture %} Les résultats arrivent dans quelques minutes.{% endif %}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if moi %}<div class="carte-2 rangee" style="justify-content:space-between"><span>Ta place</span><strong class="or">{{ moi.rang|rang }} / {{ nb_joueurs }} · {{ moi.score }} pts{% if moi.gain %} · +{{ moi.gain|nombre }} jetons{% endif %}</strong></div>{% endif %}
+
+  <section class="pile">
+    <h2>Classement{% if not d.cloture %} en direct{% endif %}</h2>
+    {% if lignes %}
+    <table class="tableau-defi"><tbody>
+      {% for l in lignes %}
+      <tr class="{% if l.profil_id == request.profil.pk %}moi{% endif %}">
+        <td style="width:36px">{% if l.rang == 1 %}🥇{% elif l.rang == 2 %}🥈{% elif l.rang == 3 %}🥉{% else %}{{ l.rang }}{% endif %}</td>
+        <td>{{ l.pseudo }}{% if l.victoire %} <span class="petit vert">victoire</span>{% endif %}</td>
+        <td class="n">{{ l.score }}</td>
+        {% if gains_jetons %}<td class="n petit or">{% if l.gain %}+{{ l.gain|nombre }}{% endif %}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}<p class="muted petit">Personne n'a encore joué. Sois le premier !</p>{% endif %}
+  </section>
+
+  {% if mes_essais %}
+  <section class="pile"><h2>Mes essais</h2>
+    {% for e in mes_essais %}<a class="carte-2 rangee" style="justify-content:space-between;text-decoration:none;color:inherit" href="{% url 'jeu:resultat' e.partie.code %}">
+      <span>Essai {{ forloop.revcounter }}{% if e.victoire %} · <span class="vert">victoire</span>{% endif %}</span>
+      <strong>{% if e.score is not None %}{{ e.score }} pts{% else %}en cours{% endif %}</strong></a>{% endfor %}
+  </section>
+  {% endif %}
+
+  <details class="carte petit">
+    <summary><strong>Comment le score est calculé</strong></summary>
+    <p class="muted">Victoire : {{ bareme.victoire }} pts · chaque pion arrivé : {{ bareme.arrive }} pts · chaque capture : {{ bareme.capture }} pts ·
+    rapidité en cas de victoire : jusqu'à {{ bareme.vitesse_max }} pts (moins {{ bareme.vitesse_par_coup }} par coup joué).
+    Les coups joués automatiquement pendant ton absence retirent des points. Le dé est le même pour tous : aucun avantage caché.</p>
+  </details>
+{% endif %}
+{% if hier %}<p class="petit"><a href="?jour={{ hier.date|date:'Y-m-d' }}">Voir le défi du {{ hier.date|date:"j F" }}</a></p>{% endif %}
+{% endblock %}

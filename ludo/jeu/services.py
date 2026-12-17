@@ -106,6 +106,24 @@ def creer_partie(profil, type_partie, mise, nombre_joueurs=2):
     return partie
 
 
+def creer_partie_defi(profil):
+    """Partie gratuite contre l'ordinateur pour le défi du jour (aucune mise, aucun gain)."""
+    config = Config.get()
+    verifier_joueur(profil)
+    with db_transaction.atomic():
+        partie = Partie.objects.create(
+            type=TypePartie.BOT, devise='JETON', nombre_joueurs=2, mise=0, taux_commission=0, multiplicateur_bot=0,
+            createur=profil, delai_tour=config.delai_tour, rejouer_sur_six=config.rejouer_sur_six,
+            sortie_sur_un=config.sortie_sur_un, barrages=config.barrages, defi=True)
+        Participation.objects.create(partie=partie, profil=profil, pseudo=profil.pseudo, siege=0,
+                                     couleur=COULEURS[2][0])
+        Participation.objects.create(partie=partie, profil=None, est_bot=True, pseudo=NOM_BOT, siege=1,
+                                     couleur=COULEURS[2][1])
+        _log(partie, 'creation', {'par': profil.pseudo, 'defi': True})
+        _demarrer(partie)
+    return partie
+
+
 def rejoindre_partie(profil, code):
     verifier_joueur(profil)
     partie = Partie.objects.get(code=code)
@@ -199,7 +217,9 @@ def terminer_partie(partie, siege_gagnant, infos=None, auteur=None):
             if auto is not None:
                 part.coups_auto = int(auto)
             part.save()
-        if p.est_bot:
+        if p.mise == 0:
+            pass  # partie gratuite (défi du jour) : aucun mouvement d'argent
+        elif p.est_bot:
             if gagnant.est_bot:
                 ecriture_plateforme(p.devise, p.mise, TypeTransaction.RESULTAT_BOT, f'Partie {p.code} gagnée par le bot', p)
             else:
@@ -222,6 +242,8 @@ def terminer_partie(partie, siege_gagnant, infos=None, auteur=None):
         if infos.get('journal'):
             _log(p, 'journal', {'coups': infos['journal']})
         evenements.partie_terminee(p)
+        from engagement.services import apres_partie
+        apres_partie(p, infos.get('stats') or {})
     for part in p.participations.filter(est_bot=False).select_related('profil'):
         verser_bonus_parrainage(part.profil)
     return p
@@ -252,7 +274,7 @@ def url_jeu(partie, participation):
         'p': partie.code, 's': participation.siege, 'u': participation.profil_id,
         'roster': roster, 't': partie.type, 'd': partie.delai_tour, 'r6': partie.rejouer_sur_six,
         's1': partie.sortie_sur_un, 'bar': partie.barrages,
-        'gain': partie.gain_vainqueur, 'mise': partie.mise,
+        'gain': partie.gain_vainqueur, 'mise': partie.mise, 'df': 1 if partie.defi else 0,
         'cur': config.devise_affichage if partie.devise == 'XOF' else 'jetons',
         'ret': settings.SITE_PUBLIC_URL.rstrip('/') + reverse('jeu:resultat', args=[partie.code]),
     })

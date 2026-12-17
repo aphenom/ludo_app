@@ -1,0 +1,31 @@
+{% extends "gestion/base_gestion.html" %}{% load betludo %}
+{% block title %}Défi et fidélité{% endblock %}
+{% block content %}
+<div class="entete"><h1>Défi du jour et fidélité</h1><a class="btn" href="{% url 'gestion:configuration' %}">Réglages</a></div>
+{% if not fidelite_active %}<div class="bloc alerte">Mode argent réel : la série et les missions sont désactivées, et le défi ne verse pas de jetons. Seul un lot de sponsor (texte) peut être annoncé et remis par l'équipe.</div>{% endif %}
+<div class="grille">
+  <div class="bloc"><h2>Aujourd'hui</h2>
+    {% if defi %}
+    <p>{{ defi.debut|time:"H:i" }} – {{ defi.fin|time:"H:i" }} · {{ defi.essais }} essais · état : <strong>{{ etat }}</strong>{% if defi.cloture %} (clôturé){% endif %}</p>
+    <p class="muted">Gains : {{ defi.gains|join:", "|default:"aucun" }} jetons{% if defi.lot %} · lot : {{ defi.lot }}{% endif %}{% if defi.sponsor %} · sponsor : {{ defi.sponsor }}{% endif %}</p>
+    {% else %}<p class="muted">Défi désactivé dans la configuration.</p>{% endif %}
+  </div>
+  <div class="bloc"><h2>Fidélité</h2><table class="canaux"><tbody>
+    <tr><td>Séries en cours</td><td class="n">{{ stats.series_actives|nombre }}</td></tr>
+    <tr><td>Séries de 7 jours ou plus</td><td class="n">{{ stats.series_7|nombre }}</td></tr>
+    <tr><td>Record</td><td class="n">{{ stats.record }} jours</td></tr>
+    <tr><td>Missions réussies (7 j)</td><td class="n">{{ stats.missions_reussies_7j|nombre }} / {{ stats.missions_7j|nombre }}</td></tr>
+  </tbody></table></div>
+</div>
+{% if defi %}
+<div class="bloc"><h2>Classement du jour</h2><div class="table-boite"><table><thead><tr><th>Rang</th><th>Joueur</th><th class="n">Score</th><th>Victoire</th></tr></thead><tbody>
+  {% for l in classement %}<tr><td>{{ l.rang }}</td><td><a href="{% url 'gestion:joueur' l.profil_id %}">{{ l.pseudo }}</a></td><td class="n">{{ l.score|nombre }}</td><td>{% if l.victoire %}oui{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">Aucun essai terminé.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+<div class="bloc"><h2>Historique des défis</h2><div class="table-boite"><table><thead><tr><th>Date</th><th class="n">Joueurs</th><th class="n">Essais</th><th class="n">Meilleur</th><th>Vainqueur</th><th>État</th><th></th></tr></thead><tbody>
+  {% for h in historique %}<tr><td>{{ h.date|date:"d/m/Y" }}</td><td class="n">{{ h.nb_joueurs }}</td><td class="n">{{ h.nb_essais }}</td><td class="n">{{ h.meilleur|default:"—" }}</td>
+    <td>{% if h.resultats %}{{ h.resultats.0.pseudo }}{% if h.resultats.0.gain %} (+{{ h.resultats.0.gain|nombre }}){% endif %}{% else %}—{% endif %}</td>
+    <td>{% if h.cloture %}<span class="badge ok">clôturé</span>{% else %}<span class="badge">ouvert</span>{% endif %}</td>
+    <td>{% if not h.cloture %}<form method="post">{% csrf_token %}<input type="hidden" name="defi" value="{{ h.pk }}"><button class="btn btn-d" name="action" value="cloturer" onclick="return confirm('Clôturer maintenant et verser les gains ?')">Clôturer</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">Aucun défi pour l'instant.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

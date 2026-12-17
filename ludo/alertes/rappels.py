@@ -52,6 +52,8 @@ def envoyer_rappels(maintenant=None):
     maintenant = maintenant or timezone.now()
     local = timezone.localtime(maintenant)
     bilan = {'partie_en_attente': 0, 'bonus_du_jour': 0}
+    from engagement.services import tache_defi
+    bilan.update(tache_defi(maintenant))  # ouverture / clôture du défi du jour (avant le filtre horaire)
     if not HEURE_MIN <= local.hour < HEURE_MAX:
         bilan['hors_horaires'] = True
         return bilan

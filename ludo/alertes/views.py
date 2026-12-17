@@ -123,7 +123,8 @@ def push_desabonner(request):
 # --- Centre de notifications ------------------------------------------------------------
 ICONES = {'partie_debut': '🎲', 'partie_rejoint': '👋', 'partie_gagnee': '🏆', 'partie_perdue': '🎯',
           'partie_annulee': '↩️', 'depot_ok': '💰', 'retrait_ok': '💸', 'paiement_refuse': '⚠️',
-          'parrainage': '🤝', 'rappel': '⏰', 'annonce': '📣'}
+          'parrainage': '🤝', 'rappel': '⏰', 'annonce': '📣', 'defi': '🏁', 'serie': '🔥',
+          'mission': '✅'}
 
 
 def _il_y_a(date):

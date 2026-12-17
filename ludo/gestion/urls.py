@@ -16,5 +16,6 @@ urlpatterns = [
     path('transactions/', views.transactions, name='transactions'),
     path('paiements/', views.paiements, name='paiements'),
     path('paiements/<int:pk>/action/', views.paiement_action, name='paiement_action'),
+    path('fidelite/', views.fidelite, name='fidelite'),
     path('notifications/', views.notifications, name='notifications'),
 ]

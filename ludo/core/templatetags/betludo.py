@@ -34,3 +34,13 @@ def pct(valeur):
         return f'{float(valeur):.1f} %'.replace('.', ',')
     except (TypeError, ValueError):
         return '—'
+
+
+@register.filter
+def rang(valeur):
+    """1 -> 1er, 2 -> 2e (ordinal français abrégé)."""
+    try:
+        n = int(valeur)
+    except (TypeError, ValueError):
+        return valeur
+    return '1er' if n == 1 else f'{n}e'

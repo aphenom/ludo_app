@@ -14,6 +14,38 @@
 </form>
 {% endif %}
 
+{% if serie_active or mission %}
+<div class="duo-fidelite">
+  {% if serie_active %}
+  <div class="carte-2 serie {% if serie_aujourdhui %}allumee{% endif %}" title="Jours de suite avec au moins une partie terminée">
+    <span class="flamme" aria-hidden="true">🔥</span>
+    <span><strong class="grand">{{ serie_jours }}</strong> jour{{ serie_jours|pluralize }}</span>
+    <span class="petit muted">{% if serie_aujourdhui %}Validé aujourd'hui{% elif serie_jours %}Joue une partie pour continuer{% else %}Joue une partie pour démarrer{% endif %}</span>
+    {% if serie_prochain %}<span class="petit or">{{ serie_prochain.0 }} j : +{{ serie_prochain.1|nombre }} jetons</span>{% endif %}
+  </div>
+  {% endif %}
+  {% if mission %}
+  <div class="carte-2 mission {% if mission.terminee_le %}faite{% endif %}">
+    <span class="petit muted">Mission du jour</span>
+    <strong>{{ mission.libelle }}</strong>
+    <div class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="{{ mission.objectif }}" aria-valuenow="{{ mission.progres }}"><span style="width:{{ mission.pct }}%"></span></div>
+    <span class="petit">{% if mission.terminee_le %}<span class="vert">Réussie · +{{ mission.recompense|nombre }} jetons</span>{% else %}{{ mission.progres }}/{{ mission.objectif }} · <span class="or">+{{ mission.recompense|nombre }} jetons</span>{% endif %}</span>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if defi %}
+<a class="carte-defi {{ defi_etat }}" href="{% url 'engagement:defi' %}">
+  <span class="tete"><span class="badge-defi">🏁 Défi du jour</span>
+    <span class="petit" data-compte="{% if defi_etat == 'bientot' %}{{ defi.debut|date:'c' }}{% elif defi_etat == 'ouvert' %}{{ defi.fin|date:'c' }}{% endif %}">
+      {% if defi_etat == 'bientot' %}Ouvre à {{ defi.debut|time:"H\hi" }}{% elif defi_etat == 'ouvert' %}Jusqu'à {{ defi.fin|time:"H\hi" }}{% else %}Terminé · résultats{% endif %}</span></span>
+  <strong>{% if defi.lot %}À gagner : {{ defi.lot }}{% elif defi.gains and not config.mode_argent_reel %}{{ defi.gains.0|nombre }} jetons pour le 1er{% else %}Classement du jour{% endif %}</strong>
+  <span class="petit muted">{% if defi_etat == 'ouvert' %}{{ defi_essais_restants }} essai{{ defi_essais_restants|pluralize }} gratuit{{ defi_essais_restants|pluralize }} contre l'ordinateur{% if defi_moi %} · tu es {{ defi_moi.rang|rang }}{% endif %}{% elif defi_moi %}Tu es {{ defi_moi.rang|rang }} avec {{ defi_moi.score }} points{% else %}Partie gratuite, notée : victoire, pions arrivés, captures, rapidité{% endif %}{% if defi.sponsor %} · offert par {{ defi.sponsor }}{% endif %}</span>
+  {% if defi_top %}<span class="podium">{% for l in defi_top %}<span>{% if l.rang == 1 %}🥇{% elif l.rang == 2 %}🥈{% else %}🥉{% endif %} {{ l.pseudo }} <b>{{ l.score }}</b></span>{% endfor %}</span>{% endif %}
+</a>
+{% endif %}
+
 {% for p in mes_parties %}
 <a class="carte-2 rangee" style="text-decoration:none;color:inherit;justify-content:space-between" href="{% url 'jeu:salle' p.code %}">
   <span><strong>Partie {{ p.code }}</strong><br><span class="petit muted">{{ p.get_statut_display }} · {{ p.places_prises }}/{{ p.nombre_joueurs }} joueurs</span></span>
@@ -52,4 +84,22 @@
   </div>
 </section>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  // Compte à rebours de la carte du défi (ouverture ou clôture)
+  var el = document.querySelector('[data-compte]');
+  if (!el || !el.dataset.compte) return;
+  var cible = new Date(el.dataset.compte).getTime(), avant = el.textContent;
+  function tic() {
+    var s = Math.floor((cible - Date.now()) / 1000);
+    if (s <= 0) { location.reload(); return; }
+    if (s > 3 * 3600) return;
+    var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    el.textContent = (avant.indexOf('Ouvre') === 0 ? 'Ouvre dans ' : 'Ferme dans ') + (h ? h + ' h ' : '') + m + ' min ' + (h ? '' : sec + ' s');
+  }
+  tic(); setInterval(tic, 1000);
+})();
+</script>
 {% endblock %}

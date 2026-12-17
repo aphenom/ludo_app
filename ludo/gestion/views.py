@@ -293,3 +293,37 @@ def notifications(request):
                             'cinetpay': 'CinetPay'}.get(config.fournisseur_paiement, config.fournisseur_paiement),
         },
     })
+
+
+@staff
+def fidelite(request):
+    """Défi du jour (classement, historique) et suivi des séries et missions."""
+    from datetime import timedelta
+
+    from django.db.models import Count, Max
+
+    from engagement import services as eng
+    from engagement.models import Defi, MissionJour, Serie
+    if request.method == 'POST' and request.POST.get('action') == 'cloturer':
+        d = get_object_or_404(Defi, pk=request.POST.get('defi'))
+        eng.cloturer(d)
+        messages.success(request, f'{d} clôturé : classement figé et gains versés.')
+        return redirect('gestion:fidelite')
+    aujourdhui = timezone.localdate()
+    d = eng.defi_du_jour()
+    il_y_a_7j = aujourdhui - timedelta(days=7)
+    historique = (Defi.objects.annotate(nb_essais=Count('essais_joues'),
+                                        nb_joueurs=Count('essais_joues__profil', distinct=True),
+                                        meilleur=Max('essais_joues__score'))[:30])
+    return render(request, 'gestion/fidelite.html', {
+        'section': 'fidelite', 'defi': d, 'etat': eng.etat_defi(d),
+        'classement': eng.classement(d, 50) if d else [], 'historique': historique,
+        'fidelite_active': eng.fidelite_active(),
+        'stats': {
+            'series_actives': Serie.objects.filter(dernier_jour__gte=aujourdhui - timedelta(days=1)).count(),
+            'record': Serie.objects.aggregate(m=Max('record'))['m'] or 0,
+            'series_7': Serie.objects.filter(actuelle__gte=7, dernier_jour__gte=aujourdhui - timedelta(days=1)).count(),
+            'missions_7j': MissionJour.objects.filter(date__gte=il_y_a_7j).count(),
+            'missions_reussies_7j': MissionJour.objects.filter(date__gte=il_y_a_7j, terminee_le__isnull=False).count(),
+        },
+    })

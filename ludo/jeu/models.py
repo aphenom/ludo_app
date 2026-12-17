@@ -47,6 +47,7 @@ class Partie(models.Model):
     rejouer_sur_six = models.BooleanField(default=True)
     sortie_sur_un = models.BooleanField('sortie sur un 1', default=True)
     barrages = models.BooleanField(default=True)
+    defi = models.BooleanField('partie du défi du jour', default=False)
     nb_coups = models.PositiveIntegerField(default=0)
     duree_s = models.PositiveIntegerField('durée (s)', default=0)
     motif = models.CharField("motif (annulation / litige)", max_length=255, blank=True)

@@ -14,6 +14,7 @@ urlpatterns = [
     path('accounts/signup/', ancienne_inscription),
     path('accounts/', include('allauth.urls')),
     path('', include('alertes.urls')),
+    path('', include('engagement.urls')),
     path('tinymce/', include('tinymce.urls')),
     path('', include('player.urls')),
     path('', include('jeu.urls')),

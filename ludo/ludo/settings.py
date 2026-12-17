@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'jeu',
     'gestion',
     'alertes',
+    'engagement',
 ]
 
 MIDDLEWARE = [
