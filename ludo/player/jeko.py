@@ -22,6 +22,8 @@ import urllib.error
 import urllib.request
 
 from django.conf import settings
+
+from core.pays import monnaie
 from django.urls import reverse
 
 from .models import DemandePaiement, StatutDemande
@@ -70,8 +72,8 @@ def demarrer(demande: DemandePaiement, request=None):
     retour = base + reverse('player:jeko_retour')
     res = _appel('POST', '/partner_api/payment_requests', {
         'storeId': settings.JEKO_STORE_ID,
-        'amountCents': int(demande.montant) * 100,
-        'currency': 'XOF',
+        'amountCents': centimes(demande.montant),
+        'currency': monnaie().code,
         'reference': demande.reference,
         'paymentDetails': {'type': 'redirect', 'data': {
             'paymentMethod': methode,
@@ -87,10 +89,15 @@ def demarrer(demande: DemandePaiement, request=None):
     return url
 
 
+def centimes(minimes):
+    """Unités minimales de la monnaie du pays -> centimes Jèko (2 000 F = 200000)."""
+    return int(minimes) * 100 // monnaie().facteur
+
+
 def montant_ok(demande, montant):
     """Jèko donne les montants en centimes : 2 000 F = 200000."""
     try:
-        return int(montant) == int(demande.montant) * 100
+        return int(montant) == centimes(demande.montant)
     except (TypeError, ValueError):
         return False
 
@@ -102,9 +109,9 @@ def _confirmer(demande, id_transaction=''):
 
 def _a_verifier(demande, montant, source):
     log.warning('Jèko (%s) : montant inattendu pour %s (%s au lieu de %s centimes)',
-                source, demande.reference, montant, int(demande.montant) * 100)
+                source, demande.reference, montant, centimes(demande.montant))
     DemandePaiement.objects.filter(pk=demande.pk, statut=StatutDemande.EN_ATTENTE).update(
-        commentaire=f'Jèko : reçu {montant} centimes au lieu de {int(demande.montant) * 100}, à vérifier'[:255])
+        commentaire=f'Jèko : reçu {montant} centimes au lieu de {centimes(demande.montant)}, à vérifier'[:255])
 
 
 def echec(demande, motif='Paiement non abouti'):

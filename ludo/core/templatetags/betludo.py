@@ -1,6 +1,7 @@
 from django import template
 
 from core.models import Config, Devise
+from core.pays import en_unites, formater
 
 register = template.Library()
 
@@ -14,13 +15,34 @@ def _espace(n):
     return signe + f'{abs(n):,}'.replace(',', ' ')
 
 
+def _devise(devise):
+    return devise or Config.get().devise
+
+
 @register.filter
 def montant(valeur, devise=None):
-    """Formate un montant : 12 500 F ou 12 500 jetons."""
-    config = Config.get()
-    devise = devise or config.devise
-    suffixe = config.devise_affichage if devise == Devise.FCFA else 'jetons'
-    return f'{_espace(valeur)} {suffixe}'
+    """Montant avec son unité : « 12 500 F », « 12,50 $ » (argent réel du pays) ou « 12 500 jetons ».
+    Les montants sont stockés en unités minimales (franc, centime de dollar) : voir core/pays.py."""
+    if _devise(devise) == Devise.REEL:
+        return formater(valeur)
+    return f'{_espace(valeur)} jetons'
+
+
+@register.filter
+def somme(valeur, devise=None):
+    """Même chose sans l'unité (tableaux, boutons de mise)."""
+    if _devise(devise) == Devise.REEL:
+        return formater(valeur, symbole='')
+    return _espace(valeur)
+
+
+@register.filter
+def saisie(valeur):
+    """Valeur pour un champ de saisie d'argent réel : 1250 -> 12.50 (USD)."""
+    try:
+        return en_unites(valeur)
+    except (TypeError, ValueError):
+        return valeur
 
 
 @register.filter

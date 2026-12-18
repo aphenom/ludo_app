@@ -3,7 +3,7 @@
 Réglages (fichier d'environnement) :
   SMS_PROVIDER=orange              (sans réglage : « console », le code est seulement écrit dans les journaux)
   ORANGE_CLIENT_ID / ORANGE_CLIENT_SECRET   : Orange Developer > My apps
-  ORANGE_SMS_SENDER_NUMBER=2250000          : adresse d'envoi de la Côte d'Ivoire (par défaut)
+  ORANGE_SMS_SENDER_NUMBER=2250000          : adresse d'envoi Orange du pays (par défaut : indicatif + 0000)
   ORANGE_SMS_SENDER_NAME=BetLudo            : nom d'expéditeur validé par Orange (facultatif)
   SMS_NOM_OPERATEURS=orange                 : opérateurs chez qui le nom est autorisé (orange,mtn,moov) ;
                                               ailleurs, le SMS part sans nom personnalisé
@@ -31,16 +31,15 @@ class SmsError(Exception):
 
 
 def operateur(phone):
-    """Opérateur d'un numéro ivoirien à 10 chiffres (plan de numérotation de 2021)."""
-    p = "".join(c for c in str(phone or "") if c.isdigit())
-    if p.startswith("225") and len(p) == 13:
-        p = p[3:]
-    return {"07": "orange", "05": "mtn", "01": "moov"}.get(p[:2], "autre")
+    """Opérateur probable d'un numéro du pays de la plateforme (voir core/pays.py)."""
+    from core.pays import operateur_sms
+    return operateur_sms(international(phone))
 
 
 def international(phone):
+    from core.pays import normaliser
     p = "".join(c for c in str(phone or "") if c.isdigit())
-    return p if p.startswith("225") and len(p) == 13 else "225" + p
+    return normaliser(p) or p
 
 
 def provider():

@@ -25,7 +25,7 @@ def joueur(nom, jetons=10000, fcfa=0):
         if jetons:
             wallet.mouvement(p, Devise.JETON, jetons, TypeTransaction.BONUS, 'test')
         if fcfa:
-            wallet.mouvement(p, Devise.FCFA, fcfa, TypeTransaction.AJUSTEMENT, 'test')
+            wallet.mouvement(p, Devise.REEL, fcfa, TypeTransaction.AJUSTEMENT, 'test')
     return p
 
 
@@ -113,8 +113,8 @@ class PartieTests(TestCase):
         config.save()
         riche = joueur('riche', jetons=0, fcfa=5000)
         p = services.creer_partie(riche, TypePartie.BOT, 1000)
-        self.assertEqual(p.devise, Devise.FCFA)
-        self.assertEqual(solde(riche, Devise.FCFA), 4000)
+        self.assertEqual(p.devise, Devise.REEL)
+        self.assertEqual(solde(riche, Devise.REEL), 4000)
 
     def test_jeton_de_jeu(self):
         p = services.creer_partie(self.a, TypePartie.BOT, 1000)
@@ -160,17 +160,17 @@ class PaiementTests(TestCase):
 
     def test_depot_manuel_puis_retrait_rejete(self):
         d = wallet.creer_depot(self.j, 5000, '+2250701020304', 'ORANGE')
-        self.assertEqual(solde(self.j, Devise.FCFA), 0)
+        self.assertEqual(solde(self.j, Devise.REEL), 0)
         wallet.valider_depot(d)
         wallet.valider_depot(d)  # idempotent
-        self.assertEqual(solde(self.j, Devise.FCFA), 5000)
+        self.assertEqual(solde(self.j, Devise.REEL), 5000)
         r = wallet.creer_retrait(self.j, 3000, '+2250701020304', 'ORANGE')
-        self.assertEqual(solde(self.j, Devise.FCFA), 2000)
+        self.assertEqual(solde(self.j, Devise.REEL), 2000)
         wallet.rejeter_demande(r)
-        self.assertEqual(solde(self.j, Devise.FCFA), 5000)
+        self.assertEqual(solde(self.j, Devise.REEL), 5000)
         r2 = wallet.creer_retrait(self.j, 5000, '+2250701020304', 'WAVE')
         wallet.valider_retrait(r2)
-        self.assertEqual(solde(self.j, Devise.FCFA), 0)
+        self.assertEqual(solde(self.j, Devise.REEL), 0)
         self.assertEqual(DemandePaiement.objects.filter(statut='VALIDEE').count(), 2)
 
     def test_retrait_superieur_au_solde(self):

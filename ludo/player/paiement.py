@@ -13,9 +13,11 @@ import logging
 
 import requests
 from django.conf import settings
+
 from django.urls import reverse
 
 from core.models import Config
+from core.pays import en_unites, monnaie, vers_minimes
 
 from .models import DemandePaiement, StatutDemande
 from .services import rejeter_demande, valider_depot
@@ -44,8 +46,8 @@ def initier_depot(demande: DemandePaiement, request=None):
         'apikey': config.transaction_api_key,
         'site_id': config.transaction_api_id,
         'transaction_id': demande.reference,
-        'amount': int(demande.montant),
-        'currency': 'XOF',
+        'amount': int(demande.montant) if not monnaie().decimales else en_unites(demande.montant),
+        'currency': monnaie().code,
         'description': f'Depot {config.app_name} {demande.reference}',
         'notify_url': site + reverse('player:cinetpay_notification'),
         'return_url': site + reverse('player:portefeuille'),
@@ -82,7 +84,7 @@ def verifier_depot_cinetpay(reference):
         return demande
     infos = data.get('data') or {}
     statut = infos.get('status')
-    montant = int(float(infos.get('amount') or 0))
+    montant = vers_minimes(infos.get('amount') or 0)
     if statut == 'ACCEPTED' and montant >= demande.montant:
         return valider_depot(demande, reference_externe=infos.get('operator_id') or '')
     if statut in ('REFUSED', 'CANCELED'):

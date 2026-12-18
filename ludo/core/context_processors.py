@@ -1,9 +1,18 @@
+import json
+
 from .models import Config
+from .pays import pays as fiche_pays
 
 
 def plateforme(request):
     config = Config.get()
-    ctx = {'config': config, 'devise_label': config.devise_affichage if config.mode_argent_reel else 'jetons'}
+    p = fiche_pays()
+    reel = config.mode_argent_reel
+    ctx = {'config': config, 'pays': p, 'monnaie': p.monnaie,
+           'devise_label': p.monnaie.symbole if reel else 'jetons',
+           # Pour le JavaScript des pages (calcul du gain affiché) : unités minimales -> texte
+           'monnaie_js': json.dumps({'dec': p.monnaie.decimales if reel else 0,
+                                     'sym': p.monnaie.symbole if reel else 'jetons'})}
     user = getattr(request, 'user', None)
     if user is not None and user.is_authenticated:
         profil = getattr(user, 'profil', None)

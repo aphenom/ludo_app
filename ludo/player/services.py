@@ -127,7 +127,7 @@ def valider_depot(demande, auteur=None, reference_externe=''):
         if reference_externe:
             d.reference_externe = reference_externe
         d.save()
-        mouvement(d.profil, Devise.FCFA, d.montant, TypeTransaction.DEPOT,
+        mouvement(d.profil, Devise.REEL, d.montant, TypeTransaction.DEPOT,
                   f'Dépôt {d.get_operateur_display()} {d.reference}', demande=d, auteur=auteur)
         from alertes import evenements
         evenements.depot_valide(d)
@@ -146,7 +146,7 @@ def rejeter_demande(demande, auteur=None, commentaire='', statut=StatutDemande.R
         d.save()
         if d.type == DemandePaiement.RETRAIT:
             # Le montant avait été retenu à la demande : on le rend.
-            mouvement(d.profil, Devise.FCFA, d.montant + d.frais, TypeTransaction.RETRAIT_ANNULE,
+            mouvement(d.profil, Devise.REEL, d.montant + d.frais, TypeTransaction.RETRAIT_ANNULE,
                       f'Retrait {d.reference} non effectué', demande=d, auteur=auteur)
         if d.type == DemandePaiement.RETRAIT or d.fournisseur == 'manuel':
             from alertes import evenements
@@ -164,7 +164,7 @@ def creer_retrait(profil, montant, numero, operateur):
     with db_transaction.atomic():
         d = DemandePaiement.objects.create(profil=profil, type=DemandePaiement.RETRAIT, montant=montant, frais=frais,
                                            numero=numero, operateur=operateur, fournisseur='manuel')
-        mouvement(profil, Devise.FCFA, -(montant + frais), TypeTransaction.RETRAIT,
+        mouvement(profil, Devise.REEL, -(montant + frais), TypeTransaction.RETRAIT,
                   f'Retrait {d.get_operateur_display()} {d.reference}', demande=d)
     return d
 

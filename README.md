@@ -66,7 +66,7 @@ cp .env.example .env          # puis remplir les valeurs
 python manage.py migrate      # crée aussi la configuration et les paliers par défaut
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
-python manage.py test         # 81 tests : argent, parties, pages, connexion SMS, Jèko, notifications
+python manage.py test         # 90 tests : argent, parties, pages, connexion SMS, Jèko, notifications
 ```
 
 En développement, mettre `DB_ENGINE=sqlite` et `DEBUG=True` dans `.env`, puis lancer `python manage.py runserver`.
@@ -110,6 +110,29 @@ location / {
 - Sécurité : code valable 10 minutes, 5 essais, 3 codes par numéro toutes les 15 minutes, 10 codes par adresse IP et par heure.
 - Envoi par l'API SMS d'Orange (`SMS_PROVIDER=orange` et clés dans `.env`). Sans réglage, le code est écrit dans les journaux du serveur. `OTP_NUMEROS_TEST` donne des numéros à code fixe, sans SMS.
 - L'équipe se connecte toujours avec identifiant et mot de passe sur `/accounts/login/`. Facebook reste possible (« Social application » dans `/admin/`).
+
+### Une plateforme par pays (Côte d'Ivoire, RDC…)
+
+Chaque pays a **sa propre plateforme**, avec la même version du code mais sa base, ses comptes, son argent, son serveur de jeu et sa licence. Rien ne circule entre les pays. Le pays se choisit avec la variable `PAYS` du fichier `.env` :
+
+| | `PAYS=CI` (Côte d'Ivoire) | `PAYS=CD` (RDC) |
+|---|---|---|
+| Monnaie | franc CFA (XOF), sans centimes | dollar (USD), avec centimes |
+| Numéros | +225, 10 chiffres (07 00 00 00 00) | +243, 9 chiffres (081 234 5678) |
+| Opérateurs | Wave, Orange, MTN, Moov | M-Pesa (Vodacom), Orange, Airtel, Africell |
+| Fuseau | Africa/Abidjan | Africa/Kinshasa |
+| Paiement en ligne | manuel, Jèko, CinetPay | manuel (connecteur à ajouter) |
+| Mises proposées | 200 F à 25 000 F | 0,50 $ à 25,00 $ |
+
+- Tout ce qui dépend du pays se trouve dans `core/pays.py`. Ajouter un pays revient à ajouter une fiche.
+- Les montants sont toujours des **entiers dans la plus petite unité** de la monnaie : 1 franc ou 1 centime de dollar. Les joueurs et l'équipe saisissent « 12,50 », et la plateforme enregistre 1250. Il n'y a jamais de conversion entre monnaies.
+- **Installation d'un nouveau pays** :
+  1. Créer une base vide.
+  2. Mettre `PAYS=CD` dans `.env`.
+  3. Lancer `python manage.py migrate`.
+  4. Lancer `python manage.py appliquer_fiche_pays`. Cette commande règle les mises, les paliers, les minimums et le plafond de dépôt dans la monnaie du pays.
+- **Garde-fou** : si la base a été réglée pour un autre pays que `PAYS`, la commande refuse et `manage.py check` affiche un avertissement.
+- **Serveur de jeu** : la plateforme lui transmet le symbole de la monnaie et le nombre de décimales. Il affiche donc « 1,80 $ » ou « 1 800 F » sans réglage de son côté.
 
 ### Défi du jour, série 🔥 et mission du jour
 

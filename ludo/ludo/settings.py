@@ -128,7 +128,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = 'fr-fr'
-TIME_ZONE = config('TIME_ZONE', default='Africa/Abidjan')
+# Pays de cette plateforme (une plateforme par pays) : voir core/pays.py
+PAYS = config('PAYS', default='CI')
+from core.pays import FICHES as _FICHES  # noqa: E402
+TIME_ZONE = config('TIME_ZONE', default=_FICHES[PAYS].fuseau if PAYS in _FICHES else 'UTC')
 USE_I18N = True
 USE_TZ = True
 USE_THOUSAND_SEPARATOR = True
@@ -173,7 +176,7 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 
-PHONENUMBER_DEFAULT_REGION = config('PHONENUMBER_DEFAULT_REGION', default='CI')
+PHONENUMBER_DEFAULT_REGION = config('PHONENUMBER_DEFAULT_REGION', default=PAYS)
 
 TINYMCE_DEFAULT_CONFIG = {
     'height': 320,
@@ -200,7 +203,7 @@ LOGGING = {
 SMS_PROVIDER = config('SMS_PROVIDER', default='console')
 ORANGE_CLIENT_ID = config('ORANGE_CLIENT_ID', default='')
 ORANGE_CLIENT_SECRET = config('ORANGE_CLIENT_SECRET', default='')
-ORANGE_SMS_SENDER_NUMBER = config('ORANGE_SMS_SENDER_NUMBER', default='2250000')
+ORANGE_SMS_SENDER_NUMBER = config('ORANGE_SMS_SENDER_NUMBER', default=(_FICHES[PAYS].indicatif if PAYS in _FICHES else '') + '0000')
 ORANGE_SMS_SENDER_NAME = config('ORANGE_SMS_SENDER_NAME', default='')
 SMS_NOM_OPERATEURS = config('SMS_NOM_OPERATEURS', default='orange')
 # Affiche le code à l'écran (tests uniquement, jamais pour le public).

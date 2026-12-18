@@ -192,13 +192,13 @@ def tableau_de_bord(jours=30):
     debut, fin = periode(jours)
     from core.models import Config
     config = Config.get()
-    devise = Devise.FCFA if config.mode_argent_reel else Devise.JETON
+    devise = Devise.REEL if config.mode_argent_reel else Devise.JETON
     return {
         'jours': jours, 'devise': devise,
         'joueurs': joueurs(debut, fin),
         'parties': parties(debut, fin),
         'finances': finances(debut, fin, devise),
-        'finances_autre': finances(debut, fin, Devise.JETON if devise == Devise.FCFA else Devise.FCFA),
+        'finances_autre': finances(debut, fin, Devise.JETON if devise == Devise.REEL else Devise.REEL),
         'series': series(min(jours, 60), devise),
         'heures': heures_de_pointe(debut),
         'top': top_joueurs(debut, devise),

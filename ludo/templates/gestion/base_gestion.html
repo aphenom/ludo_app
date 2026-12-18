@@ -22,7 +22,7 @@
     <a class="lien {% if section == 'config' %}actif{% endif %}" href="{% url 'gestion:configuration' %}">Configuration</a>
     <a class="lien" href="{% url 'admin:index' %}">Admin technique</a>
     <a class="lien" href="{% url 'jeu:accueil' %}">Voir le site</a>
-    <div class="bas">Mode : <strong class="{% if config.mode_argent_reel %}or{% endif %}">{% if config.mode_argent_reel %}Argent réel (FCFA){% else %}Jetons virtuels{% endif %}</strong><br>
+    <div class="bas">{{ pays.nom }} · Mode : <strong class="{% if config.mode_argent_reel %}or{% endif %}">{% if config.mode_argent_reel %}Argent réel ({{ monnaie.code }}){% else %}Jetons virtuels{% endif %}</strong><br>
       {% if not config.jeu_ouvert %}<span class="neg">Création de parties fermée</span><br>{% endif %}
       Connecté : {{ user.username }}</div>
   </nav>

@@ -13,7 +13,20 @@ PAYS = [
     ('BJ', 'Bénin'), ('TG', 'Togo'), ('GA', 'Gabon'), ('CD', 'RD Congo'), ('AUTRE', 'Autre'),
 ]
 
-OPERATEURS = [('ORANGE', 'Orange Money'), ('MTN', 'MTN MoMo'), ('MOOV', 'Moov Money'), ('WAVE', 'Wave')]
+# Tous les opérateurs connus ; la fiche pays (core/pays.py) choisit ceux proposés aux joueurs.
+OPERATEURS = [('ORANGE', 'Orange Money'), ('MTN', 'MTN MoMo'), ('MOOV', 'Moov Money'), ('WAVE', 'Wave'),
+              ('VODACOM', 'M-Pesa (Vodacom)'), ('AIRTEL', 'Airtel Money'), ('AFRICELL', 'Africell Money')]
+
+
+def operateurs_du_pays():
+    from core.pays import pays
+    codes = pays().operateurs
+    return [(c, l) for c, l in OPERATEURS if c in codes]
+
+
+def _pays_defaut():
+    from django.conf import settings
+    return getattr(settings, 'PAYS', 'CI')
 
 
 def _code_parrainage():
@@ -29,7 +42,7 @@ class Profil(models.Model):
     contact = PhoneNumberField('téléphone', blank=True, null=True, unique=True)
     contact_retrait = PhoneNumberField('numéro de retrait', blank=True, null=True)
     operateur_retrait = models.CharField('opérateur de retrait', max_length=10, choices=OPERATEURS, blank=True)
-    pays_residence = models.CharField('pays', max_length=5, choices=PAYS, default='CI')
+    pays_residence = models.CharField('pays', max_length=5, choices=PAYS, default=_pays_defaut)
     id_facebook = models.CharField(max_length=40, blank=True, null=True, unique=True)
     photo = models.ImageField(upload_to='joueurs/', blank=True, null=True)
     majeur_confirme = models.BooleanField('âge minimum confirmé', default=False)
@@ -70,7 +83,7 @@ class Portefeuille(models.Model):
     """Soldes du joueur. Ne jamais modifier directement : passer par player.services."""
 
     profil = models.OneToOneField(Profil, on_delete=models.CASCADE, related_name='wallet')
-    solde_fcfa = models.BigIntegerField('solde FCFA', default=0)
+    solde_reel = models.BigIntegerField('solde argent réel (unités minimales)', default=0)
     solde_jetons = models.BigIntegerField('solde jetons', default=0)
     date_modification = models.DateTimeField(auto_now=True)
 
@@ -81,11 +94,11 @@ class Portefeuille(models.Model):
         return f'Portefeuille de {self.profil.pseudo}'
 
     def solde(self, devise):
-        return self.solde_fcfa if devise == Devise.FCFA else self.solde_jetons
+        return self.solde_reel if devise == Devise.REEL else self.solde_jetons
 
     @staticmethod
     def champ(devise):
-        return 'solde_fcfa' if devise == Devise.FCFA else 'solde_jetons'
+        return 'solde_reel' if devise == Devise.REEL else 'solde_jetons'
 
 
 class TypeTransaction(models.TextChoices):

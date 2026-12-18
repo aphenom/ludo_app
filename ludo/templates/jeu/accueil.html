@@ -75,7 +75,7 @@
     <div class="item">
       <div class="txt"><strong>{% if p.nombre_joueurs == 2 %}1 contre 1{% else %}{{ p.nombre_joueurs }} joueurs{% endif %} · mise {{ p.mise|montant:p.devise }}</strong>
         <span>{{ p.places_prises }}/{{ p.nombre_joueurs }} joueurs · par {{ p.createur.pseudo }}</span></div>
-      <span class="or" style="font-weight:700;font-size:14px">{{ p.gain_prevu|nombre }}</span>
+      <span class="or" style="font-weight:700;font-size:14px">{{ p.gain_prevu|montant:p.devise }}</span>
       <a class="btn btn-cta btn-petit" href="{% url 'jeu:salle' p.code %}">Voir</a>
     </div>
     {% empty %}

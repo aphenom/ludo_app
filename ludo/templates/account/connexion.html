@@ -21,7 +21,7 @@
   <div class="champ">
     <label for="id_telephone">Numéro de téléphone</label>
     <input id="id_telephone" name="telephone" type="tel" inputmode="tel" autocomplete="tel" required
-           placeholder="07 00 00 00 00" value="{{ saisie }}"{% if not whatsapp_lien %} autofocus{% endif %}>
+           placeholder="{{ pays.exemple }}" value="{{ saisie }}"{% if not whatsapp_lien %} autofocus{% endif %}>
   </div>
   <button class="btn {% if whatsapp_lien %}btn-2{% else %}btn-cta{% endif %}" type="submit">Recevoir mon code</button>
 </form>

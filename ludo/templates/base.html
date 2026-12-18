@@ -94,6 +94,16 @@
   </nav>
 </div>
 {% endblock %}{% endif %}
+<script>
+  /* Montant en unités minimales -> texte (« 12 500 F », « 12,50 $ », « 500 jetons ») */
+  window.BL_MONNAIE = {{ monnaie_js|safe }};
+  window.blMontant = function (n) {
+    var m = window.BL_MONNAIE, f = Math.pow(10, m.dec), neg = n < 0; n = Math.abs(Math.round(n));
+    var ent = String(Math.floor(n / f)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+    var txt = m.dec ? ent + ',' + String(n % f).padStart(m.dec, '0') : ent;
+    return (neg ? '-' : '') + txt + ' ' + m.sym;
+  };
+</script>
 <script src="{% static 'app/push.js' %}" defer></script>
 {% block scripts %}{% endblock %}
 </body>

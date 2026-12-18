@@ -108,10 +108,10 @@ class DefiTests(TestCase):
         d = ouvrir_defi()
         pa = services.lancer_essai(self.a)
         finir(pa, 0, {'captures': 0, 'arrives': 4, 'coups': 60}, self)
-        self.assertEqual(Config.get().devise, Devise.FCFA)
+        self.assertEqual(Config.get().devise, Devise.REEL)
         services.cloturer(d)
         self.assertEqual(solde(self.a), 0)
-        self.assertEqual(solde(self.a, Devise.FCFA), 0)
+        self.assertEqual(solde(self.a, Devise.REEL), 0)
 
     def test_pause_de_jeu_bloque_le_defi(self):
         ouvrir_defi()

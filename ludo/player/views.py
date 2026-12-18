@@ -150,7 +150,7 @@ def jeko_retour(request):
         d.refresh_from_db()
     if d.statut == 'VALIDEE':
         from core.templatetags.betludo import montant
-        messages.success(request, f"Paiement reçu, merci ! {montant(d.montant, 'XOF')} ont été ajoutés à ton solde.")
+        messages.success(request, f"Paiement reçu, merci ! {montant(d.montant, 'REEL')} ont été ajoutés à ton solde.")
     elif d.statut == 'ECHOUEE' or (request.GET.get('echec') and d.statut == 'EN_ATTENTE'):
         jeko.echec(d, 'paiement abandonné ou refusé')
         messages.error(request, "Le paiement n'a pas abouti. Aucun montant n'a été prélevé : tu peux réessayer.")

@@ -118,7 +118,8 @@ def connexion(request):
         tel = normaliser_telephone(saisie)
         ip = _ip(request)
         if not tel:
-            erreur = 'Numéro invalide. Exemple : 07 00 00 00 00.'
+            from core.pays import pays
+            erreur = f'Numéro invalide : un mobile de {pays().nom}, par exemple {pays().exemple}.'
         elif _trop_de_codes(tel, ip):
             erreur = f'Trop de codes demandés. Réessaie dans {FENETRE_MIN} minutes.'
         else:
@@ -139,9 +140,9 @@ def connexion(request):
 
 
 def _affichage(tel):
-    """'2250701020304' -> '+225 07 01 02 03 04'."""
-    local = tel[3:] if tel.startswith('225') else tel
-    return '+225 ' + ' '.join(local[i:i + 2] for i in range(0, len(local), 2)) if tel.startswith('225') else '+' + tel
+    """'2250701020304' -> '+225 07 01 02 03 04' (format du pays, voir core/pays.py)."""
+    from core.pays import afficher_numero
+    return afficher_numero(tel)
 
 
 def connexion_code(request):

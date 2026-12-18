@@ -10,7 +10,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from alertes import evenements
-from core.models import Config, PalierMise, TypePartie
+from core.models import Config, Devise, PalierMise, TypePartie
+from core.pays import monnaie
 from core.signing import creer_jeton
 from player.models import Profil, TypeTransaction
 from player.services import (OperationRefusee, SoldeInsuffisant, ecriture_plateforme,
@@ -275,7 +276,8 @@ def url_jeu(partie, participation):
         'roster': roster, 't': partie.type, 'd': partie.delai_tour, 'r6': partie.rejouer_sur_six,
         's1': partie.sortie_sur_un, 'bar': partie.barrages,
         'gain': partie.gain_vainqueur, 'mise': partie.mise, 'df': 1 if partie.defi else 0,
-        'cur': config.devise_affichage if partie.devise == 'XOF' else 'jetons',
+        'cur': monnaie().symbole if partie.devise == Devise.REEL else 'jetons',
+        'dec': monnaie().decimales if partie.devise == Devise.REEL else 0,
         'ret': settings.SITE_PUBLIC_URL.rstrip('/') + reverse('jeu:resultat', args=[partie.code]),
     })
     return settings.GAME_PUBLIC_URL.rstrip('/') + '/?' + urlencode({'t': jeton})

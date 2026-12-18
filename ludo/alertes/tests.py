@@ -167,14 +167,14 @@ class JekoTests(TestCase):
             self.assertEqual(self._webhook(self._corps(d)).status_code, 200)  # rejoué : rien de plus
         d.refresh_from_db()
         self.assertEqual(d.statut, StatutDemande.VALIDEE)
-        self.assertEqual(solde(self.p, Devise.FCFA), 2000)
+        self.assertEqual(solde(self.p, Devise.REEL), 2000)
         self.assertEqual(Notification.objects.filter(user=self.p.user, kind='depot_ok').count(), 1)
 
     def test_webhook_signature_fausse(self):
         self._deposer()
         d = DemandePaiement.objects.get()
         self.assertEqual(self._webhook(self._corps(d), signature='abc').status_code, 400)
-        self.assertEqual(solde(self.p, Devise.FCFA), 0)
+        self.assertEqual(solde(self.p, Devise.REEL), 0)
 
     def test_webhook_montant_different_reste_en_attente(self):
         self._deposer()
@@ -183,7 +183,7 @@ class JekoTests(TestCase):
         d.refresh_from_db()
         self.assertEqual(d.statut, StatutDemande.EN_ATTENTE)
         self.assertIn('à vérifier', d.commentaire)
-        self.assertEqual(solde(self.p, Devise.FCFA), 0)
+        self.assertEqual(solde(self.p, Devise.REEL), 0)
 
     def test_webhook_echec(self):
         self._deposer()
@@ -199,7 +199,7 @@ class JekoTests(TestCase):
         with mock.patch('player.jeko._appel', return_value=statut):
             r = self.client.get(reverse('player:jeko_retour') + f'?ref={d.reference}')
         self.assertRedirects(r, '/portefeuille/?onglet=depot', fetch_redirect_response=False)
-        self.assertEqual(solde(self.p, Devise.FCFA), 2000)
+        self.assertEqual(solde(self.p, Devise.REEL), 2000)
 
     def test_retour_echec(self):
         self._deposer()

@@ -13,7 +13,7 @@
   <h2>Mise par joueur</h2>
   <div class="grille-3" role="radiogroup" aria-label="Mise">
     {% for m in mises %}
-    <label class="choix"><input type="radio" name="mise" value="{{ m|stringformat:"d" }}" {% if m == mise_defaut %}checked{% endif %}><span>{{ m|nombre }}</span></label>
+    <label class="choix"><input type="radio" name="mise" value="{{ m|stringformat:"d" }}" {% if m == mise_defaut %}checked{% endif %}><span>{{ m|somme }}</span></label>
     {% endfor %}
   </div>
   {% if types|length > 1 %}
@@ -37,8 +37,8 @@
 {% block scripts %}
 <script>
 (function () {
-  var taux = {{ taux|stringformat:"s" }}, suffixe = "{{ devise_label }}";
-  function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ' ' + suffixe; }
+  var taux = {{ taux|stringformat:"s" }};
+  function fmt(n) { return window.blMontant(Math.floor(n)); }
   function v(name) { var c = document.querySelector('input[name=' + name + ']:checked'); return c ? parseInt(c.value, 10) : 0; }
   function maj() {
     var total = v('mise') * v('joueurs'), frais = Math.floor(total * taux / 100);

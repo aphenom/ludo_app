@@ -18,20 +18,20 @@
   <strong>À traiter :</strong>
   {% if p.litiges %}<a href="{% url 'gestion:parties' %}?statut=LITIGE">{{ p.litiges }} partie(s) à vérifier</a> · {% endif %}
   {% if f.depots_attente %}<a href="{% url 'gestion:paiements' %}">{{ f.depots_attente }} dépôt(s) en attente</a> · {% endif %}
-  {% if f.retraits_attente %}<a href="{% url 'gestion:paiements' %}">{{ f.retraits_attente|montant:'XOF' }} de retraits à payer</a>{% endif %}
+  {% if f.retraits_attente %}<a href="{% url 'gestion:paiements' %}">{{ f.retraits_attente|montant:'REEL' }} de retraits à payer</a>{% endif %}
 </div>
 {% endif %}
 
-<h2>Argent · {% if d.devise == 'XOF' %}FCFA{% else %}jetons{% endif %} · {{ jours }} derniers jours</h2>
+<h2>Argent · {% if d.devise == 'REEL' %}{{ monnaie.code }}{% else %}jetons{% endif %} · {{ jours }} derniers jours</h2>
 <div class="kpis">
   <div class="kpi"><span class="l">Mises jouées</span><span class="v">{{ f.mises|montant:d.devise }}</span><span class="s">hors mises remboursées</span></div>
   <div class="kpi"><span class="l">Résultat plateforme</span><span class="v {% if f.resultat >= 0 %}pos{% else %}neg{% endif %}">{{ f.resultat|montant:d.devise }}</span><span class="s">marge {{ f.marge|pct }}</span></div>
   <div class="kpi"><span class="l">Commissions</span><span class="v">{{ f.commission|montant:d.devise }}</span><span class="s">parties multijoueur</span></div>
   <div class="kpi"><span class="l">Résultat contre l'ordinateur</span><span class="v {% if f.resultat_bot >= 0 %}pos{% else %}neg{% endif %}">{{ f.resultat_bot|montant:d.devise }}</span><span class="s">bot gagne {{ p.bot_taux_victoire|pct }} des parties</span></div>
   <div class="kpi"><span class="l">Gains versés</span><span class="v">{{ f.gains|montant:d.devise }}</span></div>
-  {% if d.devise == 'XOF' %}
-  <div class="kpi"><span class="l">Dépôts validés</span><span class="v">{{ f.depots|montant:'XOF' }}</span></div>
-  <div class="kpi"><span class="l">Retraits payés</span><span class="v">{{ f.retraits|montant:'XOF' }}</span></div>
+  {% if d.devise == 'REEL' %}
+  <div class="kpi"><span class="l">Dépôts validés</span><span class="v">{{ f.depots|montant:'REEL' }}</span></div>
+  <div class="kpi"><span class="l">Retraits payés</span><span class="v">{{ f.retraits|montant:'REEL' }}</span></div>
   {% else %}
   <div class="kpi"><span class="l">Jetons offerts</span><span class="v">{{ f.bonus|montant:'JETON' }}</span><span class="s">bienvenue, quotidien, parrainage</span></div>
   {% endif %}
@@ -54,7 +54,7 @@
   <div class="kpi"><span class="l">Créées</span><span class="v">{{ p.total|nombre }}</span><span class="s">{{ p.en_attente }} en attente · {{ p.en_cours }} en cours</span></div>
   <div class="kpi"><span class="l">Taux de remplissage</span><span class="v">{{ p.taux_remplissage|pct }}</span><span class="s">parties entre joueurs démarrées</span></div>
   <div class="kpi"><span class="l">Durée moyenne</span><span class="v">{{ p.duree_moyenne|duree }}</span><span class="s">{{ p.coups_moyens|floatformat:0 }} coups</span></div>
-  <div class="kpi"><span class="l">Mise moyenne</span><span class="v">{{ p.mise_moyenne|floatformat:0|nombre }}</span></div>
+  <div class="kpi"><span class="l">Mise moyenne</span><span class="v">{{ p.mise_moyenne|floatformat:0|somme:d.devise }}</span></div>
 </div>
 
 <div class="grille">
@@ -73,7 +73,7 @@
   <div class="bloc"><h3>Plus gros joueurs (mises)</h3>
     <div class="table-boite"><table><thead><tr><th>Joueur</th><th class="n">Parties</th><th class="n">Misé</th><th class="n">Gagné</th><th class="n">Net joueur</th></tr></thead><tbody>
     {% for t in d.top %}<tr><td><a href="{% url 'gestion:joueur' t.profil.pk %}">{{ t.profil.pseudo }}</a></td><td class="n">{{ t.parties }}</td>
-      <td class="n">{{ t.mise|nombre }}</td><td class="n">{{ t.gain|nombre }}</td><td class="n {% if t.net >= 0 %}pos{% else %}neg{% endif %}">{{ t.net|nombre }}</td></tr>
+      <td class="n">{{ t.mise|somme:d.devise }}</td><td class="n">{{ t.gain|somme:d.devise }}</td><td class="n {% if t.net >= 0 %}pos{% else %}neg{% endif %}">{{ t.net|somme:d.devise }}</td></tr>
     {% empty %}<tr><td colspan="5" class="muted">Pas encore de données.</td></tr>{% endfor %}</tbody></table></div></div>
   <div class="bloc {% if d.collusion %}alerte-rouge{% endif %}"><h3>Alertes : même groupe, même gagnant</h3>
     {% for a in d.collusion %}
@@ -87,7 +87,7 @@
 </div>
 
 {% if d.finances_autre.mises or d.finances_autre.soldes_joueurs %}
-<div class="bloc"><h3>{% if d.devise == 'XOF' %}Jetons virtuels{% else %}Argent réel (historique){% endif %}</h3>
+<div class="bloc"><h3>{% if d.devise == 'REEL' %}Jetons virtuels{% else %}Argent réel (historique){% endif %}</h3>
   <p class="muted">Mises {{ d.finances_autre.mises|montant:d.finances_autre.devise }} · résultat {{ d.finances_autre.resultat|montant:d.finances_autre.devise }} · soldes joueurs {{ d.finances_autre.soldes_joueurs|montant:d.finances_autre.devise }}</p></div>
 {% endif %}
 {% endwith %}

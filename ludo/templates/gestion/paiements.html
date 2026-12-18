@@ -7,7 +7,7 @@
   <p class="muted">Envoyez le montant sur le numéro du joueur, puis validez en indiquant la référence de l'opérateur. Un rejet rend le montant au joueur.</p>
   <div class="table-boite"><table><thead><tr><th>Date</th><th>Référence</th><th>Joueur</th><th class="n">À envoyer</th><th>Numéro</th><th>Action</th></tr></thead><tbody>
   {% for d in retraits %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.reference }}</td><td><a href="{% url 'gestion:joueur' d.profil.pk %}">{{ d.profil.pseudo }}</a></td>
-    <td class="n or">{{ d.montant|montant:'XOF' }}</td><td>{{ d.get_operateur_display }} {{ d.numero }}</td>
+    <td class="n or">{{ d.montant|montant:'REEL' }}</td><td>{{ d.get_operateur_display }} {{ d.numero }}</td>
     <td><form method="post" action="{% url 'gestion:paiement_action' d.pk %}" class="filtres">{% csrf_token %}
       <input name="reference_externe" placeholder="Réf. opérateur" aria-label="Référence opérateur"><input name="commentaire" placeholder="Motif si rejet" aria-label="Commentaire">
       <button class="btn btn-p" name="action" value="valider">Payé</button><button class="btn btn-d" name="action" value="rejeter">Rejeter</button></form></td></tr>
@@ -15,17 +15,17 @@
 
 <div class="bloc"><h2>Dépôts en attente ({{ depots|length }})</h2>
   <p class="muted">Mode manuel : validez seulement après avoir vu l'argent arriver sur le numéro de réception.
-  Jèko : les dépôts sont crédités automatiquement à la confirmation ; ceux qui restent ici sont en cours de paiement ou portent une remarque (montant différent) à vérifier dans votre espace Jèko.</p>
+  {% if 'jeko' in pays.fournisseurs %}Jèko : les dépôts sont crédités automatiquement à la confirmation ; ceux qui restent ici sont en cours de paiement ou portent une remarque (montant différent) à vérifier dans votre espace Jèko.{% endif %}</p>
   <div class="table-boite"><table><thead><tr><th>Date</th><th>Référence</th><th>Joueur</th><th class="n">Montant</th><th>Numéro</th><th>Fournisseur</th><th>Action</th></tr></thead><tbody>
   {% for d in depots %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.reference }}</td><td><a href="{% url 'gestion:joueur' d.profil.pk %}">{{ d.profil.pseudo }}</a></td>
-    <td class="n">{{ d.montant|montant:'XOF' }}</td><td>{{ d.get_operateur_display }} {{ d.numero }}</td><td>{{ d.fournisseur }}{% if d.commentaire %}<br><span class="muted">{{ d.commentaire }}</span>{% endif %}</td>
+    <td class="n">{{ d.montant|montant:'REEL' }}</td><td>{{ d.get_operateur_display }} {{ d.numero }}</td><td>{{ d.fournisseur }}{% if d.commentaire %}<br><span class="muted">{{ d.commentaire }}</span>{% endif %}</td>
     <td><form method="post" action="{% url 'gestion:paiement_action' d.pk %}" class="filtres">{% csrf_token %}
       <input name="reference_externe" placeholder="Réf. opérateur" aria-label="Référence opérateur">
       <button class="btn btn-p" name="action" value="valider" onclick="return confirm('Créditer le joueur ?')">Reçu</button><button class="btn btn-d" name="action" value="rejeter">Rejeter</button></form></td></tr>
   {% empty %}<tr><td colspan="7" class="muted">Aucun dépôt en attente.</td></tr>{% endfor %}</tbody></table></div></div>
 
 <div class="bloc"><h2>Historique</h2><div class="table-boite"><table><thead><tr><th>Date</th><th>Référence</th><th>Joueur</th><th>Type</th><th class="n">Montant</th><th>Statut</th><th>Réf. opérateur</th><th>Traité par</th></tr></thead><tbody>
-  {% for d in historique %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.reference }}</td><td>{{ d.profil.pseudo }}</td><td>{{ d.get_type_display }}</td><td class="n">{{ d.montant|nombre }}</td>
+  {% for d in historique %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.reference }}</td><td>{{ d.profil.pseudo }}</td><td>{{ d.get_type_display }}</td><td class="n">{{ d.montant|somme:'REEL' }}</td>
     <td><span class="badge {% if d.statut == 'VALIDEE' %}ok{% else %}ko{% endif %}">{{ d.get_statut_display }}</span></td><td>{{ d.reference_externe }}</td><td>{{ d.traitee_par|default:"auto" }}</td></tr>
   {% empty %}<tr><td colspan="8" class="muted">Rien pour l'instant.</td></tr>{% endfor %}</tbody></table></div>
 {% include "gestion/pagination.html" with page=historique %}</div>

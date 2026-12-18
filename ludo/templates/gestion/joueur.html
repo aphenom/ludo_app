@@ -4,7 +4,7 @@
 <div class="entete"><h1>{{ j.pseudo }} {% if j.bloque %}<span class="badge ko">Bloqué</span>{% endif %}</h1>
   <span class="muted">{{ j.nom_complet }} · {{ j.user.username }} · {{ j.get_pays_residence_display }} · inscrit le {{ j.date_creation|date:"d/m/Y" }}</span></div>
 <div class="kpis">
-  <div class="kpi"><span class="l">Solde FCFA</span><span class="v">{{ pf.solde_fcfa|montant:'XOF' }}</span></div>
+  <div class="kpi"><span class="l">Solde {{ monnaie.code }}</span><span class="v">{{ pf.solde_reel|montant:'REEL' }}</span></div>
   <div class="kpi"><span class="l">Jetons</span><span class="v">{{ pf.solde_jetons|montant:'JETON' }}</span></div>
   <div class="kpi"><span class="l">Parties / victoires</span><span class="v">{{ participations|length }} / {{ victoires }}</span><span class="s">30 dernières affichées</span></div>
   <div class="kpi"><span class="l">Parrainage</span><span class="v" style="font-size:18px">{{ j.code }}</span><span class="s">{{ filleuls|length }} filleul(s){% if j.invite_par %} · invité par {{ j.invite_par.pseudo }}{% endif %}</span></div>
@@ -32,10 +32,10 @@
   {% empty %}<tr><td colspan="6" class="muted">Aucune partie.</td></tr>{% endfor %}</tbody></table></div></div>
 <div class="grille">
   <div class="bloc"><h3>Mouvements</h3><div class="table-boite"><table><tbody>
-    {% for t in transactions %}<tr><td>{{ t.date_creation|date:"d/m H:i" }}</td><td>{{ t.get_type_display }}</td><td class="n {% if t.montant >= 0 %}pos{% else %}neg{% endif %}">{{ t.montant|montant:t.devise }}</td><td class="n muted">{{ t.solde_apres|nombre }}</td></tr>{% endfor %}
+    {% for t in transactions %}<tr><td>{{ t.date_creation|date:"d/m H:i" }}</td><td>{{ t.get_type_display }}</td><td class="n {% if t.montant >= 0 %}pos{% else %}neg{% endif %}">{{ t.montant|montant:t.devise }}</td><td class="n muted">{{ t.solde_apres|somme:t.devise }}</td></tr>{% endfor %}
   </tbody></table></div></div>
   <div class="bloc"><h3>Dépôts et retraits</h3><div class="table-boite"><table><tbody>
-    {% for d in demandes %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.get_type_display }}</td><td>{{ d.get_operateur_display }}</td><td class="n">{{ d.montant|nombre }}</td><td>{{ d.get_statut_display }}</td></tr>
+    {% for d in demandes %}<tr><td>{{ d.date_creation|date:"d/m H:i" }}</td><td>{{ d.get_type_display }}</td><td>{{ d.get_operateur_display }}</td><td class="n">{{ d.montant|somme:'REEL' }}</td><td>{{ d.get_statut_display }}</td></tr>
     {% empty %}<tr><td class="muted">Aucune demande.</td></tr>{% endfor %}</tbody></table></div></div>
 </div>
 {% endblock %}

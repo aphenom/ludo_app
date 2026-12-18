@@ -13,9 +13,9 @@ class ProfilAdmin(admin.ModelAdmin):
 
 @admin.register(Portefeuille)
 class PortefeuilleAdmin(admin.ModelAdmin):
-    list_display = ('profil', 'solde_fcfa', 'solde_jetons', 'date_modification')
+    list_display = ('profil', 'solde_reel', 'solde_jetons', 'date_modification')
     search_fields = ('profil__pseudo',)
-    readonly_fields = ('profil', 'solde_fcfa', 'solde_jetons')
+    readonly_fields = ('profil', 'solde_reel', 'solde_jetons')
 
     def has_add_permission(self, request):
         return False

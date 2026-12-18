@@ -6,7 +6,7 @@ from tinymce.models import HTMLField
 
 
 class Devise(models.TextChoices):
-    FCFA = 'XOF', 'FCFA (argent réel)'
+    REEL = 'REEL', 'Argent réel (monnaie du pays)'
     JETON = 'JETON', 'Jetons (virtuel)'
 
 
@@ -32,11 +32,12 @@ class Config(models.Model):
     logo = models.ImageField(upload_to='config/', blank=True, null=True)
 
     # Mode d'argent
+    pays = models.CharField('pays des réglages', max_length=5, blank=True, editable=False,
+                            help_text='Renseigné par la commande appliquer_fiche_pays.')
     mode_argent_reel = models.BooleanField(
         'argent réel activé', default=False,
         help_text="Désactivé : toutes les parties se jouent en jetons virtuels. "
-                  "Activé : mises, dépôts et retraits en FCFA. N'activez qu'avec un agrément valide.")
-    devise_affichage = models.CharField('symbole FCFA affiché', max_length=10, default='F')
+                  "Activé : mises, dépôts et retraits dans la monnaie du pays. N'activez qu'avec un agrément valide.")
 
     # Types de partie
     activer_bot = models.BooleanField("mode contre l'ordinateur", default=True)
@@ -155,7 +156,7 @@ class Config(models.Model):
 
     @property
     def devise(self):
-        return Devise.FCFA if self.mode_argent_reel else Devise.JETON
+        return Devise.REEL if self.mode_argent_reel else Devise.JETON
 
     def type_actif(self, type_partie):
         return {

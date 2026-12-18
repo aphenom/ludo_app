@@ -5,7 +5,7 @@
 <div class="kpis">
   <div class="kpi"><span class="l">Type</span><span class="v" style="font-size:18px">{{ p.get_type_display }}</span><span class="s">{{ p.nombre_joueurs }} joueurs · {{ p.get_devise_display }}</span></div>
   <div class="kpi"><span class="l">Mise</span><span class="v">{{ p.mise|montant:p.devise }}</span></div>
-  <div class="kpi"><span class="l">Gain du vainqueur</span><span class="v or">{{ p.gain_vainqueur|montant:p.devise }}</span><span class="s">commission {{ p.commission|nombre }}</span></div>
+  <div class="kpi"><span class="l">Gain du vainqueur</span><span class="v or">{{ p.gain_vainqueur|montant:p.devise }}</span><span class="s">commission {{ p.commission|somme:p.devise }}</span></div>
   <div class="kpi"><span class="l">Durée</span><span class="v">{{ p.duree_s|duree }}</span><span class="s">{{ p.nb_coups }} coups</span></div>
 </div>
 {% if p.motif %}<div class="bloc alerte">{{ p.motif }}</div>{% endif %}

@@ -12,7 +12,7 @@
   <h2>Ta mise</h2>
   <div class="grille-3" role="radiogroup" aria-label="Mise">
     {% for m in mises %}
-    <label class="choix"><input type="radio" name="mise" value="{{ m|stringformat:"d" }}" {% if m == mise_defaut %}checked{% endif %}><span>{{ m|nombre }}</span></label>
+    <label class="choix"><input type="radio" name="mise" value="{{ m|stringformat:"d" }}" {% if m == mise_defaut %}checked{% endif %}><span>{{ m|somme }}</span></label>
     {% endfor %}
   </div>
   <div class="carte-2 pile">
@@ -29,8 +29,8 @@
 {% block scripts %}
 <script>
 (function () {
-  var mult = {{ config.multiplicateur_bot|stringformat:"s" }}, suffixe = "{{ devise_label }}";
-  function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + ' ' + suffixe; }
+  var mult = {{ config.multiplicateur_bot|stringformat:"s" }};
+  function fmt(n) { return window.blMontant(Math.floor(n)); }
   function maj() {
     var c = document.querySelector('input[name=mise]:checked'); if (!c) return;
     var m = parseInt(c.value, 10);

@@ -60,7 +60,7 @@ def partie_terminee(partie):
 
 def depot_valide(demande):
     _apres(lambda: notify([demande.profil], 'Dépôt reçu',
-                          f'{_montant(demande.montant, "XOF")} ajoutés à ton solde. Bonne partie !',
+                          f'{_montant(demande.montant, "REEL")} ajoutés à ton solde. Bonne partie !',
                           url=reverse('player:portefeuille'), kind='depot_ok'))
 
 
@@ -76,7 +76,7 @@ def demande_refusee(demande):
 
 def retrait_paye(demande):
     _apres(lambda: notify([demande.profil], 'Retrait envoyé',
-                          f'{_montant(demande.montant, "XOF")} envoyés sur ton numéro {demande.numero}.',
+                          f'{_montant(demande.montant, "REEL")} envoyés sur ton numéro {demande.numero}.',
                           url=reverse('player:portefeuille'), kind='retrait_ok'))
 
 

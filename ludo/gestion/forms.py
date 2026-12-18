@@ -2,11 +2,18 @@ from django import forms
 from django.forms import modelformset_factory
 
 from core.models import Config, Devise, PalierMise
+from core.pays import pays
+from player.forms import ChampMontant
+
+# Montants toujours en argent réel (saisis dans la monnaie du pays, ex. 12,50 $)
+CHAMPS_ARGENT_REEL = ['minimum_depot', 'minimum_retrait', 'plafond_depot_jour']
+# Montants dans la devise du mode en cours (jetons, ou monnaie du pays en argent réel)
+CHAMPS_MISE = ['mise_min', 'mise_max']
 
 GROUPES_CONFIG = [
     ('Mode de jeu', ['mode_argent_reel', 'jeu_ouvert', 'activer_bot', 'activer_privee', 'activer_publique',
                      'numero_agrement', 'societe']),
-    ('Économie', ['taux_commission', 'multiplicateur_bot', 'mise_min', 'mise_max', 'mise_libre', 'devise_affichage']),
+    ('Économie', ['taux_commission', 'multiplicateur_bot', 'mise_min', 'mise_max', 'mise_libre']),
     ('Jetons (mode virtuel)', ['jetons_bienvenue', 'jetons_quotidiens', 'bonus_parrainage']),
     ('Dépôts et retraits (argent réel)', ['etat_depot', 'etat_retrait',
                                           'minimum_depot', 'minimum_retrait', 'plafond_depot_jour',
@@ -32,6 +39,22 @@ class ConfigForm(forms.ModelForm):
             'defi_heure_debut': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
             'defi_heure_fin': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        p = pays()
+        m = p.monnaie
+        reel = bool(self.instance and self.instance.mode_argent_reel)
+        for nom in CHAMPS_ARGENT_REEL + (CHAMPS_MISE if reel else []):
+            ancien = self.fields[nom]
+            self.fields[nom] = ChampMontant(label=ancien.label, min_value=0,
+                                            help_text=f'En {m.nom} ({m.symbole}).')
+        if not reel:
+            for nom in CHAMPS_MISE:
+                self.fields[nom].help_text = 'En jetons (mode virtuel).'
+        # Seuls les fournisseurs de paiement disponibles dans ce pays
+        self.fields['fournisseur_paiement'].choices = [
+            (c, l) for c, l in self.fields['fournisseur_paiement'].choices if c in p.fournisseurs]
 
     def _entiers(self, champ, separateur=None):
         valeur = (self.cleaned_data.get(champ) or '').replace(' ', '')
@@ -64,14 +87,39 @@ class ConfigForm(forms.ModelForm):
             yield titre, [self[c] for c in champs]
 
 
-PalierFormSet = modelformset_factory(PalierMise, fields=['montant', 'actif', 'pour_bot', 'pour_multijoueur'],
-                                     extra=2, can_delete=True)
+class PalierForm(forms.ModelForm):
+    class Meta:
+        model = PalierMise
+        fields = ['montant', 'actif', 'pour_bot', 'pour_multijoueur']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if Config.get().mode_argent_reel:
+            self.fields['montant'] = ChampMontant(label='Montant', min_value=1)
+
+
+PalierFormSet = modelformset_factory(PalierMise, form=PalierForm, extra=2, can_delete=True)
 
 
 class AjustementForm(forms.Form):
     devise = forms.ChoiceField(choices=Devise.choices)
-    montant = forms.IntegerField(help_text='Positif pour créditer, négatif pour débiter.')
+    montant = forms.CharField(help_text='Positif pour créditer, négatif pour débiter (ex. 12,50 en dollars).')
     motif = forms.CharField(max_length=200)
+
+    def clean(self):
+        donnees = super().clean()
+        brut = donnees.get('montant')
+        if brut is None:
+            return donnees
+        try:
+            if donnees.get('devise') == Devise.REEL:
+                from core.pays import vers_minimes
+                donnees['montant'] = vers_minimes(brut)
+            else:
+                donnees['montant'] = int(str(brut).replace(' ', ''))
+        except ValueError:
+            self.add_error('montant', 'Montant invalide.')
+        return donnees
 
 
 class BlocageForm(forms.Form):

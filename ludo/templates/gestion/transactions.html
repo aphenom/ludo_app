@@ -17,7 +17,7 @@
   <tr><td>{{ t.date_creation|date:"d/m/Y H:i" }}</td><td>{{ t.code }}</td>
     <td>{% if t.profil %}<a href="{% url 'gestion:joueur' t.profil.pk %}">{{ t.profil.pseudo }}</a>{% else %}<strong>PLATEFORME</strong>{% endif %}</td>
     <td>{{ t.get_type_display }}</td><td class="n {% if t.montant >= 0 %}pos{% else %}neg{% endif %}">{{ t.montant|montant:t.devise }}</td>
-    <td class="n muted">{{ t.solde_apres|default_if_none:""|nombre }}</td>
+    <td class="n muted">{% if t.solde_apres is not None %}{{ t.solde_apres|somme:t.devise }}{% endif %}</td>
     <td>{% if t.partie %}<a href="{% url 'gestion:partie' t.partie.code %}">{{ t.partie.code }}</a>{% endif %}</td><td>{{ t.description }}</td><td>{{ t.auteur|default:"" }}</td></tr>
   {% empty %}<tr><td colspan="9" class="muted">Aucun mouvement.</td></tr>{% endfor %}</tbody>
 </table></div>

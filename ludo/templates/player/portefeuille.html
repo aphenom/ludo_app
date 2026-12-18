@@ -27,7 +27,7 @@
     {% include "inc/champ.html" with champ=depot_form.montant %}
     {% include "inc/champ.html" with champ=depot_form.operateur %}
     {% include "inc/champ.html" with champ=depot_form.numero %}
-    <p class="petit muted">Minimum {{ config.minimum_depot|montant:'XOF' }} · plafond {{ config.plafond_depot_jour|montant:'XOF' }} par jour.
+    <p class="petit muted">Minimum {{ config.minimum_depot|montant:'REEL' }} · plafond {{ config.plafond_depot_jour|montant:'REEL' }} par jour.
     {% if config.fournisseur_paiement == 'manuel' and config.numero_depot_manuel %}<br>Envoie le montant au <strong style="color:#fff">{{ config.numero_depot_manuel }}</strong> en indiquant la référence qui s'affichera : ton solde est crédité après vérification.{% endif %}
     {% if config.fournisseur_paiement == 'jeko' %}<br>Tu vas être redirigé vers Jèko pour payer avec Wave, Orange Money, MTN ou Moov. Ton solde est crédité automatiquement dès la confirmation.{% endif %}</p>
     <button class="btn btn-cta" type="submit">{% if config.fournisseur_paiement == 'manuel' %}Déposer{% else %}Payer maintenant{% endif %}</button>
@@ -39,7 +39,7 @@
     {% include "inc/champ.html" with champ=retrait_form.montant %}
     {% include "inc/champ.html" with champ=retrait_form.operateur %}
     {% include "inc/champ.html" with champ=retrait_form.numero %}
-    <p class="petit muted">Minimum {{ config.minimum_retrait|montant:'XOF' }}{% if config.frais_retrait_pct %} · frais {{ config.frais_retrait_pct|floatformat:"-2" }} %{% endif %}. Le montant est retenu dès la demande et rendu si le retrait est refusé.</p>
+    <p class="petit muted">Minimum {{ config.minimum_retrait|montant:'REEL' }}{% if config.frais_retrait_pct %} · frais {{ config.frais_retrait_pct|floatformat:"-2" }} %{% endif %}. Le montant est retenu dès la demande et rendu si le retrait est refusé.</p>
     <button class="btn btn-cta" type="submit">Demander le retrait</button>
   </form>
   {% else %}<p class="carte muted">Les retraits sont temporairement fermés.</p>{% endif %}
@@ -49,7 +49,7 @@
 <section class="pile"><h2>Mes demandes</h2>
 <table class="tableau">{% for d in demandes %}
   <tr><td>{{ d.get_type_display }} · {{ d.get_operateur_display }}<br><span class="petit muted">{{ d.date_creation|date:"d/m H:i" }} · {{ d.reference }}</span></td>
-      <td class="m">{{ d.montant|montant:'XOF' }}<br><span class="badge {% if d.statut == 'VALIDEE' %}vert{% elif d.statut == 'EN_ATTENTE' %}or{% else %}rouge{% endif %}">{{ d.get_statut_display }}</span></td></tr>
+      <td class="m">{{ d.montant|montant:'REEL' }}<br><span class="badge {% if d.statut == 'VALIDEE' %}vert{% elif d.statut == 'EN_ATTENTE' %}or{% else %}rouge{% endif %}">{{ d.get_statut_display }}</span></td></tr>
 {% endfor %}</table></section>
 {% endif %}
 
