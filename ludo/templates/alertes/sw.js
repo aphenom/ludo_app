@@ -37,8 +37,8 @@ self.addEventListener('push', function (event) {
   try { data = event.data ? event.data.json() : {}; } catch (err) { data = { title: '{{ app|escapejs }}', body: event.data && event.data.text() }; }
   event.waitUntil(self.registration.showNotification(data.title || '{{ app|escapejs }}', {
     body: data.body || '',
-    icon: '/static/app/icons/icon-192.png',
-    badge: '/static/app/icons/badge-96.png',
+    icon: '{{ icone }}',
+    badge: '{{ badge }}',
     tag: data.tag || 'betludo',
     renotify: true,
     vibrate: [80, 40, 80],

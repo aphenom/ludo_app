@@ -27,8 +27,13 @@ VERSION_SW = '1'
 
 @cache_control(max_age=0, no_cache=True)
 def service_worker(request):
-    resp = render(request, 'alertes/sw.js', {'version': VERSION_SW, 'app': Config.get().app_name},
-                  content_type='application/javascript')
+    from core.identite import icone_url
+    config = Config.get()
+    # La version change avec l'icône : les téléphones reprennent alors le nouveau service worker.
+    resp = render(request, 'alertes/sw.js', {
+        'version': f'{VERSION_SW}.{config.icones_version}', 'app': config.app_name,
+        'icone': icone_url(config, 'icon-192'), 'badge': icone_url(config, 'badge-96')},
+        content_type='application/javascript')
     resp['Service-Worker-Allowed'] = '/'
     return resp
 
@@ -41,14 +46,15 @@ def hors_ligne(request):
 @cache_control(max_age=3600)
 def manifest(request):
     config = Config.get()
-    icone = lambda nom, taille, but='any': {'src': static(f'app/icons/{nom}.png'), 'sizes': f'{taille}x{taille}',
+    from core.identite import icone_url
+    icone = lambda nom, taille, but='any': {'src': icone_url(config, nom), 'sizes': f'{taille}x{taille}',
                                             'type': 'image/png', 'purpose': but}
     data = {
         'id': '/', 'name': config.app_name, 'short_name': config.app_name[:12], 'lang': 'fr', 'dir': 'ltr',
         'description': config.slogan or 'Le ludo en ligne, entre amis ou contre l\'ordinateur.',
         'start_url': '/?source=app', 'scope': '/', 'display': 'standalone',
         'display_override': ['standalone', 'minimal-ui'], 'orientation': 'portrait',
-        'categories': ['games'], 'background_color': '#120A33', 'theme_color': '#120A33',
+        'categories': ['games'], 'background_color': config.couleur_fond, 'theme_color': config.couleur_fond,
         'launch_handler': {'client_mode': 'navigate-existing'},
         'prefer_related_applications': False,
         'shortcuts': [

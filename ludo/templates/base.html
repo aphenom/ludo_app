@@ -4,16 +4,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#120A33">
+  <meta name="theme-color" content="{{ config.couleur_fond }}">
   <title>{% block title %}{{ config.app_name }}{% endblock %} · {{ config.app_name }}</title>
   <meta property="og:title" content="{% block og_titre %}{{ config.app_name }} – {{ config.slogan }}{% endblock %}">
   <meta property="og:description" content="{% block og_desc %}Joue au ludo avec tes amis, en ligne.{% endblock %}">
-  <link rel="icon" href="{% static 'front/images/fav.png' %}">
+  {% if config.image_accueil %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ config.image_accueil.url }}">{% endif %}
+  <link rel="icon" href="{{ icone_favicon }}">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="{% static 'app/icons/icon-192.png' %}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+  <link rel="apple-touch-icon" href="{{ icone_apple }}">
+  <link rel="preload" href="{% static 'app/fonts/poppins-latin-600-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'app/app.css' %}">
+  {% if theme_css %}<style>{{ theme_css|safe }}</style>{% endif %}
   {% block head %}{% endblock %}
 </head>
 <body data-auth="{% if user.is_authenticated %}1{% else %}0{% endif %}">
@@ -21,8 +22,9 @@
   {% block entete %}
   <header class="entete">
     <a class="marque" href="{% url 'jeu:accueil' %}">
-      {% if config.logo %}<img src="{{ config.logo.url }}" alt="">{% else %}<span class="logo-lettre" aria-hidden="true">{{ config.app_name|first }}</span>{% endif %}
-      {{ config.app_name|upper }}
+      {% if config.logo %}{# Le logo contient le nom : on n'écrit pas le nom à côté #}<img class="logo-complet" src="{{ config.logo.url }}" alt="{{ config.app_name }}">
+      {% else %}{% if config.icone %}<img src="{{ icone_apple }}" alt="" style="border-radius:10px">{% else %}<span class="logo-lettre" aria-hidden="true">{{ config.app_name|first }}</span>{% endif %}
+      {{ config.app_name|upper }}{% endif %}
     </a>
     {% if user.is_authenticated %}
       <span class="ligne" style="gap:8px">

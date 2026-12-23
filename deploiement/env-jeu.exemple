@@ -1,0 +1,8 @@
+# Copier dans /srv/ludofric/ci/mern-ludo/backend/.env puis remplir.
+HOST=127.0.0.1
+PORT=8081
+GAME_SHARED_SECRET=A_GENERER_IDENTIQUE_A_LA_PLATEFORME
+PLATFORM_EVENT_URL=https://ci.ludofric.com/api/jeu/evenement/
+DATA_DIR=/srv/ludofric/ci/data
+BUILD_DIR=/srv/ludofric/ci/mern-ludo/build
+CORS_ORIGINS=

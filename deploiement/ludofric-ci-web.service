@@ -1,0 +1,20 @@
+# Plateforme BetLudo (Django + gunicorn), Côte d'Ivoire.
+# Installation : cp ludofric-ci-web.service /etc/systemd/system/ && systemctl daemon-reload
+#                systemctl enable --now ludofric-ci-web
+[Unit]
+Description=Ludofric CI - plateforme (Django)
+After=network.target mariadb.service mysql.service
+
+[Service]
+User=ludofric
+Group=ludofric
+WorkingDirectory=/srv/ludofric/ci/ludo_app/ludo
+ExecStart=/srv/ludofric/ci/venv/bin/gunicorn ludo.wsgi:application \
+    --bind 127.0.0.1:8001 --workers 3 --timeout 60 \
+    --access-logfile - --error-logfile -
+Restart=always
+RestartSec=3
+# Les journaux vont dans journald : journalctl -u ludofric-ci-web -f
+
+[Install]
+WantedBy=multi-user.target

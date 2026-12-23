@@ -25,7 +25,9 @@ GROUPES_CONFIG = [
                                          'defi_lot', 'defi_sponsor', 'serie_active', 'serie_paliers',
                                          'missions_actives', 'mission_recompense']),
     ('Jeu responsable', ['age_minimum', 'message_jeu_responsable']),
-    ('Identité et contact', ['app_name', 'slogan', 'email', 'contact', 'address', 'logo']),
+    ('Identité et contact', ['app_name', 'slogan', 'email', 'contact', 'address']),
+    ('Identité visuelle', ['logo', 'icone', 'image_accueil', 'couleur_fond', 'couleur_principale', 'couleur_bouton',
+                           'nom_bot']),
     ('Contenus', ['note_information', 'faq', 'about', 'condition_term', 'privacy_policy']),
 ]
 
@@ -37,6 +39,9 @@ class ConfigForm(forms.ModelForm):
         widgets = {
             'transaction_api_key': forms.PasswordInput(render_value=True),
             'defi_heure_debut': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'couleur_fond': forms.TextInput(attrs={'type': 'color'}),
+            'couleur_principale': forms.TextInput(attrs={'type': 'color'}),
+            'couleur_bouton': forms.TextInput(attrs={'type': 'color'}),
             'defi_heure_fin': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
         }
 

@@ -6,7 +6,7 @@
   <h1>Le ludo entre amis, en ligne.</h1>
   <p class="muted">Crée une partie, envoie le lien sur WhatsApp, et joue jusqu'à 4. {% if config.activer_bot %}Ou défie l'ordinateur quand tu veux.{% endif %}</p>
 </section>
-<img src="{% static 'front/images/betludo-4-opponents.png' %}" alt="" style="border-radius:20px">
+<img src="{% if config.image_accueil %}{{ config.image_accueil.url }}{% else %}{% static 'front/images/betludo-4-opponents.png' %}{% endif %}" alt="" style="border-radius:20px">
 <div class="pile">
   <a class="btn btn-cta" href="{% url 'player:connexion' %}{% if request.GET.ref %}?ref={{ request.GET.ref }}{% endif %}">Créer mon compte{% if not config.mode_argent_reel and config.jetons_bienvenue %} · {{ config.jetons_bienvenue|nombre }} jetons offerts{% endif %}</a>
   <a class="btn btn-2" href="{% url 'player:connexion' %}">J'ai déjà un compte</a>

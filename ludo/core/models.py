@@ -1,4 +1,5 @@
 import datetime
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -16,11 +17,39 @@ class TypePartie(models.TextChoices):
     PUBLIQUE = 'PUBLIQUE', 'Publique'
 
 
+def valider_couleur(valeur):
+    import re
+    if not re.fullmatch(r'#[0-9A-Fa-f]{6}', valeur or ''):
+        raise ValidationError('Couleur au format #RRGGBB, par exemple #120A33.')
+
+
+def valider_image(fichier):
+    if not fichier or not getattr(fichier, '_file', True):
+        return
+    if fichier.size > 2 * 1024 * 1024:
+        raise ValidationError('Image trop lourde : 2 Mo au maximum.')
+
+
+def valider_icone(fichier):
+    valider_image(fichier)
+    if not fichier:
+        return
+    from PIL import Image
+    try:
+        fichier.seek(0)
+        largeur, hauteur = Image.open(fichier).size
+        fichier.seek(0)
+    except Exception:
+        raise ValidationError('Image illisible.')
+    if largeur != hauteur or largeur < 512:
+        raise ValidationError(f'Il faut une image carrée d\'au moins 512 × 512 px (reçu {largeur} × {hauteur}).')
+
+
 class Config(models.Model):
     """Configuration unique de la plateforme (une seule ligne, id=1)."""
 
     # Identité
-    app_name = models.CharField('nom de la plateforme', max_length=50, default='BetLudo')
+    app_name = models.CharField('nom de la plateforme', max_length=50, default='Ludofric')
     slogan = models.CharField('slogan', max_length=120, blank=True, default='Le ludo entre amis')
     email = models.EmailField('email de contact', blank=True)
     contact = models.CharField('téléphone de contact', max_length=50, blank=True)
@@ -29,7 +58,27 @@ class Config(models.Model):
                                help_text='Affiché aux joueurs (mentions légales).')
     numero_agrement = models.CharField("numéro d'agrément", max_length=100, blank=True,
                                        help_text="Agrément de l'autorité des jeux, requis pour l'argent réel.")
-    logo = models.ImageField(upload_to='config/', blank=True, null=True)
+    logo = models.ImageField(upload_to='config/', blank=True, null=True, validators=[valider_image],
+                             help_text="Logo complet avec le nom, affiché en haut des pages (32 px de haut). PNG à fond transparent conseillé. "
+                                       "Sans logo, l'icône et le nom de la plateforme sont affichés.")
+
+    # Identité visuelle (voir core/identite.py)
+    icone = models.ImageField(
+        "icône de l'application", upload_to='config/', blank=True, null=True, validators=[valider_icone],
+        help_text="Image carrée d'au moins 512 × 512 px : icône du site, de l'application installée et des "
+                  "notifications. Les tailles nécessaires sont créées automatiquement.")
+    icones_version = models.PositiveIntegerField(default=0, editable=False)
+    image_accueil = models.ImageField(
+        "image de la page d'accueil", upload_to='config/', blank=True, null=True, validators=[valider_image],
+        help_text='Illustration de la page de présentation et des partages sur les réseaux sociaux.')
+    nom_bot = models.CharField("nom de l'ordinateur", max_length=20, default='Ludobot',
+                               help_text="Nom affiché pour l'adversaire ordinateur.")
+    couleur_fond = models.CharField('couleur de fond', max_length=7, default='#120A33', validators=[valider_couleur],
+                                    help_text='Fond des pages et du plateau. Une couleur sombre est conseillée.')
+    couleur_principale = models.CharField('couleur principale', max_length=7, default='#A3FF12',
+                                          validators=[valider_couleur], help_text='Liens, choix sélectionnés, mises en avant.')
+    couleur_bouton = models.CharField('couleur des boutons', max_length=7, default='#7CDB0A', validators=[valider_couleur],
+                                      help_text='Boutons principaux (Jouer, Déposer…). Le texte s\'adapte tout seul.')
 
     # Mode d'argent
     pays = models.CharField('pays des réglages', max_length=5, blank=True, editable=False,
@@ -144,7 +193,14 @@ class Config(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1
+        ancienne = Config.objects.filter(pk=1).values_list('icone', flat=True).first()
+        nouvelle_icone = bool(self.icone) and str(self.icone) != (ancienne or '')
+        if nouvelle_icone:
+            self.icones_version += 1
         super().save(*args, **kwargs)
+        if nouvelle_icone:
+            from .identite import generer_icones
+            generer_icones(self)
 
     def delete(self, *args, **kwargs):
         raise ValidationError('La configuration ne peut pas être supprimée.')

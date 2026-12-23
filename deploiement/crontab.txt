@@ -1,0 +1,13 @@
+# Tâches planifiées de la plateforme CI (utilisateur ludofric) : crontab -u ludofric crontab.txt
+# Heures en temps universel = heure d'Abidjan.
+PY=/srv/ludofric/ci/venv/bin/python
+APP=/srv/ludofric/ci/ludo_app/ludo
+
+# Parties sans résultat, remboursements des parties expirées
+*/5 * * * *  cd $APP && $PY manage.py verifier_parties >> /srv/ludofric/ci/logs/cron.log 2>&1
+# Rappels, ouverture et clôture du défi du jour
+*/5 * * * *  cd $APP && $PY manage.py envoyer_rappels >> /srv/ludofric/ci/logs/cron.log 2>&1
+# Dépôts Jèko restés en attente (seulement si Jèko est activé)
+*/10 * * * * cd $APP && $PY manage.py jeko_verifier >> /srv/ludofric/ci/logs/cron.log 2>&1
+# Sauvegarde de la base et des parties en cours, chaque nuit à 3 h
+0 3 * * *    /srv/ludofric/ci/ludo_app/deploiement/sauvegarde.sh ci >> /srv/ludofric/ci/logs/sauvegarde.log 2>&1

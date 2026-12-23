@@ -111,7 +111,7 @@ class PagesTests(TestCase):
             if isinstance(v, bool):
                 if v:
                     data[name] = 'on'
-            elif v is not None and name != 'logo':
+            elif v is not None and name not in ('logo', 'icone', 'image_accueil'):
                 data[name] = v
         data['mode_argent_reel'] = 'on'
         pal = r.context['paliers']

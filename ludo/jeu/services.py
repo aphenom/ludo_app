@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from alertes import evenements
 from core.models import Config, Devise, PalierMise, TypePartie
+from core.identite import theme, theme_personnalise
 from core.pays import monnaie
 from core.signing import creer_jeton
 from player.models import Profil, TypeTransaction
@@ -21,7 +22,10 @@ from .models import COULEURS, EvenementPartie, Participation, Partie, StatutPart
 
 log = logging.getLogger('betludo')
 
-NOM_BOT = 'BetBot'
+
+
+def nom_bot():
+    return Config.get().nom_bot or 'Ludobot'
 
 
 def mises_proposees(pour_bot):
@@ -101,7 +105,7 @@ def creer_partie(profil, type_partie, mise, nombre_joueurs=2):
         mouvement(profil, devise, -mise, TypeTransaction.MISE, f'Mise partie {partie.code}', partie=partie)
         _log(partie, 'creation', {'par': profil.pseudo})
         if type_partie == TypePartie.BOT:
-            Participation.objects.create(partie=partie, profil=None, est_bot=True, pseudo=NOM_BOT, siege=1,
+            Participation.objects.create(partie=partie, profil=None, est_bot=True, pseudo=nom_bot(), siege=1,
                                          couleur=COULEURS[2][1])
             _demarrer(partie)
     return partie
@@ -118,7 +122,7 @@ def creer_partie_defi(profil):
             sortie_sur_un=config.sortie_sur_un, barrages=config.barrages, defi=True)
         Participation.objects.create(partie=partie, profil=profil, pseudo=profil.pseudo, siege=0,
                                      couleur=COULEURS[2][0])
-        Participation.objects.create(partie=partie, profil=None, est_bot=True, pseudo=NOM_BOT, siege=1,
+        Participation.objects.create(partie=partie, profil=None, est_bot=True, pseudo=nom_bot(), siege=1,
                                      couleur=COULEURS[2][1])
         _log(partie, 'creation', {'par': profil.pseudo, 'defi': True})
         _demarrer(partie)
@@ -278,6 +282,9 @@ def url_jeu(partie, participation):
         'gain': partie.gain_vainqueur, 'mise': partie.mise, 'df': 1 if partie.defi else 0,
         'cur': monnaie().symbole if partie.devise == Devise.REEL else 'jetons',
         'dec': monnaie().decimales if partie.devise == Devise.REEL else 0,
+        # Identité visuelle : nom et couleurs de la plateforme, appliqués à l'écran de jeu
+        'th': {'n': config.app_name, **({} if not theme_personnalise(config) else
+                                        {k: v for k, v in theme(config).items()})},
         'ret': settings.SITE_PUBLIC_URL.rstrip('/') + reverse('jeu:resultat', args=[partie.code]),
     })
     return settings.GAME_PUBLIC_URL.rstrip('/') + '/?' + urlencode({'t': jeton})

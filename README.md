@@ -66,7 +66,7 @@ cp .env.example .env          # puis remplir les valeurs
 python manage.py migrate      # crée aussi la configuration et les paliers par défaut
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
-python manage.py test         # 90 tests : argent, parties, pages, connexion SMS, Jèko, notifications
+python manage.py test         # 95 tests : argent, parties, pages, connexion SMS, Jèko, notifications
 ```
 
 En développement, mettre `DB_ENGINE=sqlite` et `DEBUG=True` dans `.env`, puis lancer `python manage.py runserver`.
@@ -110,6 +110,21 @@ location / {
 - Sécurité : code valable 10 minutes, 5 essais, 3 codes par numéro toutes les 15 minutes, 10 codes par adresse IP et par heure.
 - Envoi par l'API SMS d'Orange (`SMS_PROVIDER=orange` et clés dans `.env`). Sans réglage, le code est écrit dans les journaux du serveur. `OTP_NUMEROS_TEST` donne des numéros à code fixe, sans SMS.
 - L'équipe se connecte toujours avec identifiant et mot de passe sur `/accounts/login/`. Facebook reste possible (« Social application » dans `/admin/`).
+
+### Mise en ligne
+
+Guide complet pour un VPS Apache + ISPConfig : `deploiement/GUIDE-MISE-EN-LIGNE.md`. Le dossier `deploiement/` contient les directives Apache, les services systemd, les tâches planifiées, et les scripts de mise à jour et de sauvegarde.
+
+### Identité visuelle
+
+Tout se règle dans Gestion › Configuration › Identité visuelle :
+- le nom de la plateforme ;
+- le logo et l'icône : les tailles pour le site, l'application installée et les notifications sont créées automatiquement ;
+- l'image d'accueil ;
+- trois couleurs (fond, couleur principale, boutons), appliquées aussi à l'écran de jeu ;
+- le nom de l'ordinateur.
+
+La police Poppins est hébergée avec le site : aucune requête vers Google.
 
 ### Une plateforme par pays (Côte d'Ivoire, RDC…)
 

@@ -1,0 +1,19 @@
+# Serveur de jeu BetLudo (Node + Socket.IO), Côte d'Ivoire.
+# Un seul processus : les parties en cours sont en mémoire (et sauvegardées dans DATA_DIR).
+# Installation : cp ludofric-ci-jeu.service /etc/systemd/system/ && systemctl daemon-reload
+#                systemctl enable --now ludofric-ci-jeu
+[Unit]
+Description=Ludofric CI - serveur de jeu (Node)
+After=network.target ludofric-ci-web.service
+
+[Service]
+User=ludofric
+Group=ludofric
+WorkingDirectory=/srv/ludofric/ci/mern-ludo/backend
+EnvironmentFile=/srv/ludofric/ci/mern-ludo/backend/.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -134,3 +134,102 @@ class PlateformeRdcTests(TestCase):
         self.assertEqual(coherence_pays(None), [])
         with override_settings(PAYS='CI'):
             self.assertEqual(coherence_pays(None)[0].id, 'betludo.W001')
+
+
+# --- Identité visuelle -------------------------------------------------------------------------
+import io
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+
+
+def png(largeur, hauteur, transparent=True):
+    from PIL import Image, ImageDraw
+    image = Image.new('RGBA', (largeur, hauteur), (0, 0, 0, 0) if transparent else (200, 30, 30, 255))
+    ImageDraw.Draw(image).ellipse((40, 40, largeur - 40, hauteur - 40), fill=(255, 200, 0, 255))
+    tampon = io.BytesIO()
+    image.save(tampon, 'PNG')
+    return SimpleUploadedFile('icone.png', tampon.getvalue(), content_type='image/png')
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(), GAME_SHARED_SECRET='test-secret')
+class IdentiteTests(TestCase):
+    def setUp(self):
+        sans_fidelite()
+        self.admin = User.objects.create_user('admin', password='x', is_staff=True, is_superuser=True)
+
+    def _envoyer(self, **changes):
+        from gestion.forms import ConfigForm
+        config = Config.get()
+        form = ConfigForm(instance=config)
+        data = {}
+        for nom, champ in form.fields.items():
+            v = form.initial.get(nom)
+            if isinstance(v, bool):
+                if v:
+                    data[nom] = 'on'
+            elif v is not None and nom not in ('logo', 'icone', 'image_accueil'):
+                data[nom] = v
+        data.update({k: v for k, v in changes.items() if not hasattr(v, 'read')})
+        fichiers = {k: v for k, v in changes.items() if hasattr(v, 'read')}
+        n = PalierMise.objects.count()
+        data.update({'paliers-TOTAL_FORMS': str(n), 'paliers-INITIAL_FORMS': str(n),
+                     'paliers-MIN_NUM_FORMS': '0', 'paliers-MAX_NUM_FORMS': '1000'})
+        for i, p in enumerate(PalierMise.objects.order_by('montant')):
+            data.update({f'paliers-{i}-id': p.pk, f'paliers-{i}-montant': p.montant, f'paliers-{i}-actif': 'on',
+                         f'paliers-{i}-pour_bot': 'on', f'paliers-{i}-pour_multijoueur': 'on'})
+        self.client.force_login(self.admin)
+        return self.client.post(reverse('gestion:configuration'), {**data, **fichiers})
+
+    def test_theme_d_origine_sans_surcharge(self):
+        from core.identite import css_theme
+        self.assertEqual(css_theme(Config.get()), '')
+        self.assertNotContains(self.client.get(reverse('jeu:accueil')), '--fond:')
+
+    def test_nom_couleurs_et_ecran_de_jeu(self):
+        r = self._envoyer(app_name='Ludofric', couleur_fond='#0B2545', couleur_principale='#FFB703', couleur_bouton='#F4F1DE')
+        self.assertEqual(r.status_code, 302)
+        r = self.client.get(reverse('jeu:accueil'))
+        self.assertContains(r, 'LUDOFRIC')
+        self.assertContains(r, '--fond:#0B2545;')
+        self.assertContains(r, '--cta-texte:#0E1400;')  # bouton clair : texte foncé
+        self.assertContains(r, '<meta name="theme-color" content="#0B2545">')
+        m = self.client.get('/manifest.webmanifest').json()
+        self.assertEqual((m['name'], m['background_color']), ('Ludofric', '#0B2545'))
+        joueur_ = joueur('awa')
+        partie = services.creer_partie(joueur_, TypePartie.BOT, 200)
+        self.client.force_login(joueur_.user)
+        jeton = lire_jeton(parse_qs(urlparse(self.client.get(reverse('jeu:jouer', args=[partie.code]))['Location']).query)['t'][0])
+        self.assertEqual((jeton['th']['n'], jeton['th']['fond'], jeton['th']['accent']), ('Ludofric', '#0B2545', '#FFB703'))
+
+    def test_couleur_invalide(self):
+        r = self._envoyer(couleur_fond='bleu')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, '#RRGGBB')
+
+    def test_icone_genere_toutes_les_tailles(self):
+        import os
+        from django.conf import settings
+        r = self._envoyer(icone=png(600, 600))
+        self.assertEqual(r.status_code, 302)
+        config = Config.get()
+        self.assertEqual(config.icones_version, 1)
+        dossier = os.path.join(settings.MEDIA_ROOT, 'config', 'icones')
+        self.assertEqual(sorted(os.listdir(dossier)), sorted(f'{n}-v1.png' for n in (
+            'icon-192', 'icon-512', 'apple-180', 'favicon-32', 'maskable-192', 'maskable-512', 'badge-96')))
+        icones = [i['src'] for i in self.client.get('/manifest.webmanifest').json()['icons']]
+        self.assertIn('/media/config/icones/icon-512-v1.png', icones)
+        self.assertContains(self.client.get(reverse('jeu:accueil')), 'favicon-32-v1.png')
+        self.assertContains(self.client.get('/sw.js'), 'badge-96-v1.png')
+        # Nouvelle icône : nouvelle version, anciennes tailles supprimées
+        self._envoyer(icone=png(512, 512, transparent=False))
+        fichiers = os.listdir(dossier)
+        self.assertTrue(all('-v2.png' in f for f in fichiers))
+        self.assertNotIn('badge-96-v2.png', fichiers)  # sans transparence : badge d'origine
+        self.assertContains(self.client.get('/sw.js'), '/static/app/icons/badge-96.png')
+
+    def test_icone_pas_carree_refusee(self):
+        r = self._envoyer(icone=png(800, 400))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'carrée')
+        self.assertEqual(Config.get().icones_version, 0)
